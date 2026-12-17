@@ -98,17 +98,25 @@ class ReceiptRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveColor = color ?? Theme.of(context).colorScheme.onSurface;
     final style = (bold ? AppTextStyles.receiptBodyBold : AppTextStyles.receiptBody)
-        .copyWith(color: effectiveColor);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child:
-              Text(label, style: style, maxLines: labelMaxLines, overflow: TextOverflow.ellipsis),
-        ),
-        const SizedBox(width: 8),
-        Text(value, style: style),
-      ],
+        .copyWith(color: effectiveColor, fontSize: 13.5);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: style,
+              maxLines: labelMaxLines,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(value, style: style, textAlign: TextAlign.right),
+        ],
+      ),
     );
   }
 }

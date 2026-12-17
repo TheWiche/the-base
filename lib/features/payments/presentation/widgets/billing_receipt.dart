@@ -161,7 +161,7 @@ class BillingReceipt extends StatelessWidget {
     }
     return [
       for (final entry in blocks.entries) ...[
-        ReceiptTimeHeader(label: entry.key),
+        ReceiptTimeHeader(label: entry.key, top: 8),
         for (final it in entry.value) _line(it),
       ],
     ];
@@ -178,6 +178,8 @@ class BillingReceipt extends StatelessWidget {
       for (final cat in cats) ...[
         ReceiptCategoryHeader(
           label: cat,
+          top: 10,
+          fontSize: 13,
           count: byCat[cat]!.fold(0, (s, i) => s + i.quantity),
           subtotal: byCat[cat]!.fold(0, (s, i) => s + i.lineTotal),
           collapsed: collapsedCats.contains(cat),

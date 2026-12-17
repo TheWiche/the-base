@@ -40,7 +40,7 @@ class ReceiptPaper extends StatelessWidget {
         ),
         child: Padding(
           padding: padding.add(
-            EdgeInsets.symmetric(vertical: toothHeight + 8),
+            EdgeInsets.symmetric(vertical: toothHeight + 12),
           ),
           child: child,
         ),

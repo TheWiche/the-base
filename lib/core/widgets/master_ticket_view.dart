@@ -36,7 +36,7 @@ class MasterTicketView extends StatelessWidget {
     // 2. TONO SECUNDARIO (Suave y Apagado)
     final Color secondaryInk = isDark ? const Color(0xFFA0A0A5) : const Color(0xFF7A7269);
     // 3. LÍNEAS SEPARADORAS
-    final Color dividerColor = isDark ? Colors.white24 : Colors.black26;
+    final Color dividerColor = isDark ? const Color(0x3DFFFFFF) : const Color(0x38000000);
 
     // Fondo del tiquete según el tema
     final Color ticketBgColor = isDark ? const Color(0xFF15171E) : const Color(0xFFFDFBF7);

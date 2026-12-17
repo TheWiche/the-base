@@ -81,6 +81,7 @@ class ReceiptItemLine extends StatelessWidget {
     this.statusColor,
     this.onLongPress,
     this.unitLabel,
+    this.verticalPadding = 4,
   });
 
   final int quantity;
@@ -93,10 +94,13 @@ class ReceiptItemLine extends StatelessWidget {
   /// Ej. "$8.000 c/u" para líneas agrupadas.
   final String? unitLabel;
 
+  /// Aire sobre y bajo la línea (4 en la vista cronológica, 2 en la agrupada).
+  final double verticalPadding;
+
   @override
   Widget build(BuildContext context) {
     final line = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: EdgeInsets.symmetric(vertical: verticalPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -105,8 +109,12 @@ class ReceiptItemLine extends StatelessWidget {
             children: [
               if (statusColor != null) ...[
                 Padding(
-                  padding: const EdgeInsets.only(top: 5, right: 6),
-                  child: Icon(LucideIcons.circle, size: 8, color: statusColor),
+                  padding: const EdgeInsets.only(top: 7, right: 6),
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
+                  ),
                 ),
               ],
               Expanded(
@@ -135,7 +143,7 @@ class ReceiptItemLine extends StatelessWidget {
             ),
           if (note != null && note!.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 1),
+              padding: EdgeInsets.only(left: statusColor != null ? 14 : 0),
               child: Text(
                 '↳ $note',
                 style: AppTextStyles.receiptSmall.copyWith(
@@ -205,7 +213,7 @@ class ReceiptChronological extends StatelessWidget {
               statusColor: _statusColor(context, it),
               onLongPress: onLongPressItem == null ? null : () => onLongPressItem!(it),
             ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
         ],
       ],
     );
@@ -213,13 +221,16 @@ class ReceiptChronological extends StatelessWidget {
 }
 
 class ReceiptTimeHeader extends StatelessWidget {
-  const ReceiptTimeHeader({super.key, required this.label});
+  const ReceiptTimeHeader({super.key, required this.label, this.top = 4});
   final String label;
+
+  /// Aire sobre la hora (4 en el tiquete de mesa, 8 en Cobro).
+  final double top;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 2),
+      padding: EdgeInsets.only(top: top, bottom: 2),
       child: Row(
         children: [
           Text(
@@ -283,7 +294,7 @@ class ReceiptGrouped extends StatelessWidget {
             subtotal: byCat[cat]!.fold(0, (s, i) => s + i.lineTotal),
           ),
           ..._collapseByProduct(byCat[cat]!),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
         ],
       ],
     );
@@ -314,6 +325,7 @@ class ReceiptGrouped extends StatelessWidget {
         note: item.note,
         total: item.total,
         unitLabel: '${item.unitPrice.toCop} c/u',
+        verticalPadding: 2,
       );
     }).toList();
   }
@@ -343,6 +355,8 @@ class ReceiptCategoryHeader extends StatelessWidget {
     required this.subtotal,
     this.collapsed,
     this.onToggle,
+    this.top = 6,
+    this.fontSize = 13.5,
   });
 
   final String label;
@@ -354,16 +368,22 @@ class ReceiptCategoryHeader extends StatelessWidget {
   final bool? collapsed;
   final VoidCallback? onToggle;
 
+  /// Aire sobre el encabezado (6 en el tiquete de mesa, 10 en Cobro).
+  final double top;
+  final double fontSize;
+
   @override
   Widget build(BuildContext context) {
     final header = Padding(
-      padding: const EdgeInsets.only(top: 10, bottom: 2),
+      padding: EdgeInsets.only(top: top, bottom: 4),
       child: Row(
         children: [
           Text(
             '${label.toUpperCase()} ($count)',
-            style: AppTextStyles.receiptBodyBold
-                .copyWith(color: Theme.of(context).colorScheme.onSurface),
+            style: AppTextStyles.receiptBodyBold.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontSize: fontSize,
+            ),
           ),
           const SizedBox(width: 8),
           const Expanded(
@@ -372,8 +392,10 @@ class ReceiptCategoryHeader extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             subtotal.toCop,
-            style: AppTextStyles.receiptBodyBold
-                .copyWith(color: Theme.of(context).colorScheme.onSurface),
+            style: AppTextStyles.receiptBodyBold.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontSize: fontSize,
+            ),
           ),
           if (collapsed != null) ...[
             const SizedBox(width: 4),
@@ -382,7 +404,7 @@ class ReceiptCategoryHeader extends StatelessWidget {
               duration: const Duration(milliseconds: 180),
               child: Icon(
                 LucideIcons.chevronDown,
-                size: 20,
+                size: 16,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
@@ -460,8 +482,8 @@ class _FooterRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style =
-        (bold ? AppTextStyles.receiptTotal : AppTextStyles.receiptBody).copyWith(color: color);
+    final style = (bold ? AppTextStyles.receiptTotal : AppTextStyles.receiptBody)
+        .copyWith(color: color, letterSpacing: 0);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
