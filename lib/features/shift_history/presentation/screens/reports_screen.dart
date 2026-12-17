@@ -1,180 +1,228 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
-
-import '../../../../core/extensions/int_extensions.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
-import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/master_ticket_view.dart';
-import '../../../../core/widgets/receipt_widgets.dart';
-import '../../data/models/shift_snapshot.dart';
-import '../providers/shift_history_providers.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
-/// Reportes — agrega el historial de turnos ya guardado (ShiftSnapshot).
-///
-/// Nota honesta: solo hay totales financieros por turno (base, deuda,
-/// efectivo, ganancia). No hay desglose por producto — esos datos se
-/// borran en el Cierre de cada turno y nunca se agregan aparte.
+import '../../../../core/extensions/int_extensions.dart';
+import '../../../../core/settings/bar_settings_provider.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/pwa_formatters.dart';
+import '../../../../core/widgets/master_ticket_view.dart';
+import '../../../../core/widgets/pwa_page_header.dart';
+import '../../../../core/widgets/receipt_widgets.dart';
+import '../../data/models/shift_snapshot.dart';
+import '../../data/shift_stats.dart';
+import '../providers/shift_history_providers.dart';
+import '../widgets/history_widgets.dart';
+
+/// Reportes: analítica de todos los turnos guardados (`ReportsScreen` de la PWA).
 class ReportsScreen extends ConsumerWidget {
   const ReportsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final historyAsync = ref.watch(shiftHistoryProvider);
+    final barName = ref.watch(barNameProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text('Reportes', style: AppTextStyles.headlineSmall)),
-      body: historyAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child: Text('Error al cargar el historial.',
-              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.statusRed)),
-        ),
-        data: (snapshots) {
-          if (snapshots.isEmpty) return const _EmptyState();
-          // El historial viene newest-first; para el gráfico se quiere
-          // cronológico (oldest→newest) de los últimos 14 turnos.
-          final chronological = snapshots.reversed.toList();
-          final recent = chronological.length > 14
-              ? chronological.sublist(chronological.length - 14)
-              : chronological;
-
-          final totalProfit = snapshots.fold(0, (s, x) => s + x.netProfit);
-          final totalRevenue = snapshots.fold(
-              0, (s, x) => s + x.cashPaymentsTotal + x.verifiedTransfersTotal + x.standaloneTransfersTotal);
-          final avgProfit = totalProfit ~/ snapshots.length;
-          final best = snapshots.reduce((a, b) => a.netProfit >= b.netProfit ? a : b);
-          final worst = snapshots.reduce((a, b) => a.netProfit <= b.netProfit ? a : b);
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            child: MasterTicketView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'RESUMEN GENERAL',
-                    style: AppTextStyles.receiptTitle
-                        .copyWith(fontSize: 16, color: Theme.of(context).colorScheme.onSurface),
-                    textAlign: TextAlign.center,
-                  ),
-                  Text(
-                    '${snapshots.length} turno${snapshots.length == 1 ? '' : 's'} registrado${snapshots.length == 1 ? '' : 's'}',
-                    style: AppTextStyles.receiptSmall
-                        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                    textAlign: TextAlign.center,
-                  ),
-                  const DashedDivider(padding: EdgeInsets.symmetric(vertical: 12)),
-
-                  ReceiptRow(label: 'Ingresos totales', value: totalRevenue.toCop),
-                  ReceiptRow(
-                    label: 'Ganancia total',
-                    value: totalProfit.toSignedCop,
-                    bold: true,
-                    color: totalProfit >= 0 ? AppColors.secondaryDark : AppColors.statusRed,
-                  ),
-                  ReceiptRow(label: 'Promedio por turno', value: avgProfit.toSignedCop),
-
-                  const DashedDivider(padding: EdgeInsets.symmetric(vertical: 12)),
-
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _BestWorstCard(
-                          label: 'MEJOR TURNO',
-                          snapshot: best,
-                          color: AppColors.secondaryDark,
-                          icon: LucideIcons.trendingUp,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _BestWorstCard(
-                          label: 'PEOR TURNO',
-                          snapshot: worst,
-                          color: AppColors.statusRed,
-                          icon: LucideIcons.trendingDown,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const DashedDivider(padding: EdgeInsets.symmetric(vertical: 12)),
-
-                  Text(
-                    'ÚLTIMOS ${recent.length} TURNOS · GANANCIA',
-                    style: AppTextStyles.receiptBodyBold
-                        .copyWith(color: Theme.of(context).colorScheme.onSurface),
-                  ),
-                  const SizedBox(height: 10),
-                  _ProfitBarChart(snapshots: recent),
-
-                  const SizedBox(height: 10),
-                  Text(
-                    'Solo se agregan los totales de dinero de cada turno — sin\n'
-                    'desglose por producto (esos datos no sobreviven al Cierre).',
-                    style: AppTextStyles.receiptSmall.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontStyle: FontStyle.italic,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
+      body: Column(
+        children: [
+          PwaPageHeader(
+            title: 'Reportes',
+            subtitle: '$barName · Analítica de turnos',
+            onBack: () => context.canPop() ? context.pop() : context.go('/'),
+          ),
+          Expanded(
+            child: historyAsync.when(
+              loading: () => const HistoryLoading('Calculando reportes...'),
+              error: (_, __) =>
+                  const HistoryLoading('Error al cargar el historial.'),
+              data: (snapshots) {
+                final stats = ShiftStats.compute(snapshots);
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                  children: [
+                    if (stats == null)
+                      const HistoryEmptyCard(
+                        icon: LucideIcons.chartColumn,
+                        iconSize: 40,
+                        title: 'Sin turnos cerrados',
+                        message:
+                            'Completa al menos un Cierre Blindado para visualizar comparativas y tendencias de utilidad.',
+                      )
+                    else
+                      ..._content(context, snapshots, stats),
+                  ],
+                );
+              },
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
+
+  List<Widget> _content(
+    BuildContext context,
+    List<ShiftSnapshot> snapshots,
+    ShiftStats stats,
+  ) {
+    final soft = Theme.of(context).colorScheme.onSurfaceVariant;
+    Color signColor(int v) => v >= 0 ? AppColors.statusGreen : AppColors.statusRed;
+
+    return [
+      MasterTicketView(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'RESUMEN GENERAL',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'SpaceMono',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 2,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${snapshots.length} ${snapshots.length == 1 ? 'turno registrado' : 'turnos registrados'}',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: 'SpaceMono', fontSize: 11, color: soft),
+              ),
+              const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
+              ReceiptRow(
+                  label: 'Total vendido', value: stats.totalRevenue.toCop, bold: true),
+              ReceiptRow(
+                  label: 'Vendido promedio por turno',
+                  value: stats.avgRevenue.toCop),
+              if (stats.legacyShifts > 0)
+                ReceiptRow(
+                  label: 'Turnos antiguos sin detalle de ventas',
+                  value: '${stats.legacyShifts} (no incluidos)',
+                ),
+              if (stats.totalTables > 0)
+                ReceiptRow(
+                    label: 'Mesas atendidas', value: '${stats.totalTables}'),
+              ReceiptRow(
+                label: 'Ganancia total',
+                value: stats.totalProfit.toSignedCop,
+                bold: true,
+                color: signColor(stats.totalProfit),
+              ),
+              ReceiptRow(
+                label: 'Promedio por turno',
+                value: stats.avgProfit.toSignedCop,
+                color: signColor(stats.avgProfit),
+              ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 16),
+      _ProfitChartCard(stats: stats),
+      if (stats.topProducts.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        MasterTicketView(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const TicketSectionTitle(
+                    'PRODUCTOS MÁS VENDIDOS (TODOS LOS TURNOS)'),
+                for (final p in stats.topProducts)
+                  ReceiptRow(
+                      label: '${p.units}× ${p.name}', value: p.total.toCop),
+              ],
+            ),
+          ),
+        ),
+      ],
+      const SizedBox(height: 16),
+      _ShiftExtremeCard(
+        label: 'MEJOR TURNO',
+        icon: LucideIcons.award,
+        color: AppColors.statusGreen,
+        snapshot: stats.best,
+        onTap: () => context.push('/cierre/historial/${stats.best.id}'),
+      ),
+      if (snapshots.length > 1) ...[
+        const SizedBox(height: 12),
+        _ShiftExtremeCard(
+          label: 'PEOR TURNO',
+          icon: LucideIcons.trendingDown,
+          color: AppColors.statusRed,
+          snapshot: stats.worst,
+          onTap: () => context.push('/cierre/historial/${stats.worst.id}'),
+        ),
+      ],
+    ];
+  }
 }
 
-// ── Mejor / peor turno ─────────────────────────────────────────────────────────
+/// Barras de utilidad de los últimos turnos (hasta 14), del más viejo al más nuevo.
+class _ProfitChartCard extends StatelessWidget {
+  const _ProfitChartCard({required this.stats});
 
-class _BestWorstCard extends StatelessWidget {
-  const _BestWorstCard({
-    required this.label,
-    required this.snapshot,
-    required this.color,
-    required this.icon,
-  });
-
-  final String label;
-  final ShiftSnapshot snapshot;
-  final Color color;
-  final IconData icon;
+  final ShiftStats stats;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-        border: Border.all(color: color.withOpacity(0.3)),
-      ),
+    final scheme = Theme.of(context).colorScheme;
+    return PaperCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(icon, size: 14, color: color),
-              const SizedBox(width: 4),
-              Text(label,
-                  style: AppTextStyles.receiptSmall
-                      .copyWith(color: color, fontWeight: FontWeight.w700)),
+              Flexible(
+                child: Text(
+                  'UTILIDAD ÚLTIMOS ${stats.chartData.length} TURNOS',
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+              Text(
+                'Cronológico',
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            snapshot.netProfit.toSignedCop,
-            style: AppTextStyles.receiptBodyBold.copyWith(color: color, fontSize: 15),
-          ),
-          Text(
-            DateFormat('d MMM yyyy', 'es_CO').format(snapshot.snapshotAt),
-            style: AppTextStyles.receiptSmall.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 150,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < stats.chartData.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 6),
+                    Expanded(
+                      child: _ChartBar(
+                        snapshot: stats.chartData[i],
+                        maxAbs: stats.maxAbs,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -182,94 +230,51 @@ class _BestWorstCard extends StatelessWidget {
   }
 }
 
-// ── Mini gráfico de barras (sin dependencias externas) ────────────────────────
+class _ChartBar extends StatelessWidget {
+  const _ChartBar({required this.snapshot, required this.maxAbs});
 
-class _ProfitBarChart extends StatelessWidget {
-  const _ProfitBarChart({required this.snapshots});
-
-  final List<ShiftSnapshot> snapshots;
+  final ShiftSnapshot snapshot;
+  final int maxAbs;
 
   @override
   Widget build(BuildContext context) {
-    final maxAbs = snapshots
-        .map((s) => s.netProfit.abs())
-        .fold(1, (a, b) => a > b ? a : b);
-    const chartHeight = 90.0;
-
-    return SizedBox(
-      height: chartHeight + 20,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final s in snapshots)
+    final pos = snapshot.netProfit >= 0;
+    final pct = ((snapshot.netProfit.abs() / maxAbs) * 100).round().clamp(8, 100);
+    return Tooltip(
+      message:
+          '${formatDayMonth(snapshot.snapshotAt)}: ${snapshot.netProfit.toSignedCop}',
+      child: InkWell(
+        onTap: () => context.push('/cierre/historial/${snapshot.id}'),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Tooltip(
-                  message: s.netProfit.toSignedCop,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(
-                        height: chartHeight *
-                            (s.netProfit.abs() / maxAbs).clamp(0.03, 1.0),
-                        decoration: BoxDecoration(
-                          color: s.netProfit >= 0
-                              ? AppColors.secondaryDark
-                              : AppColors.statusRed,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        DateFormat('d/M').format(s.snapshotAt),
-                        style: AppTextStyles.receiptSmall.copyWith(
-                          fontSize: 8,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                      ),
-                    ],
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: FractionallySizedBox(
+                  heightFactor: pct / 100,
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 22),
+                    decoration: BoxDecoration(
+                      color: pos ? AppColors.statusGreen : AppColors.statusRed,
+                      borderRadius:
+                          const BorderRadius.vertical(top: Radius.circular(6)),
+                    ),
                   ),
                 ),
               ),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Empty state ────────────────────────────────────────────────────────────────
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppDimensions.pagePaddingH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(LucideIcons.chartColumn,
-                size: 72, color: AppColors.brand.withValues(alpha: 0.25)),
-            const SizedBox(height: AppDimensions.space16),
-            Text('Sin datos todavía',
-                style: AppTextStyles.headlineMedium.copyWith(color: AppColors.brand)),
-            const SizedBox(height: AppDimensions.space8),
+            const SizedBox(height: 4),
             Text(
-              'Finaliza tu primer turno para ver reportes aquí.',
-              style: AppTextStyles.bodyLarge.copyWith(
-                color: isDark
-                    ? AppColors.darkOnSurfaceVariant
-                    : AppColors.lightOnSurfaceVariant,
+              formatDayMonth(snapshot.snapshotAt),
+              maxLines: 1,
+              style: TextStyle(
+                fontFamily: 'SpaceMono',
+                fontSize: 9.5,
+                height: 1,
+                fontWeight: FontWeight.w700,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-              textAlign: TextAlign.center,
             ),
           ],
         ),
@@ -278,3 +283,82 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
+class _ShiftExtremeCard extends StatelessWidget {
+  const _ShiftExtremeCard({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.snapshot,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color color;
+  final ShiftSnapshot snapshot;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final profit = snapshot.netProfit;
+    return PaperCard(
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 20, color: color),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                    color: color,
+                  ),
+                ),
+                Text(
+                  formatDateShort(snapshot.snapshotAt),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            profit.toSignedCop,
+            style: TextStyle(
+              fontFamily: 'SpaceMono',
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: profit >= 0 ? AppColors.statusGreen : AppColors.statusRed,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Icon(LucideIcons.chevronRight, size: 17, color: scheme.onSurfaceVariant),
+        ],
+      ),
+    );
+  }
+}

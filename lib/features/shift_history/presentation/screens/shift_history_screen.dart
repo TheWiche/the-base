@@ -1,266 +1,255 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
-import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/pwa_formatters.dart';
+import '../../../../core/widgets/pwa_page_header.dart';
 import '../../data/models/shift_snapshot.dart';
+import '../../data/shift_stats.dart';
 import '../providers/shift_history_providers.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
+import '../widgets/history_widgets.dart';
 
-/// Read-only list of completed shifts, newest first. Tap → detalle completo.
+/// Historial de turnos cerrados, del más nuevo al más viejo
+/// (`ShiftHistoryScreen` de la PWA). Tocar un turno abre su resumen.
 class ShiftHistoryScreen extends ConsumerWidget {
   const ShiftHistoryScreen({super.key});
-
-  static final _dateFormat = DateFormat('dd MMM yyyy · HH:mm', 'es_CO');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final historyAsync = ref.watch(shiftHistoryProvider);
+    final scheme = Theme.of(context).colorScheme;
+    final count = historyAsync.valueOrNull?.length ?? 0;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Historial de Turnos', style: AppTextStyles.headlineSmall),
-      ),
-      body: historyAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child: Text(
-            'Error al cargar el historial.',
-            style: AppTextStyles.bodyMedium
-                .copyWith(color: AppColors.statusRed),
+      body: Column(
+        children: [
+          PwaPageHeader(
+            title: 'Historial de Turnos',
+            subtitle: '$count ${count == 1 ? 'turno cerrado' : 'turnos cerrados'}',
+            onBack: () =>
+                context.canPop() ? context.pop() : context.go('/cierre'),
+            actions: [
+              InkWell(
+                onTap: () => context.push('/reportes'),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: scheme.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: scheme.outline),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(LucideIcons.chartColumn,
+                          size: 15, color: AppColors.primary),
+                      SizedBox(width: 6),
+                      Text(
+                        'Reportes',
+                        style: TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-        data: (snapshots) {
-          if (snapshots.isEmpty) return const _EmptyState();
-          return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            itemCount: snapshots.length,
-            itemBuilder: (_, i) => Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: _ShiftStub(
-                snapshot: snapshots[i],
-                dateFormat: _dateFormat,
-                index: snapshots.length - i,
-                onTap: () =>
-                    context.push('/cierre/historial/${snapshots[i].id}'),
+          Expanded(
+            child: historyAsync.when(
+              loading: () =>
+                  const HistoryLoading('Cargando historial de turnos...'),
+              error: (e, _) => const HistoryLoading('Error al cargar el historial.'),
+              data: (snapshots) => ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                children: [
+                  if (snapshots.isEmpty)
+                    const HistoryEmptyCard(
+                      icon: LucideIcons.history,
+                      title: 'Sin turnos finalizados',
+                      message:
+                          'Cada Cierre Blindado que completes guardará aquí la fotografía financiera del turno.',
+                    )
+                  else
+                    for (var i = 0; i < snapshots.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 12),
+                      _ShiftCard(
+                        snapshot: snapshots[i],
+                        turnNumber: snapshots.length - i,
+                        onTap: () =>
+                            context.push('/cierre/historial/${snapshots[i].id}'),
+                      ),
+                    ],
+                ],
               ),
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
 }
 
-// ── Shift stub (talón compacto) ────────────────────────────────────────────────
-
-class _ShiftStub extends StatelessWidget {
-  const _ShiftStub({
+class _ShiftCard extends StatelessWidget {
+  const _ShiftCard({
     required this.snapshot,
-    required this.dateFormat,
-    required this.index,
+    required this.turnNumber,
     required this.onTap,
   });
 
   final ShiftSnapshot snapshot;
-  final DateFormat dateFormat;
-  final int index;
+  final int turnNumber;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final profit = snapshot.netProfit;
+    final scheme = Theme.of(context).colorScheme;
+    final report = snapshot.report;
     final profitColor =
-        profit >= 0 ? AppColors.statusGreen : AppColors.statusRed;
+        snapshot.netProfit >= 0 ? AppColors.statusGreen : AppColors.statusRed;
+    final sold = report?.grossSales ??
+        snapshot.cashPaymentsTotal + snapshot.verifiedTransfersTotal;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurfaceVariant : Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.cardBorderRadius),
-        border: Border.all(
-          color: isDark ? AppColors.darkOutline : AppColors.lightOutline,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.25 : 0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppDimensions.cardBorderRadius),
-          child: Padding(
-            padding: const EdgeInsets.all(AppDimensions.space16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
+    return PaperCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        'TURNO #$index',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
                     Text(
-                      dateFormat.format(snapshot.snapshotAt),
+                      'TURNO #$turnNumber',
                       style: TextStyle(
-                        fontSize: 12,
-                        color: isDark
-                            ? AppColors.darkOnSurfaceVariant
-                            : AppColors.lightOnSurfaceVariant,
+                        fontFamily: 'SpaceMono',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
                       ),
                     ),
-                    const Spacer(),
-                    Icon(
-                      LucideIcons.chevronRight,
-                      size: 20,
-                      color: isDark
-                          ? AppColors.darkOnSurfaceVariant
-                          : AppColors.lightOnSurfaceVariant,
+                    const SizedBox(height: 2),
+                    Text(
+                      formatDateLong(snapshot.snapshotAt),
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
-                Divider(
-                  height: 18,
-                  thickness: 1,
-                  color: isDark ? AppColors.darkOutline : AppColors.lightOutline,
+              ),
+              Icon(LucideIcons.chevronRight,
+                  size: 18, color: scheme.onSurfaceVariant),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  'VENDIDO${report != null ? ' · ${report.tablesCount} MESAS' : ''}',
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _MiniStat(
-                      label: 'DEUDA',
-                      value: snapshot.totalDebt.toCop,
-                      isDark: isDark,
-                    ),
-                    _MiniStat(
-                      label: 'EFECTIVO',
-                      value: snapshot.cashInHand.toCop,
-                      isDark: isDark,
-                    ),
-                    _MiniStat(
-                      label: 'UTILIDAD',
-                      value: profit.toSignedCop,
-                      color: profitColor,
-                      isDark: isDark,
-                    ),
-                  ],
+              ),
+              Text(
+                sold.toCop,
+                style: const TextStyle(
+                  fontFamily: 'SpaceMono',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.statusGreen,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.only(top: 12),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: scheme.outline)),
+            ),
+            child: Row(
+              children: [
+                Expanded(child: _MiniStat('DEUDA', snapshot.totalDebt.toCop)),
+                Expanded(child: _MiniStat('EFECTIVO', snapshot.cashInHand.toCop)),
+                Expanded(
+                  child: _MiniStat(
+                    'UTILIDAD',
+                    snapshot.netProfit.toSignedCop,
+                    color: profitColor,
+                  ),
                 ),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
 class _MiniStat extends StatelessWidget {
-  const _MiniStat({
-    required this.label,
-    required this.value,
-    this.color,
-    required this.isDark,
-  });
+  const _MiniStat(this.label, this.value, {this.color});
 
   final String label;
   final String value;
   final Color? color;
-  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
           style: TextStyle(
-            fontSize: 10,
+            fontFamily: 'Nunito',
+            fontSize: 10.5,
             fontWeight: FontWeight.w700,
-            letterSpacing: 0.5,
-            color: isDark
-                ? AppColors.darkOnSurfaceVariant
-                : AppColors.lightOnSurfaceVariant,
+            letterSpacing: 0.8,
+            color: scheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-            color: color ??
-                (isDark ? AppColors.darkOnSurface : AppColors.lightOnSurface),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            maxLines: 1,
+            style: TextStyle(
+              fontFamily: 'SpaceMono',
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: color ?? scheme.onSurface,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ],
-    );
-  }
-}
-
-// ── Empty state ────────────────────────────────────────────────────────────────
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppDimensions.pagePaddingH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              LucideIcons.history,
-              size: 72,
-              color: AppColors.brand.withValues(alpha: 0.25),
-            ),
-            const SizedBox(height: AppDimensions.space16),
-            Text(
-              'Sin turnos anteriores',
-              style: AppTextStyles.headlineMedium
-                  .copyWith(color: AppColors.brand),
-            ),
-            const SizedBox(height: AppDimensions.space8),
-            Text(
-              'Los turnos finalizados aparecerán aquí.',
-              style: AppTextStyles.bodyLarge.copyWith(
-                color: isDark
-                    ? AppColors.darkOnSurfaceVariant
-                    : AppColors.lightOnSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

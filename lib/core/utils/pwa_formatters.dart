@@ -15,3 +15,31 @@ String formatTimeHHmmss(DateTime d) =>
 String formatTimeHHmm(DateTime d) =>
     '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
+const _weekdays = [
+  'Domingo',
+  'Lunes',
+  'Martes',
+  'Miércoles',
+  'Jueves',
+  'Viernes',
+  'Sábado',
+];
+const _monthsShort = [
+  'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+];
+const _monthsLong = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
+  'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
+
+/// `Lunes 4 de mayo 2026 · 19:23` (`formatDateLong` de la PWA).
+String formatDateLong(DateTime d) =>
+    '${_weekdays[d.weekday % 7]} ${d.day} de ${_monthsLong[d.month - 1]} ${d.year} · ${formatTimeHHmm(d)}';
+
+/// `04 may 2026 · 19:23` (`formatDateShort` de la PWA).
+String formatDateShort(DateTime d) =>
+    '${d.day.toString().padLeft(2, '0')} ${_monthsShort[d.month - 1]} ${d.year} · ${formatTimeHHmm(d)}';
+
+/// `4/5` (`formatDayMonth` de la PWA).
+String formatDayMonth(DateTime d) => '${d.day}/${d.month}';
+
