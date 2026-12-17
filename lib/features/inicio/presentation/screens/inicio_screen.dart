@@ -17,6 +17,7 @@ import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../../orders/presentation/providers/order_providers.dart';
 import '../../../tables/domain/entities/table_session_entity.dart';
 import '../../../tables/presentation/widgets/new_table_dialog.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Pantalla de inicio — optimizada para uso con una sola mano (Thumb Zone).
 ///
@@ -253,7 +254,7 @@ class _HeroHeader extends ConsumerWidget {
       ),
       padding: EdgeInsets.fromLTRB(
         AppDimensions.pagePaddingH,
-        MediaQuery.of(context).padding.top + AppDimensions.space16,
+        MediaQuery.of(context).padding.top + AppDimensions.space20,
         AppDimensions.pagePaddingH,
         AppDimensions.space20,
       ),
@@ -266,41 +267,47 @@ class _HeroHeader extends ConsumerWidget {
               children: [
                 Text(
                   'Billetera del Mesero',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.headlineMedium.copyWith(
                     color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w900,
+                    height: 1.25,
                   ),
                 ),
-                const SizedBox(height: AppDimensions.space4),
+                const SizedBox(height: 2),
                 Text(
                   dayLabel,
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    letterSpacing: 0,
+                    height: 1.4,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: AppDimensions.space8),
-          // Theme Toggle
-          IconButton(
-            onPressed: () {
+          const SizedBox(width: 10),
+          _HeaderIconButton(
+            icon: themeMode.icon,
+            label: 'Cambiar tema',
+            onTap: () {
               HapticFeedback.selectionClick();
               ref.read(themeModeProvider.notifier).toggle();
             },
-            icon: Icon(themeMode.icon),
-            color: AppColors.primary,
-            style: IconButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-                side: BorderSide(color: Theme.of(context).colorScheme.outline),
-              ),
-            ),
           ),
-          const SizedBox(width: AppDimensions.space8),
+          const SizedBox(width: 10),
+          _HeaderIconButton(
+            icon: LucideIcons.settings,
+            label: 'Configuración',
+            onTap: () {
+              HapticFeedback.selectionClick();
+              context.push('/settings');
+            },
+          ),
+          const SizedBox(width: 10),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
@@ -309,8 +316,8 @@ class _HeroHeader extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.receipt_rounded, size: 14, color: AppColors.primary),
-                const SizedBox(width: 4),
+                const Icon(LucideIcons.receiptText, size: 14, color: AppColors.primary),
+                const SizedBox(width: 6),
                 Text(
                   'THE BASE',
                   style: AppTextStyles.statusBadge.copyWith(
@@ -322,6 +329,44 @@ class _HeroHeader extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Botón cuadrado 42×42 del encabezado (icono 20, borde, radio 12), igual a la PWA.
+class _HeaderIconButton extends StatelessWidget {
+  const _HeaderIconButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+          side: BorderSide(color: scheme.outline),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+          child: SizedBox(
+            width: 42,
+            height: 42,
+            child: Icon(icon, size: 20, color: AppColors.primary),
+          ),
+        ),
       ),
     );
   }
@@ -375,9 +420,9 @@ class _BaseVsDeudaCard extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.savings_rounded,
+                  LucideIcons.piggyBank,
                   color: AppColors.primary,
-                  size: 28,
+                  size: 26,
                 ),
               ),
               const SizedBox(width: AppDimensions.space12),
@@ -402,7 +447,7 @@ class _BaseVsDeudaCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.primary),
+              const Icon(LucideIcons.chevronRight, color: AppColors.primary),
             ],
           ),
         ),
@@ -448,7 +493,7 @@ class _BaseVsDeudaCard extends StatelessWidget {
                     Row(
                       children: [
                         const Icon(
-                          Icons.account_balance_wallet_rounded,
+                          LucideIcons.wallet,
                           size: 16,
                           color: AppColors.primary,
                         ),
@@ -574,7 +619,7 @@ class _BaseVsDeudaCard extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.warning_amber_rounded,
+                        const Icon(LucideIcons.triangleAlert,
                             color: AppColors.statusRed, size: 16),
                         const SizedBox(width: 6),
                         Expanded(
@@ -620,7 +665,7 @@ class _StatsRow extends StatelessWidget {
       children: [
         Expanded(
           child: _StatCard(
-            icon: Icons.table_restaurant_rounded,
+            icon: LucideIcons.utensilsCrossed,
             label: 'Mesas',
             value: '$openTables',
             accent: AppColors.primary,
@@ -631,7 +676,7 @@ class _StatsRow extends StatelessWidget {
         const SizedBox(width: AppDimensions.space10),
         Expanded(
           child: _StatCard(
-            icon: Icons.pending_actions_rounded,
+            icon: LucideIcons.clipboardList,
             label: 'Pedidos',
             value: '$radarCount',
             accent:
@@ -643,7 +688,7 @@ class _StatsRow extends StatelessWidget {
         const SizedBox(width: AppDimensions.space10),
         Expanded(
           child: _StatCard(
-            icon: Icons.account_balance_wallet_rounded,
+            icon: LucideIcons.wallet,
             label: 'Saldo',
             value: balance == 0 ? '--' : balance.toCop,
             accent: balance >= 0 ? AppColors.statusGreen : AppColors.statusRed,
@@ -768,7 +813,7 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
         _ThumbZoneHeroButton(
           title: 'NUEVA MESA',
           subtitle: 'Asignar mesa y abrir comanda al instante',
-          icon: Icons.add_circle_rounded,
+          icon: LucideIcons.circlePlus,
           gradient: const [AppColors.primary, AppColors.primaryDark],
           onTap: widget.onNewTable,
         ),
@@ -782,7 +827,7 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
               child: _ThumbZoneTile(
                 title: 'EL RADAR',
                 subtitle: 'Pedidos en cocina',
-                icon: Icons.pending_actions_rounded,
+                icon: LucideIcons.clipboardList,
                 badgeText: widget.radarCount > 0 ? '${widget.radarCount}' : null,
                 badgeColor: AppColors.statusOrange,
                 gradient: const [
@@ -799,7 +844,7 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
               child: _ThumbZoneTile(
                 title: 'CÁMARA',
                 subtitle: 'Comprobante suelto',
-                icon: Icons.camera_alt_rounded,
+                icon: LucideIcons.camera,
                 badgeText: '⚡ Suelta',
                 badgeColor: Colors.black26,
                 gradient: const [
@@ -818,7 +863,7 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
           children: [
             Expanded(
               child: _ActionCard(
-                icon: Icons.table_restaurant_rounded,
+                icon: LucideIcons.utensilsCrossed,
                 title: 'Mesas',
                 subtitle: '${widget.openTables} abiertas',
                 gradient: [Theme.of(context).colorScheme.surface, Theme.of(context).colorScheme.surface],
@@ -828,7 +873,7 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
             const SizedBox(width: AppDimensions.space12),
             Expanded(
               child: _ActionCard(
-                icon: Icons.verified_rounded,
+                icon: LucideIcons.badgeCheck,
                 title: pendingTransfers > 0
                     ? 'Legalizar ($pendingTransfers)'
                     : 'Legalizar',
@@ -849,7 +894,7 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
           children: [
             Expanded(
               child: _ActionCard(
-                icon: Icons.restaurant_menu_rounded,
+                icon: LucideIcons.utensils,
                 title: 'Menú',
                 subtitle: 'Productos y precios',
                 gradient: [Theme.of(context).colorScheme.surface, Theme.of(context).colorScheme.surface],
@@ -859,7 +904,7 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
             const SizedBox(width: AppDimensions.space12),
             Expanded(
               child: _ActionCard(
-                icon: Icons.lock_clock_rounded,
+                icon: LucideIcons.lock,
                 title: 'Cierre',
                 subtitle: 'Arqueo de turno',
                 gradient: [Theme.of(context).colorScheme.surface, Theme.of(context).colorScheme.surface],
@@ -889,7 +934,7 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
                 AnimatedRotation(
                   turns: _showMore ? 0.5 : 0,
                   duration: const Duration(milliseconds: 200),
-                  child: const Icon(Icons.keyboard_arrow_down_rounded,
+                  child: const Icon(LucideIcons.chevronDown,
                       color: AppColors.primary, size: 20),
                 ),
               ],
@@ -908,7 +953,7 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
                   children: [
                     Expanded(
                       child: _ActionCard(
-                        icon: Icons.photo_library_rounded,
+                        icon: LucideIcons.image,
                         title: 'Comprobantes',
                         subtitle: 'Fotos guardadas',
                         gradient: [
@@ -921,7 +966,7 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
                     const SizedBox(width: AppDimensions.space12),
                     Expanded(
                       child: _ActionCard(
-                        icon: Icons.history_rounded,
+                        icon: LucideIcons.history,
                         title: 'Historial',
                         subtitle: 'Turnos anteriores',
                         gradient: [
@@ -935,7 +980,7 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
                 ),
                 const SizedBox(height: AppDimensions.space12),
                 _ActionCard(
-                  icon: Icons.settings_rounded,
+                  icon: LucideIcons.settings,
                   title: 'Configuración',
                   subtitle: 'Ajustes de la app',
                   gradient: [
@@ -1030,7 +1075,7 @@ class _ThumbZoneHeroButton extends StatelessWidget {
                   ),
                 ),
                 const Icon(
-                  Icons.arrow_forward_ios_rounded,
+                  LucideIcons.chevronRight,
                   color: Colors.white70,
                   size: 16,
                 ),
@@ -1251,24 +1296,72 @@ class _ActionCard extends StatelessWidget {
 }
 
 class _NoShiftEmptyStateActions extends StatelessWidget {
-  const _NoShiftEmptyStateActions({super.key});
+  const _NoShiftEmptyStateActions();
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Icon(Icons.lock_rounded, size: 80, color: AppColors.statusOrange.withOpacity(0.5)),
-        const SizedBox(height: 16),
-        Text('Turno no iniciado', style: AppTextStyles.headlineMedium.copyWith(color: AppColors.statusOrange)),
-        const SizedBox(height: 8),
-        Text('Debes iniciar el turno con tu base para operar.', style: AppTextStyles.bodyLarge, textAlign: TextAlign.center),
-        const SizedBox(height: 32),
-        FilledButton.icon(
-          onPressed: () => context.go('/'),
-          icon: const Icon(Icons.play_arrow_rounded),
-          label: const Text('Iniciar Turno con Base Inicial'),
-        ),
-      ],
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 32),
+      child: Column(
+        children: [
+          Icon(
+            LucideIcons.lock,
+            size: 64,
+            color: const Color(0xFFD97706).withValues(alpha: 0.5),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Turno no iniciado',
+            style: AppTextStyles.headlineMedium.copyWith(
+              color: AppColors.statusOrange,
+              fontWeight: FontWeight.w800,
+              height: 1.3,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Debes iniciar el turno con tu base para operar.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.bodyLarge.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontSize: 15,
+              fontWeight: FontWeight.w400,
+              letterSpacing: 0,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Material(
+            color: AppColors.primary,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              onTap: () => context.go('/'),
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                height: 52,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(LucideIcons.play, size: 18, color: Colors.white),
+                    SizedBox(width: 8),
+                    Text(
+                      'Iniciar Turno con Base Inicial',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
