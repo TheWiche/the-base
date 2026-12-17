@@ -44,6 +44,10 @@ final class TableSessionEntity {
   /// Etiqueta principal: el apodo, o "Mesa N" cuando no hay.
   String get title => cleanApodo ?? 'Mesa $tableNumber';
 
+  /// Etiqueta en una línea: `Nombre · M3` o `Mesa 3`.
+  String get inline =>
+      cleanApodo != null ? '$cleanApodo · M$tableNumber' : 'Mesa $tableNumber';
+
   /// Etiqueta secundaria: "Mesa N" solo cuando el apodo ya tomó el título.
   String? get subtitle => cleanApodo != null ? 'Mesa $tableNumber' : null;
 
