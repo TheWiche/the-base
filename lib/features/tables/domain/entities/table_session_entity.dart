@@ -35,6 +35,18 @@ final class TableSessionEntity {
 
   String get shortLabel => 'Mesa $tableNumber';
 
+  /// Apodo sin espacios sobrantes, o null si no hay.
+  String? get cleanApodo {
+    final a = apodo?.trim();
+    return (a == null || a.isEmpty) ? null : a;
+  }
+
+  /// Etiqueta principal: el apodo, o "Mesa N" cuando no hay.
+  String get title => cleanApodo ?? 'Mesa $tableNumber';
+
+  /// Etiqueta secundaria: "Mesa N" solo cuando el apodo ya tomó el título.
+  String? get subtitle => cleanApodo != null ? 'Mesa $tableNumber' : null;
+
   Color get statusColor => switch (status) {
         TableStatus.open => AppColors.statusGreen,
         TableStatus.partiallyPaid => AppColors.statusOrange,
