@@ -43,3 +43,7 @@ String formatDateShort(DateTime d) =>
 /// `4/5` (`formatDayMonth` de la PWA).
 String formatDayMonth(DateTime d) => '${d.day}/${d.month}';
 
+/// `4 may · 19:05` (`formatDateCompact` de la PWA).
+String formatDateCompact(DateTime d) =>
+    '${d.day} ${_monthsShort[d.month - 1]} · ${formatTimeHHmm(d)}';
+
