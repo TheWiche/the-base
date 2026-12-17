@@ -1,17 +1,10 @@
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/int_extensions.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
-import '../../../../core/theme/app_text_styles.dart';
 
-/// Displays a single financial metric in a Paper Receipt Aesthetic card.
-///
-/// Used on the wallet dashboard to show Available Balance, Total Debt,
-/// Base Capital, and Liquor Debt in a consistent, high-contrast paper ticket layout.
-///
-/// The [isHero] variant renders a larger amount number for the primary
-/// balance indicator that the waiter needs to read at a glance under sunlight.
 class FinancialMetricCard extends StatelessWidget {
   const FinancialMetricCard({
     super.key,
@@ -28,80 +21,70 @@ class FinancialMetricCard extends StatelessWidget {
   final Color accentColor;
   final IconData icon;
 
-  /// When true, renders a larger amount font (hero balance card).
+  /// Se conserva por compatibilidad: la PWA usa un único tamaño.
   final bool isHero;
 
   /// Optional supporting text below the amount.
   final String? subtitle;
 
+  /// Igual al MetricCard de la PWA: padding 14, radio 16, icono 16 sin caja.
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppDimensions.cardBorderRadius),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline,
-          width: 1.2,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.paperShadow,
-            blurRadius: 6,
-            offset: Offset(0, 2),
-          ),
-        ],
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outline),
       ),
-      padding: EdgeInsets.all(isHero ? AppDimensions.space20 : AppDimensions.space16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // ── Header row ──────────────────────────────────────────────
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(AppDimensions.space6),
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
-                  border: Border.all(
-                    color: accentColor.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Icon(icon, color: accentColor, size: AppDimensions.iconSm),
-              ),
-              const SizedBox(width: AppDimensions.space8),
+              Icon(icon, color: accentColor, size: 16),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  label.toUpperCase(),
-                  style: AppTextStyles.statusBadge.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    letterSpacing: 1.0,
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    height: 1.5,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ),
             ],
           ),
-
-          SizedBox(height: isHero ? AppDimensions.space12 : AppDimensions.space8),
-
-          // ── Amount (mono — voz de tiquete para cifras) ─────────────────
+          const SizedBox(height: 6),
           Text(
             amount.toCop,
-            style: AppTextStyles.receiptTotal.copyWith(
-              fontSize: isHero ? 28 : 20,
+            style: TextStyle(
+              fontFamily: 'SpaceMono',
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              height: 1.5,
               color: accentColor,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-
-          // ── Subtitle ────────────────────────────────────────────────
           if (subtitle != null) ...[
-            const SizedBox(height: AppDimensions.space4),
+            const SizedBox(height: 4),
             Text(
               subtitle!,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              style: TextStyle(
+                fontFamily: 'Nunito',
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                height: 1.375,
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ],

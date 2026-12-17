@@ -358,11 +358,8 @@ class _ActiveDashboard extends StatefulWidget {
 }
 
 class _ActiveDashboardState extends State<_ActiveDashboard>
-    with TickerProviderStateMixin {
+{
   int _tabIndex = 0; // 0 = Resumen, 1 = Movimientos
-  late final AnimationController _entranceCtrl;
-  late final Animation<double> _metricsAnim;
-  late final Animation<double> _actionsAnim;
   final _scrollController = ScrollController();
 
   void _setTab(int i) {
@@ -371,260 +368,155 @@ class _ActiveDashboardState extends State<_ActiveDashboard>
   }
 
   @override
-  void initState() {
-    super.initState();
-    _entranceCtrl = AnimationController(
-      duration: const Duration(milliseconds: 700),
-      vsync: this,
-    );
-    _metricsAnim = _interval(0.25, 0.80);
-    _actionsAnim = _interval(0.45, 1.00);
-    _entranceCtrl.forward();
-  }
-
-  Animation<double> _interval(double begin, double end) => CurvedAnimation(
-        parent: _entranceCtrl,
-        curve: Interval(begin, end, curve: Curves.easeOutCubic),
-      );
-
-  @override
   void dispose() {
-    _entranceCtrl.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final balanceColor =
-        widget.summary.isSolvent ? AppColors.statusGreen : AppColors.statusRed;
+    final summary = widget.summary;
+    final txs = summary.sortedTransactions;
 
-    return CustomScrollView(
+    return ListView(
       controller: _scrollController,
-      slivers: [
-        // ── Collapsing AppBar with tabs ────────────────────────────────
-        SliverAppBar(
-          expandedHeight: 266,
-          pinned: true,
-          stretch: true,
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
-          elevation: 0,
-          title: Text(
-            AppStrings.appTagline,
-            style: AppTextStyles.titleMedium.copyWith(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          actions: [
-            IconButton(
-              tooltip: 'Reportes',
-              icon: Icon(LucideIcons.chartColumn, color: Theme.of(context).colorScheme.onSurface),
-              onPressed: () => context.push('/reportes'),
-            ),
-          ],
-          flexibleSpace: FlexibleSpaceBar(
-            stretchModes: const [StretchMode.zoomBackground],
-            background: _WalletHeader(
-              summary: widget.summary,
-              balanceColor: balanceColor,
-            ),
-          ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(62),
-            child: Container(
-              color: Theme.of(context).colorScheme.surfaceContainerLowest,
-              padding: const EdgeInsets.fromLTRB(
-                AppDimensions.pagePaddingH, 8, AppDimensions.pagePaddingH, 10,
-              ),
-              child: PillToggle(
-                options: const ['Resumen', 'Movimientos'],
-                selectedIndex: _tabIndex,
-                onChanged: _setTab,
-              ),
-            ),
-          ),
+      padding: EdgeInsets.zero,
+      children: [
+        _WalletHeader(
+          summary: summary,
+          tabIndex: _tabIndex,
+          onTab: _setTab,
         ),
-
-        // ── Tab content ────────────────────────────────────────────────
-        if (_tabIndex == 0) ...[
-          // ── Resumen: metrics ─────────────────────────────────────────
-          SliverToBoxAdapter(
-            child: FadeTransition(
-              opacity: _metricsAnim,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, 0.2),
-                  end: Offset.zero,
-                ).animate(_metricsAnim),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppDimensions.pagePaddingH,
-                    AppDimensions.space20,
-                    AppDimensions.pagePaddingH,
-                    0,
+        if (_tabIndex == 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (summary.availableBalance < 0) ...[
+                  _NegativeBalanceAlert(onTap: widget.onRequestIncrease),
+                  const SizedBox(height: 16),
+                ],
+                MetricCardRow(
+                  left: FinancialMetricCard(
+                    label: 'Base del Mesero',
+                    amount: summary.baseCapital,
+                    accentColor: AppColors.primary,
+                    icon: LucideIcons.piggyBank,
+                    subtitle: 'Capital comprometido',
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (widget.summary.availableBalance < 0) ...[
-                        _NegativeBalanceAlert(
-                          onTap: widget.onRequestIncrease,
-                        ),
-                        const SizedBox(height: AppDimensions.space16),
-                      ],
-                      MetricCardRow(
-                        left: FinancialMetricCard(
-                          label: AppStrings.baseLabel,
-                          amount: widget.summary.baseCapital,
-                          accentColor: AppColors.brand,
-                          icon: LucideIcons.piggyBank,
-                          subtitle: 'Capital comprometido',
-                        ),
-                        right: FinancialMetricCard(
-                          label: 'Deuda Total',
-                          amount: widget.summary.totalDebt,
-                          accentColor: AppColors.statusRed,
-                          icon: LucideIcons.receiptText,
-                          subtitle: 'Lo que debes al local',
-                        ),
-                      ),
-                      if (widget.summary.totalLiquorDebt > 0) ...[
-                        const SizedBox(height: AppDimensions.space12),
-                        FinancialMetricCard(
-                          label: 'Deuda por Licor',
-                          amount: widget.summary.totalLiquorDebt,
-                          accentColor: AppColors.statusPurple,
-                          icon: LucideIcons.wine,
-                          subtitle: 'Agregado a deuda — no descuenta del saldo',
-                        ),
-                        const SizedBox(height: AppDimensions.space8),
-                        SizedBox(
-                          width: double.infinity,
-                          height: AppDimensions.buttonHeightMd,
-                          child: FilledButton.icon(
-                            onPressed: widget.isActionLoading
-                                ? null
-                                : () {
-                                    HapticFeedback.lightImpact();
-                                    widget.onSettleLiquorDebt();
-                                  },
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.statusPurple,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppDimensions.buttonRadius,
+                  right: FinancialMetricCard(
+                    label: 'Deuda Total',
+                    amount: summary.totalDebt,
+                    accentColor: AppColors.statusRed,
+                    icon: LucideIcons.receiptText,
+                    subtitle: 'Lo que debes al local',
+                  ),
+                ),
+                if (summary.totalLiquorDebt > 0) ...[
+                  const SizedBox(height: 16),
+                  FinancialMetricCard(
+                    label: 'Deuda por Licor',
+                    amount: summary.totalLiquorDebt,
+                    accentColor: AppColors.statusPurple,
+                    icon: LucideIcons.wine,
+                    subtitle: 'Agregado a deuda — no descuenta del saldo',
+                  ),
+                  const SizedBox(height: 10),
+                  Opacity(
+                    opacity: widget.isActionLoading ? 0.5 : 1,
+                    child: Material(
+                      color: AppColors.statusPurple,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: widget.isActionLoading
+                            ? null
+                            : () {
+                                HapticFeedback.lightImpact();
+                                widget.onSettleLiquorDebt();
+                              },
+                        child: const SizedBox(
+                          height: 52,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(LucideIcons.wallet, size: 18, color: Colors.white),
+                              SizedBox(width: 8),
+                              Text(
+                                'Pagar / Liquidar Botella en Caja',
+                                style: TextStyle(
+                                  fontFamily: 'Nunito',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
                                 ),
                               ),
-                            ),
-                            icon: const Icon(
-                              LucideIcons.banknote,
-                              size: 20,
-                            ),
-                            label: const Text(
-                              'Pagar / Liquidar Botella en Caja',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
+                            ],
                           ),
                         ),
-                      ],
-                    ],
+                      ),
+                    ),
                   ),
+                ],
+                const SizedBox(height: 24),
+                IncrementoButton(
+                  isLoading: widget.isActionLoading,
+                  isEnabled: summary.canRequestIncrease,
+                  amount: widget.incrementStep,
+                  onPressed: widget.onRequestIncrease,
                 ),
-              ),
+                const SizedBox(height: 10),
+                _DecrementoButton(
+                  isLoading: widget.isActionLoading,
+                  isEnabled: summary.canRequestDecrease,
+                  onPressed: widget.onRequestDecrease,
+                ),
+              ],
             ),
-          ),
-          // ── Resumen: CTAs ─────────────────────────────────────────────
-          SliverToBoxAdapter(
-            child: FadeTransition(
-              opacity: _actionsAnim,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, 0.25),
-                  end: Offset.zero,
-                ).animate(_actionsAnim),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppDimensions.pagePaddingH,
-                    AppDimensions.space24,
-                    AppDimensions.pagePaddingH,
-                    0,
-                  ),
-                  child: Column(
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+            child: txs.isEmpty
+                ? const _EmptyTransactions()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      IncrementoButton(
-                        isLoading: widget.isActionLoading,
-                        isEnabled: widget.summary.canRequestIncrease,
-                        amount: widget.incrementStep,
-                        onPressed: widget.onRequestIncrease,
+                      Text(
+                        '${summary.transactions.length} movimiento(s) en este turno',
+                        style: TextStyle(
+                          fontFamily: 'Nunito',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          height: 1.5,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
-                      const SizedBox(height: AppDimensions.space8),
-                      _DecrementoButton(
-                        isLoading: widget.isActionLoading,
-                        isEnabled: widget.summary.canRequestDecrease,
-                        onPressed: widget.onRequestDecrease,
+                      const SizedBox(height: 8),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: scheme.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: scheme.outline),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < txs.length; i++)
+                              TransactionLogTile(
+                                transaction: txs[i],
+                                showDivider: i < txs.length - 1,
+                              ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: AppDimensions.space64),
                     ],
                   ),
-                ),
-              ),
-            ),
           ),
-        ] else ...[
-          // ── Movimientos: transaction log ─────────────────────────────
-          if (widget.summary.sortedTransactions.isEmpty)
-            const SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.only(top: AppDimensions.space32),
-                child: _EmptyTransactions(),
-              ),
-            )
-          else ...[
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppDimensions.pagePaddingH,
-                  AppDimensions.space20,
-                  AppDimensions.pagePaddingH,
-                  AppDimensions.space8,
-                ),
-                child: Text(
-                  '${widget.summary.transactions.length} movimiento(s) en este turno',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: isDark
-                        ? AppColors.darkOnSurfaceVariant
-                        : AppColors.lightOnSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                AppDimensions.pagePaddingH,
-                0,
-                AppDimensions.pagePaddingH,
-                AppDimensions.space64,
-              ),
-              sliver: SliverList.builder(
-                itemCount: widget.summary.sortedTransactions.length,
-                itemBuilder: (context, index) {
-                  final tx = widget.summary.sortedTransactions[index];
-                  return TransactionLogTile(
-                    transaction: tx,
-                    showDivider:
-                        index < widget.summary.sortedTransactions.length - 1,
-                  );
-                },
-              ),
-            ),
-          ],
-        ],
+        SizedBox(height: isDark ? 24 : 24),
       ],
     );
   }
@@ -635,69 +527,107 @@ class _ActiveDashboardState extends State<_ActiveDashboard>
 class _WalletHeader extends StatelessWidget {
   const _WalletHeader({
     required this.summary,
-    required this.balanceColor,
+    required this.tabIndex,
+    required this.onTab,
   });
 
   final WalletSummary summary;
-  final Color balanceColor;
+  final int tabIndex;
+  final ValueChanged<int> onTab;
 
+  /// Encabezado estático igual al de la PWA (título + reportes, saldo,
+  /// estado y selector Resumen/Movimientos).
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E1F21) : null,
         gradient: isDark ? null : AppColors.lightHeaderGradient,
-        border: Border(
-          bottom: BorderSide(
-            color: isDark ? AppColors.darkOutline : Theme.of(context).colorScheme.outline,
-            width: 1.0,
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: scheme.outline)),
       ),
-      padding: EdgeInsets.fromLTRB(
-        AppDimensions.pagePaddingH,
-        MediaQuery.of(context).padding.top + AppDimensions.space48,
-        AppDimensions.pagePaddingH,
-        AppDimensions.space64,
-      ),
+      padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 16, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          // ── Saldo disponible hero ──────────────────────────────────
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'The Base',
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  height: 1.5,
+                  color: scheme.onSurface,
+                ),
+              ),
+              Transform.translate(
+                offset: const Offset(8, 0),
+                child: IconButton(
+                  tooltip: 'Reportes',
+                  padding: const EdgeInsets.all(8),
+                  constraints: const BoxConstraints(),
+                  style: IconButton.styleFrom(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: Icon(LucideIcons.chartColumn, size: 21, color: scheme.onSurface),
+                  onPressed: () => context.push('/reportes'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Text(
             'SALDO DISPONIBLE',
-            style: AppTextStyles.statusBadge.copyWith(
-              color: isDark ? const Color(0xFFA0A0A5) : Theme.of(context).colorScheme.onSurfaceVariant,
+            style: TextStyle(
+              fontFamily: 'Nunito',
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
               letterSpacing: 1.2,
+              height: 1.5,
+              color: scheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: AppDimensions.space4),
+          const SizedBox(height: 4),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
                 child: AnimatedAmount(
                   amount: summary.availableBalance,
-                  style: AppTextStyles.receiptTotal.copyWith(
-                    fontSize: 36,
-                    color: summary.isSolvent
-                        ? (isDark ? const Color(0xFFFFFFFF) : Theme.of(context).colorScheme.onSurface)
-                        : AppColors.statusRed,
+                  style: TextStyle(
+                    fontFamily: 'SpaceMono',
+                    fontSize: 34,
+                    fontWeight: FontWeight.w700,
+                    height: 1.0,
+                    color: summary.isSolvent ? scheme.onSurface : AppColors.statusRed,
                   ),
-                  duration: const Duration(milliseconds: 700),
+                  duration: const Duration(milliseconds: 160),
                 ),
               ),
+              const SizedBox(width: 12),
               _SolvencyBadge(isSolvent: summary.isSolvent),
             ],
           ),
-          const SizedBox(height: AppDimensions.space8),
+          const SizedBox(height: 8),
           Text(
             'Turno activo • ${summary.transactions.length} movimientos',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: isDark ? const Color(0xFFA0A0A5) : Theme.of(context).colorScheme.onSurfaceVariant,
+            style: TextStyle(
+              fontFamily: 'Nunito',
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              height: 1.5,
+              color: scheme.onSurfaceVariant,
             ),
+          ),
+          const SizedBox(height: 16),
+          PillToggle(
+            options: const ['Resumen', 'Movimientos'],
+            selectedIndex: tabIndex,
+            onChanged: onTab,
           ),
         ],
       ),
@@ -716,27 +646,28 @@ class _SolvencyBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = isSolvent ? AppColors.statusGreen : AppColors.statusRed;
     final label = isSolvent ? 'POSITIVO' : 'EN DEUDA';
-    final icon = isSolvent
-        ? LucideIcons.circleCheck
-        : LucideIcons.triangleAlert;
+    final icon = isSolvent ? LucideIcons.circleCheck : LucideIcons.triangleAlert;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
+        borderRadius: BorderRadius.circular(999),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: color, size: 14),
+          Icon(icon, color: color, size: 13),
           const SizedBox(width: 4),
           Text(
             label,
-            style: AppTextStyles.statusBadge.copyWith(
-              color: color,
+            style: TextStyle(
+              fontFamily: 'Nunito',
+              fontSize: 11,
               fontWeight: FontWeight.w800,
+              height: 1.5,
+              color: color,
             ),
           ),
         ],
@@ -752,23 +683,29 @@ class _EmptyTransactions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppDimensions.space48),
-      child: Column(
-        children: [
-          Icon(
-            LucideIcons.receiptText,
-            size: AppDimensions.iconXl,
-            color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+    final scheme = Theme.of(context).colorScheme;
+    return Opacity(
+      opacity: 0.6,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 48),
+        child: Center(
+          child: Column(
+            children: [
+              Icon(LucideIcons.receiptText, size: 42, color: scheme.onSurface),
+              const SizedBox(height: 8),
+              Text(
+                'Sin movimientos aún',
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  height: 1.5,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: AppDimensions.space12),
-          Text(
-            'Sin movimientos aún',
-            style: AppTextStyles.bodyLarge.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -784,62 +721,49 @@ class _NegativeBalanceAlert extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.transparent,
+      color: AppColors.statusRed.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
+        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
         child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(AppDimensions.space12),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppColors.statusRed.withOpacity(0.12),
-            borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: AppColors.statusRed.withOpacity(0.4),
+              color: AppColors.statusRed.withValues(alpha: 0.4),
               width: 1.5,
             ),
           ),
-          child: Row(
+          child: const Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(AppDimensions.space8),
-                decoration: BoxDecoration(
-                  color: AppColors.statusRed.withOpacity(0.18),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  LucideIcons.triangleAlert,
-                  color: AppColors.statusRed,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: AppDimensions.space12),
+              Icon(LucideIcons.triangleAlert, size: 24, color: AppColors.statusRed),
+              SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Saldo Negativo',
-                      style: AppTextStyles.labelMedium.copyWith(
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        height: 1.5,
                         color: AppColors.statusRed,
-                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 2),
                     Text(
                       '¿Subiste de base en caja y olvidaste anotarla? Toca aquí para registrar aumento',
-                      style: AppTextStyles.bodySmall.copyWith(
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 12,
+                        height: 1.5,
                         color: AppColors.statusRed,
-                        height: 1.3,
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: AppDimensions.space8),
-              const Icon(
-                LucideIcons.chevronRight,
-                color: AppColors.statusRed,
               ),
             ],
           ),
@@ -865,53 +789,37 @@ class _DecrementoButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canTap = isEnabled && !isLoading;
-
-    return SizedBox(
-      width: double.infinity,
-      height: AppDimensions.buttonHeightMd,
-      child: AnimatedOpacity(
-        opacity: canTap ? 1.0 : 0.38,
-        duration: const Duration(milliseconds: 200),
-        child: OutlinedButton.icon(
-          onPressed: canTap
-              ? () {
-                  HapticFeedback.lightImpact();
-                  onPressed();
-                }
-              : null,
-          style: OutlinedButton.styleFrom(
-            side: BorderSide(
-              color: canTap
-                  ? AppColors.statusOrange
-                  : AppColors.statusOrange.withValues(alpha: 0.4),
-              width: 1.5,
-            ),
-            foregroundColor: AppColors.statusOrange,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
-            ),
+    return Opacity(
+      opacity: canTap ? 1.0 : 0.35,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: canTap
+            ? () {
+                HapticFeedback.lightImpact();
+                onPressed();
+              }
+            : null,
+        child: Container(
+          height: 52,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.statusOrange, width: 1.5),
           ),
-          icon: isLoading
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      AppColors.statusOrange,
-                    ),
-                  ),
-                )
-              : const Icon(LucideIcons.trendingDown),
-          label: Text(
-            'BAJAR BASE A CAJA',
-            style: AppTextStyles.labelLarge.copyWith(
-              color: canTap
-                  ? AppColors.statusOrange
-                  : AppColors.statusOrange.withValues(alpha: 0.4),
-              letterSpacing: 0.8,
-              fontWeight: FontWeight.bold,
-            ),
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(LucideIcons.trendingDown, size: 20, color: AppColors.statusOrange),
+              SizedBox(width: 8),
+              Text(
+                'BAJAR BASE A CAJA',
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.statusOrange,
+                ),
+              ),
+            ],
           ),
         ),
       ),

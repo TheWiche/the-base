@@ -1,19 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'dart:ui' show FontFeature;
+
+import '../../../../core/utils/pwa_formatters.dart';
 
 import '../../../../core/extensions/int_extensions.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/base_transaction_entity.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
-/// Renders a single [BaseTransactionEntity] in the wallet's transaction history.
-///
-/// Designed for quick visual scanning:
-///   • Left accent stripe uses the transaction type color.
-///   • Icon + label identify the type at a glance.
-///   • Right side shows the COP amount and exact timestamp.
 class TransactionLogTile extends StatelessWidget {
   const TransactionLogTile({
     super.key,
@@ -24,177 +16,79 @@ class TransactionLogTile extends StatelessWidget {
   final BaseTransactionEntity transaction;
   final bool showDivider;
 
-  static final _timeFormat = DateFormat('hh:mm a', 'es_CO');
-  static final _dateFormat = DateFormat('dd MMM', 'es_CO');
-
+  /// Misma fila que TransactionRow de la PWA (icono 18 en caja de 12px de radio,
+  /// etiqueta 14 bold, hora 12 y monto mono 14 bold).
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final accentColor = transaction.displayColor;
-    final now = DateTime.now();
-    final isToday = _isSameDay(transaction.timestamp, now);
-
-    final timeLabel = isToday
-        ? _timeFormat.format(transaction.timestamp)
-        : '${_dateFormat.format(transaction.timestamp)} · ${_timeFormat.format(transaction.timestamp)}';
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // Bounded-height row (no IntrinsicHeight — it can produce runaway
-        // heights under the unbounded constraints a SliverList hands each item).
-        Container(
-          // Left accent stripe drawn as a border so the row needs no intrinsic
-          // height resolution.
-          decoration: BoxDecoration(
-            border: Border(
-              left: BorderSide(color: accentColor, width: 4),
+    final scheme = Theme.of(context).colorScheme;
+    final color = transaction.displayColor;
+    final time = formatTime12h(transaction.timestamp);
+    final note = transaction.note;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        border: showDivider
+            ? Border(bottom: BorderSide(color: scheme.outline))
+            : null,
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(transaction.displayIcon, size: 18, color: color),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  transaction.displayLabel,
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    height: 1.5,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                Text(
+                  note != null && note.isNotEmpty ? '$time · $note' : time,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 12,
+                    height: 1.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
           ),
-          padding: const EdgeInsets.only(left: AppDimensions.space12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // ── Icon ─────────────────────────────────────────────────
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: accentColor.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
-                ),
-                child: Icon(
-                  transaction.displayIcon,
-                  color: accentColor,
-                  size: AppDimensions.iconSm,
-                ),
-              ),
-              const SizedBox(width: AppDimensions.space12),
-
-              // ── Label + timestamp ────────────────────────────────────
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      transaction.displayLabel,
-                      style: AppTextStyles.titleMedium.copyWith(
-                        color: isDark
-                            ? AppColors.darkOnSurface
-                            : AppColors.lightOnSurface,
-                      ),
-                    ),
-                    const SizedBox(height: AppDimensions.space2),
-                    Row(
-                      children: [
-                        Icon(
-                          LucideIcons.clock,
-                          size: 12,
-                          color: isDark
-                              ? AppColors.darkOnSurfaceVariant
-                              : AppColors.lightOnSurfaceVariant,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          timeLabel,
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: isDark
-                                ? AppColors.darkOnSurfaceVariant
-                                : AppColors.lightOnSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (transaction.note != null) ...[
-                      const SizedBox(height: AppDimensions.space2),
-                      Text(
-                        transaction.note!,
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: isDark
-                              ? AppColors.darkDisabled
-                              : AppColors.lightDisabled,
-                          fontStyle: FontStyle.italic,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-
-              // ── Amount ───────────────────────────────────────────────
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    '${transaction.displayPrefix}${transaction.amount.toCop}',
-                    style: AppTextStyles.receiptTotal.copyWith(
-                      fontSize: 15,
-                      color: accentColor,
-                    ),
-                  ),
-                  const SizedBox(height: AppDimensions.space2),
-                  _TypeBadge(type: transaction.type),
-                ],
-              ),
-              const SizedBox(width: AppDimensions.space4),
-            ],
+          const SizedBox(width: 12),
+          Text(
+            '${transaction.displayPrefix}${transaction.amount.toCop}',
+            style: TextStyle(
+              fontFamily: 'SpaceMono',
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              height: 1.5,
+              color: color,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
-        ),
-        if (showDivider)
-          Divider(
-            height: AppDimensions.space24,
-            thickness: AppDimensions.dividerThickness,
-            indent: 52,
-            color: isDark
-                ? AppColors.darkOutlineVariant
-                : AppColors.lightOutlineVariant,
-          ),
-      ],
+        ],
+      ),
     );
   }
-
-  static bool _isSameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
 }
 
 // ── Private badge widget ───────────────────────────────────────────────────────
 
-class _TypeBadge extends StatelessWidget {
-  const _TypeBadge({required this.type});
 
-  final TransactionType type;
-
-  @override
-  Widget build(BuildContext context) {
-    final (label, color) = switch (type) {
-      TransactionType.initial => ('INICIO', AppColors.statusGreen),
-      TransactionType.increase => ('AUMENTO', AppColors.brand),
-      TransactionType.decrease => ('BAJA', AppColors.statusOrange),
-      TransactionType.liquorAdjustment => ('LICOR', AppColors.statusPurple),
-      TransactionType.liquorSettlement => ('BOTELLA', AppColors.statusGreen),
-    };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.badgePaddingH,
-        vertical: AppDimensions.badgePaddingV,
-      ),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-        border: Border.all(color: color.withOpacity(0.4)),
-      ),
-      child: Text(
-        label,
-        style: AppTextStyles.statusBadge.copyWith(color: color),
-      ),
-    );
-  }
-}
