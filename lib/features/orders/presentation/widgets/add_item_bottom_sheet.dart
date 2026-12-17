@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/settings/bar_settings_provider.dart';
@@ -62,12 +63,34 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
   int _dir = 0; // dirección del último cambio de categoría (-1, 0, 1)
   Offset? _touchStart;
 
+  /// false = carrusel horizontal · true = todas las categorías a la vista.
+  bool _catsExpanded = false;
+  static const _catsExpandedKey = 'bonanza_add_item_cats_expanded';
+
   String? _selectedMenuCat; // se auto-selecciona la primera al cargar
   String? _selectedSubcat;
   String _searchQuery = '';
   bool _isSubmitting = false;
   final _cart = <CartEntry>[];
   ProductEntity? _lastAddedProduct;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) {
+      final saved = prefs.getBool(_catsExpandedKey) ?? false;
+      if (mounted && saved != _catsExpanded) {
+        setState(() => _catsExpanded = saved);
+      }
+    });
+  }
+
+  Future<void> _toggleCatsExpanded() async {
+    final next = !_catsExpanded;
+    setState(() => _catsExpanded = next);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_catsExpandedKey, next);
+  }
 
   @override
   void dispose() {
@@ -344,7 +367,9 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (_listCtrl.hasClients) _listCtrl.jumpTo(0);
-      final ctx = centerCat == null ? null : _chipKeys[centerCat]?.currentContext;
+      final ctx = (centerCat == null || _catsExpanded)
+          ? null
+          : _chipKeys[centerCat]?.currentContext;
       if (ctx != null) {
         Scrollable.ensureVisible(
           ctx,
@@ -591,6 +616,8 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                 cartByCat: cartByCat,
                 icons: icons,
                 chipKeys: _chipKeys,
+                expanded: _catsExpanded,
+                onToggleExpanded: _toggleCatsExpanded,
                 onSelect: (c) => _selectCategory(c, categories),
               ),
 
@@ -703,9 +730,13 @@ class _CategoryStrip extends StatelessWidget {
     required this.cartByCat,
     required this.icons,
     required this.chipKeys,
+    required this.expanded,
+    required this.onToggleExpanded,
     required this.onSelect,
   });
 
+  final bool expanded;
+  final VoidCallback onToggleExpanded;
   final ScrollController controller;
   final List<String> categories;
   final String? selected;
@@ -719,34 +750,95 @@ class _CategoryStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (rect) => LinearGradient(
-        colors: const [
-          Colors.transparent,
-          Colors.black,
-          Colors.black,
-          Colors.transparent,
-        ],
-        stops: [
-          0,
-          14 / rect.width,
-          1 - 28 / rect.width,
-          1,
-        ],
-      ).createShader(rect),
-      child: SingleChildScrollView(
-        controller: controller,
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-        physics: const ClampingScrollPhysics(),
-        child: Row(
-          children: [
-            for (var i = 0; i < categories.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              _chip(context, scheme, categories[i]),
-            ],
-          ],
+    final toggle = _toggleButton(scheme);
+
+    if (expanded) {
+      // Todas las categorías a la vista (con tope de altura y scroll vertical).
+      return ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 136),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final c in categories) _chip(context, scheme, c),
+                toggle,
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (rect) => LinearGradient(
+              colors: const [
+                Colors.transparent,
+                Colors.black,
+                Colors.black,
+                Colors.transparent,
+              ],
+              stops: [
+                0,
+                14 / rect.width,
+                1 - 28 / rect.width,
+                1,
+              ],
+            ).createShader(rect),
+            child: SingleChildScrollView(
+              controller: controller,
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(20, 0, 8, 10),
+              physics: const ClampingScrollPhysics(),
+              child: Row(
+                children: [
+                  for (var i = 0; i < categories.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    _chip(context, scheme, categories[i]),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(right: 20, bottom: 10),
+          child: toggle,
+        ),
+      ],
+    );
+  }
+
+  /// Botón redondo que alterna carrusel ↔ todas las categorías.
+  Widget _toggleButton(ColorScheme scheme) {
+    final fg = expanded ? const Color(0xFF241A05) : scheme.onSurface;
+    return Tooltip(
+      message: expanded ? 'Ver como carrusel' : 'Ver todas las categorías',
+      child: GestureDetector(
+        onTap: onToggleExpanded,
+        child: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: expanded ? AppColors.primary : scheme.surfaceContainerLow,
+            border: Border.all(
+              color: expanded ? AppColors.primary : scheme.outline,
+            ),
+          ),
+          child: Icon(
+            expanded ? LucideIcons.galleryHorizontal : LucideIcons.layoutGrid,
+            size: 16,
+            color: fg,
+          ),
         ),
       ),
     );
