@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:the_base/core/errors/failures.dart';
 import 'package:the_base/features/orders/domain/entities/order_item_entity.dart';
 import 'package:the_base/features/orders/domain/entities/pending_radar_item.dart';
 import 'package:the_base/features/orders/presentation/providers/order_providers.dart';
@@ -86,7 +87,7 @@ void main() {
     expect(find.text('[4x]'), findsOneWidget);
     expect(find.text('Michelada Póker'), findsOneWidget);
     expect(find.textContaining('Mesa 1'), findsOneWidget);
-    expect(find.textContaining('Mesa 3'), findsOneWidget);
+    expect(find.textContaining('Terraza · M3'), findsOneWidget);
     expect(find.text('Completar Todo (4)'), findsOneWidget);
 
     // 3. Cambiar a modo Por Mesas
@@ -224,5 +225,66 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(deliveredSubBatchIds, equals([202]));
+  });
+
+  Future<void> pumpRadar(
+    WidgetTester tester,
+    List<PendingRadarItem> pending, {
+    required Future<Failure?> Function(List<int>) deliver,
+  }) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          radarClockProvider.overrideWith((ref) => Stream.value(now)),
+          // La base "nunca confirma": el stream sigue entregando los pendientes.
+          pendingRadarItemsProvider.overrideWith((ref) => Stream.value(pending)),
+          deliverItemsBatchProvider.overrideWith((ref) => deliver),
+        ],
+        child: const MaterialApp(home: RadarScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('delivered rows disappear at once even before the database confirms',
+      (tester) async {
+    final pending = [
+      PendingRadarItem(
+        item: makeItem(id: 301, sessionId: 10, name: 'Aguila', quantity: 2),
+        tableNumber: 1,
+      ),
+    ];
+    await pumpRadar(tester, pending, deliver: (_) async => null);
+
+    expect(find.text('[2x]'), findsOneWidget);
+    await tester.tap(find.text('Completar Todo (2)'));
+    await tester.pump();
+
+    expect(find.text('[2x]'), findsNothing);
+    expect(find.text('Sin pedidos pendientes'), findsOneWidget);
+
+    // Red de seguridad: tras 8 s sin confirmación la fila vuelve a mostrarse.
+    await tester.pump(const Duration(seconds: 9));
+    expect(find.text('[2x]'), findsOneWidget);
+  });
+
+  testWidgets('a failed delivery brings the rows back', (tester) async {
+    final pending = [
+      PendingRadarItem(
+        item: makeItem(id: 401, sessionId: 10, name: 'Aguila', quantity: 1),
+        tableNumber: 1,
+      ),
+    ];
+    await pumpRadar(
+      tester,
+      pending,
+      deliver: (_) async => const DatabaseFailure(message: 'boom'),
+    );
+
+    await tester.tap(find.text('Completar Todo (1)'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('[1x]'), findsOneWidget);
   });
 }

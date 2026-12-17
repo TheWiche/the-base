@@ -2,19 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../orders/domain/entities/order_item_entity.dart';
 import '../../../orders/domain/entities/pending_radar_item.dart';
 import '../providers/radar_providers.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
+import 'radar_style.dart';
 
-/// Vista "Cronológica" del Radar.
-///
-/// Muestra todos los ítems pendientes ordenados estrictamente por tiempo de
-/// llegada (más antiguo primero) para priorizar el despacho según antigüedad.
+/// Vista "Cronológico" del Radar (`ChronoRow` de la PWA): todos los ítems
+/// pendientes por tiempo de llegada (el más antiguo primero).
 class ChronologicalRadarView extends ConsumerWidget {
   const ChronologicalRadarView({
     super.key,
@@ -29,30 +26,27 @@ class ChronologicalRadarView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(radarClockProvider);
 
-    if (items.isEmpty) return const _EmptyChronologicalRadar();
-
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(
-        AppDimensions.pagePaddingH,
-        AppDimensions.space8,
-        AppDimensions.pagePaddingH,
-        AppDimensions.space64,
-      ),
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
       itemCount: items.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final radarItem = items[index];
-        return _ChronologicalItemCard(
+        return _ChronoRow(
           key: ValueKey('chrono_${radarItem.item.id}'),
           radarItem: radarItem,
-          onDelivered: () => onDelivered(radarItem.item.id),
+          onDelivered: () {
+            HapticFeedback.mediumImpact();
+            onDelivered(radarItem.item.id);
+          },
         );
       },
     );
   }
 }
 
-class _ChronologicalItemCard extends StatelessWidget {
-  const _ChronologicalItemCard({
+class _ChronoRow extends StatelessWidget {
+  const _ChronoRow({
     super.key,
     required this.radarItem,
     required this.onDelivered,
@@ -63,240 +57,101 @@ class _ChronologicalItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final item = radarItem.item;
+    final uCol = radarUrgencyColor(item.urgency);
+    final critical = item.urgency == RadarUrgency.critical;
 
-    final Color urgencyColor = switch (item.urgency) {
-      RadarUrgency.normal => AppColors.secondaryDark,
-      RadarUrgency.warning => AppColors.statusOrange,
-      RadarUrgency.critical => AppColors.statusRed,
-    };
-
-    final cardBg = Theme.of(context).colorScheme.surface;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Dismissible(
-        key: ValueKey('dismiss_chrono_${item.id}'),
-        direction: DismissDirection.startToEnd,
-        confirmDismiss: (_) async {
-          HapticFeedback.mediumImpact();
-          onDelivered();
-          return false;
-        },
-        background: Container(
-          alignment: Alignment.centerLeft,
-          padding: const EdgeInsets.only(left: 20),
-          decoration: BoxDecoration(
-            color: AppColors.statusGreen.withValues(alpha: 0.2),
-            borderRadius: BorderRadius.circular(AppDimensions.cardBorderRadius),
-          ),
-          child: const Row(
-            children: [
-              Icon(LucideIcons.check, color: AppColors.statusGreen, size: 28),
-              SizedBox(width: 8),
-              Text(
-                'Entregar',
-                style: TextStyle(
-                  color: AppColors.statusGreen,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-            ],
-          ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: critical ? uCol : scheme.outline,
+          width: critical ? 1.8 : 1,
         ),
-        child: Container(
-          decoration: BoxDecoration(
-            color: cardBg,
-            borderRadius: BorderRadius.circular(AppDimensions.cardBorderRadius),
-            border: Border.all(
-              color: item.urgency == RadarUrgency.critical
-                  ? AppColors.statusRed
-                  : Theme.of(context).colorScheme.outline,
-              width: item.urgency == RadarUrgency.critical ? 1.8 : 1.0,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.paperShadow,
-                blurRadius: 8,
-                offset: Offset(0, 2),
-              ),
-            ],
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.paperShadow,
+            blurRadius: 8,
+            offset: Offset(0, 2),
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.space16,
-              vertical: 8,
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: uCol.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: uCol.withValues(alpha: 0.4)),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // ── Badge de tiempo transcurrido ────────────────────────────
-                Container(
-                  width: 44,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: urgencyColor.withValues(alpha: 0.12),
-                    borderRadius:
-                        BorderRadius.circular(AppDimensions.radiusSm),
-                    border: Border.all(color: urgencyColor.withValues(alpha: 0.4)),
+            child: Text(
+              '${item.elapsedMinutes}m',
+              style: radarText(12, FontWeight.w900, uCol),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: InkWell(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                context.push('/tables/${radarItem.tableSessionId}/orders');
+              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${item.quantity}× ${item.productName}',
+                    style: radarText(15, FontWeight.w700, scheme.onSurface,
+                        height: 1.35),
                   ),
-                  child: Text(
-                    '${item.elapsedMinutes}m',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                      color: urgencyColor,
+                  if (item.note != null && item.note!.isNotEmpty)
+                    Text(
+                      '↳ ${item.note}',
+                      style: radarText(12, FontWeight.w400, AppColors.primary,
+                          italic: true),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      radarTableInline(radarItem.tableNumber, radarItem.tableApodo),
+                      style: radarText(
+                          12, FontWeight.w600, scheme.onSurfaceVariant),
                     ),
                   ),
-                ),
-                const SizedBox(width: AppDimensions.space12),
-
-                // ── Nombre, cantidad, nota y mesa ───────────────────────────
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${item.quantity}× ${item.productName}',
-                              style: AppTextStyles.bodyLarge.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (item.note != null && item.note!.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          '↳ ${item.note}',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontStyle: FontStyle.italic,
-                            color: AppColors.primaryDark,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 6),
-
-                      // Chip interactivo para saltar a la mesa
-                      InkWell(
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          context.push(
-                            '/tables/${radarItem.tableSessionId}/orders',
-                          );
-                        },
-                        borderRadius:
-                            BorderRadius.circular(AppDimensions.radiusSm),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.surfaceContainerLowest,
-                            borderRadius:
-                                BorderRadius.circular(AppDimensions.radiusSm),
-                            border: Border.all(
-                              color: Theme.of(context).colorScheme.outline,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                LucideIcons.utensilsCrossed,
-                                size: 13,
-                                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                radarItem.shortTableLabel,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Icon(
-                                LucideIcons.externalLink,
-                                size: 11,
-                                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(width: AppDimensions.space8),
-
-                // ── Botón de entrega rápida ────────────────────────────────
-                IconButton(
-                  onPressed: () {
-                    HapticFeedback.mediumImpact();
-                    onDelivered();
-                  },
-                  tooltip: 'Marcar entregado',
-                  icon: const Icon(
-                    LucideIcons.circleCheck,
-                    size: 24,
-                    color: AppColors.statusGreen,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyChronologicalRadar extends StatelessWidget {
-  const _EmptyChronologicalRadar();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppDimensions.pagePaddingH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              LucideIcons.checkCheck,
-              size: 80,
-              color: AppColors.statusGreen.withOpacity(0.4),
-            ),
-            const SizedBox(height: AppDimensions.space16),
-            Text(
-              'Todos los pedidos al día',
-              style: AppTextStyles.headlineMedium.copyWith(
-                color: AppColors.statusGreen,
+                ],
               ),
             ),
-            const SizedBox(height: AppDimensions.space8),
-            Text(
-              'No hay pedidos pendientes en la cola.',
-              style: AppTextStyles.bodyLarge,
-              textAlign: TextAlign.center,
+          ),
+          const SizedBox(width: 12),
+          Material(
+            color: AppColors.statusGreen,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              onTap: onDelivered,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(LucideIcons.check, size: 16, color: Colors.white),
+                    const SizedBox(width: 6),
+                    Text('Entregar',
+                        style: radarText(13, FontWeight.w800, Colors.white)),
+                  ],
+                ),
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
-
