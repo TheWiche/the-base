@@ -18,6 +18,7 @@ import '../../features/payments/presentation/screens/comprobantes_screen.dart';
 import '../../features/payments/presentation/screens/standalone_transfer_screen.dart';
 import '../../features/payments/presentation/screens/transfer_capture_screen.dart';
 import '../../features/payments/presentation/widgets/global_pending_transfers_banner.dart';
+import '../../features/products/presentation/screens/category_manager_screen.dart';
 import '../../features/products/presentation/screens/products_screen.dart';
 import '../../features/radar/presentation/screens/radar_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
@@ -246,6 +247,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.products,
         pageBuilder: (context, state) => _slidePage(state.pageKey, const ProductsScreen()),
+        routes: [
+          GoRoute(
+            path: 'categories',
+            pageBuilder: (context, state) =>
+                _slidePage(state.pageKey, const CategoryManagerScreen()),
+          ),
+        ],
       ),
 
       GoRoute(

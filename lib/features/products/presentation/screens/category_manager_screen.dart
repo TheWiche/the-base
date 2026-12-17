@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/settings/category_icon_provider.dart';
 import '../../../../core/settings/category_order_provider.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/widgets/pwa_fab.dart';
+import '../../../../core/widgets/pwa_page_header.dart';
+import '../../../../core/widgets/pwa_prompts.dart';
+import '../../../../core/widgets/pwa_sheet.dart';
 import '../providers/product_providers.dart';
 
-/// Gestor de categorías: crear, renombrar, eliminar y reordenar.
-/// El orden se persiste; renombrar actualiza todos los productos.
+/// Categorías (`CategoryManagerScreen` de la PWA): crear, renombrar, eliminar,
+/// reordenar con flechas y elegir el ícono. El orden se persiste; renombrar
+/// actualiza todos los productos.
 class CategoryManagerScreen extends ConsumerWidget {
   const CategoryManagerScreen({super.key});
 
@@ -22,158 +27,91 @@ class CategoryManagerScreen extends ConsumerWidget {
 
     // Categorías = orden guardado + las que existan en productos y falten.
     final fromProducts = <String>{for (final p in products) p.category};
-    final categories = <String>[
-      ...order,
-      ...fromProducts.where((c) => !order.contains(c)),
-    ];
-
+    final categories = <String>[...order, ...fromProducts.where((c) => !order.contains(c))];
     int countIn(String c) => products.where((p) => p.category == c).length;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Categorías', style: AppTextStyles.headlineSmall),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _addCategory(context, ref),
-        icon: const Icon(LucideIcons.plus),
-        label: const Text('Categoría'),
-      ),
-      body: categories.isEmpty
-          ? Center(
-              child: Text('Sin categorías todavía', style: AppTextStyles.bodyLarge),
-            )
-          : ReorderableListView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
-              itemCount: categories.length,
-              onReorderItem: (oldIndex, newIndex) {
-                final list = [...categories];
-                final item = list.removeAt(oldIndex);
-                list.insert(newIndex, item);
-                ref.read(categoryOrderProvider.notifier).setOrder(list);
-              },
-              itemBuilder: (context, i) {
-                final cat = categories[i];
-                final n = countIn(cat);
-                return Card(
-                  key: ValueKey(cat),
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    leading: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(LucideIcons.gripHorizontal),
-                        const SizedBox(width: 8),
-                        // Ícono de la categoría — tap para elegir otro.
-                        InkWell(
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: () => _pickIcon(context, ref, cat),
-                          child: Container(
-                            padding: const EdgeInsets.all(7),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(
-                              categoryIconFor(icons, cat),
-                              size: 20,
-                              color: AppColors.primary,
-                            ),
+      body: Stack(
+        children: [
+          Column(
+            children: [
+              PwaPageHeader(
+                title: 'Categorías',
+                onBack: () => context.canPop() ? context.pop() : context.go('/products'),
+              ),
+              Expanded(
+                child: categories.isEmpty
+                    ? Center(
+                        child: Text(
+                          'Sin categorías todavía',
+                          style: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontSize: 15,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
-                      ],
-                    ),
-                    title: Text(cat, style: AppTextStyles.titleMedium),
-                    subtitle:
-                        Text('$n producto${n == 1 ? '' : 's'}', style: AppTextStyles.bodySmall),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(LucideIcons.pen, size: 20),
-                          onPressed: () => _rename(context, ref, cat),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+                        itemCount: categories.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (_, i) => _CategoryRow(
+                          name: categories[i],
+                          count: countIn(categories[i]),
+                          icon: categoryIconFor(icons, categories[i]),
+                          canMoveUp: i > 0,
+                          canMoveDown: i < categories.length - 1,
+                          onMove: (delta) => _move(ref, categories, i, delta),
+                          onPickIcon: () => _pickIcon(context, ref, categories[i]),
+                          onRename: () => _rename(context, ref, categories[i]),
+                          onDelete: () =>
+                              _delete(context, ref, categories[i], countIn(categories[i])),
                         ),
-                        IconButton(
-                          icon:
-                              const Icon(LucideIcons.trash2, size: 20, color: AppColors.statusRed),
-                          onPressed: () => _delete(context, ref, cat, n),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
+                      ),
+              ),
+            ],
+          ),
+          PwaFab(label: 'Categoría', onPressed: () => _add(context, ref, categories)),
+        ],
+      ),
     );
   }
 
-  Future<void> _addCategory(BuildContext context, WidgetRef ref) async {
-    final name = await _promptName(context, title: 'Nueva categoría');
-    if (name != null && name.isNotEmpty) {
-      ref.read(categoryOrderProvider.notifier).add(name);
-    }
+  void _move(WidgetRef ref, List<String> categories, int index, int delta) {
+    final target = index + delta;
+    if (target < 0 || target >= categories.length) return;
+    final next = [...categories];
+    final item = next.removeAt(index);
+    next.insert(target, item);
+    ref.read(categoryOrderProvider.notifier).setOrder(next);
+  }
+
+  Future<void> _add(BuildContext context, WidgetRef ref, List<String> categories) async {
+    final name = await showPwaNamePrompt(
+      context: context,
+      title: 'Nueva categoría',
+      hint: 'Nombre de la categoría',
+      confirmLabel: 'Guardar',
+    );
+    if (name == null || categories.contains(name)) return;
+    ref.read(categoryOrderProvider.notifier).setOrder([...categories, name]);
   }
 
   Future<void> _rename(BuildContext context, WidgetRef ref, String cat) async {
-    final name = await _promptName(context, title: 'Renombrar categoría', initial: cat);
-    if (name == null || name.isEmpty || name == cat) return;
+    final name = await showPwaNamePrompt(
+      context: context,
+      title: 'Renombrar categoría',
+      hint: 'Nombre de la categoría',
+      confirmLabel: 'Guardar',
+      initial: cat,
+    );
+    if (name == null || name == cat) return;
     await ref.read(productRepositoryProvider).renameCategory(cat, name);
     ref.read(categoryOrderProvider.notifier).rename(cat, name);
     ref.read(categoryIconsProvider.notifier).rename(cat, name);
   }
 
-  /// Selector de ícono: grilla curada de íconos temáticos del bar.
-  Future<void> _pickIcon(BuildContext context, WidgetRef ref, String cat) async {
-    final current = ref.read(categoryIconsProvider)[cat] ?? defaultIconKeyFor(cat);
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      useSafeArea: true,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Ícono para "$cat"', style: AppTextStyles.headlineSmall),
-              const SizedBox(height: 14),
-              Flexible(
-                child: GridView.count(
-                  shrinkWrap: true,
-                  crossAxisCount: 6,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  children: [
-                    for (final entry in kCategoryIconChoices.entries)
-                      InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () => Navigator.of(ctx).pop(entry.key),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: entry.key == current
-                                ? AppColors.primary.withValues(alpha: 0.2)
-                                : AppColors.primary.withValues(alpha: 0.06),
-                            borderRadius: BorderRadius.circular(12),
-                            border: entry.key == current
-                                ? Border.all(color: AppColors.primary, width: 2)
-                                : null,
-                          ),
-                          child: Icon(entry.value, color: AppColors.primary, size: 26),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (selected != null) {
-      ref.read(categoryIconsProvider.notifier).setIcon(cat, selected);
-    }
-  }
-
-  Future<void> _delete(BuildContext context, WidgetRef ref, String cat, int count) async {
+  void _delete(BuildContext context, WidgetRef ref, String cat, int count) {
     if (count > 0) {
       AppToast.error(
         context,
@@ -185,24 +123,228 @@ class CategoryManagerScreen extends ConsumerWidget {
     ref.read(categoryOrderProvider.notifier).remove(cat);
   }
 
-  Future<String?> _promptName(BuildContext context, {required String title, String? initial}) {
-    final ctrl = TextEditingController(text: initial ?? '');
-    return showDialog<String>(
+  /// Selector de ícono: grilla curada de íconos temáticos del bar.
+  Future<void> _pickIcon(BuildContext context, WidgetRef ref, String cat) async {
+    final current = ref.read(categoryIconsProvider)[cat] ?? defaultIconKeyFor(cat);
+    final selected = await showPwaSheet<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Nombre de la categoría'),
-          onSubmitted: (v) => Navigator.of(ctx).pop(v.trim()),
+      builder: (ctx) => _IconPicker(category: cat, currentKey: current),
+    );
+    if (selected != null) {
+      ref.read(categoryIconsProvider.notifier).setIcon(cat, selected);
+    }
+  }
+}
+
+class _CategoryRow extends StatelessWidget {
+  const _CategoryRow({
+    required this.name,
+    required this.count,
+    required this.icon,
+    required this.canMoveUp,
+    required this.canMoveDown,
+    required this.onMove,
+    required this.onPickIcon,
+    required this.onRename,
+    required this.onDelete,
+  });
+
+  final String name;
+  final int count;
+  final IconData icon;
+  final bool canMoveUp;
+  final bool canMoveDown;
+  final void Function(int delta) onMove;
+  final VoidCallback onPickIcon;
+  final VoidCallback onRename;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outline),
+      ),
+      child: Row(
+        children: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _ArrowButton(
+                icon: LucideIcons.arrowUp,
+                tooltip: 'Subir',
+                enabled: canMoveUp,
+                onTap: () => onMove(-1),
+              ),
+              _ArrowButton(
+                icon: LucideIcons.arrowDown,
+                tooltip: 'Bajar',
+                enabled: canMoveDown,
+                onTap: () => onMove(1),
+              ),
+            ],
+          ),
+          const SizedBox(width: 12),
+          Tooltip(
+            message: 'Cambiar ícono',
+            child: InkWell(
+              onTap: onPickIcon,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 20, color: AppColors.primary),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                Text(
+                  '$count producto${count == 1 ? '' : 's'}',
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Renombrar',
+            onPressed: onRename,
+            icon: Icon(LucideIcons.pen, size: 18, color: scheme.onSurface),
+          ),
+          IconButton(
+            tooltip: 'Eliminar',
+            onPressed: onDelete,
+            icon: const Icon(LucideIcons.trash2, size: 18, color: AppColors.statusRed),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ArrowButton extends StatelessWidget {
+  const _ArrowButton({
+    required this.icon,
+    required this.tooltip,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: BorderRadius.circular(8),
+        child: Opacity(
+          opacity: enabled ? 1 : 0.25,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Icon(icon, size: 15, color: Theme.of(context).colorScheme.onSurface),
+          ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancelar')),
-          FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
-              child: const Text('Guardar')),
+      ),
+    );
+  }
+}
+
+class _IconPicker extends StatelessWidget {
+  const _IconPicker({required this.category, required this.currentKey});
+
+  final String category;
+  final String currentKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Ícono para "$category"',
+                  style: TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+              InkWell(
+                onTap: () => Navigator.of(context).pop(),
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Icon(LucideIcons.x, size: 20, color: scheme.onSurface),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 6,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            children: [
+              for (final entry in kCategoryIconChoices.entries)
+                InkWell(
+                  onTap: () => Navigator.of(context).pop(entry.key),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(
+                        alpha: entry.key == currentKey ? 0.2 : 0.06,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: entry.key == currentKey ? AppColors.primary : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                    child: Icon(entry.value, size: 22, color: AppColors.primary),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
