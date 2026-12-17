@@ -17,6 +17,7 @@ import '../providers/order_providers.dart';
 import '../widgets/add_item_bottom_sheet.dart';
 import '../widgets/factura_sheet.dart';
 import '../widgets/receipt_view.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Per-table order management screen — estilo tiquete de papel.
 ///
@@ -105,7 +106,7 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
                     ],
                   ),
                   const SizedBox(width: AppDimensions.space6),
-                  Icon(Icons.edit_rounded,
+                  Icon(LucideIcons.pen,
                       size: 14,
                       color: isDark
                           ? AppColors.brand.withOpacity(0.5)
@@ -117,13 +118,13 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
         if (session != null)
           IconButton(
             tooltip: 'Compartir factura',
-            icon: const Icon(Icons.share_rounded),
+            icon: const Icon(LucideIcons.share2),
             onPressed: () => FacturaSheet.show(context, widget.sessionId),
           ),
         if (session != null)
           IconButton(
             tooltip: 'Repetir ronda',
-            icon: const Icon(Icons.replay_rounded),
+            icon: const Icon(LucideIcons.rotateCcw),
             onPressed: _repeatRound,
           ),
         if (session != null)
@@ -198,7 +199,7 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
               ),
               if (!item.isCancelled)
                 ListTile(
-                  leading: const Icon(Icons.replay_rounded, color: AppColors.primary),
+                  leading: const Icon(LucideIcons.rotateCcw, color: AppColors.primary),
                   title: Text(
                     'Repetir',
                     style: AppTextStyles.bodyMedium.copyWith(color: Theme.of(context).colorScheme.onSurface),
@@ -210,7 +211,7 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
                 ),
               if (!item.isCancelled && !item.isPaid)
                 ListTile(
-                  leading: const Icon(Icons.cancel_rounded, color: AppColors.statusRed),
+                  leading: const Icon(LucideIcons.circleX, color: AppColors.statusRed),
                   title: Text(
                     'Cancelar ítem',
                     style: AppTextStyles.bodyMedium.copyWith(color: AppColors.statusRed),
@@ -223,7 +224,7 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
               if (item.isCancelled)
                 ListTile(
                   leading:
-                      const Icon(Icons.delete_forever_rounded, color: AppColors.statusRed),
+                      const Icon(LucideIcons.trash2, color: AppColors.statusRed),
                   title: Text(
                     'Eliminar',
                     style: AppTextStyles.bodyMedium.copyWith(color: AppColors.statusRed),
@@ -300,7 +301,7 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.replay_rounded,
+        icon: const Icon(LucideIcons.rotateCcw,
             color: AppColors.brand, size: AppDimensions.iconXl),
         title: Text('¿Repetir ronda?', style: AppTextStyles.headlineSmall),
         content: Text(
@@ -317,7 +318,7 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
           ),
           FilledButton.icon(
             onPressed: () => Navigator.of(ctx).pop(true),
-            icon: const Icon(Icons.replay_rounded),
+            icon: const Icon(LucideIcons.rotateCcw),
             label: const Text('Repetir'),
           ),
         ],
@@ -351,7 +352,7 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          icon: const Icon(Icons.label_rounded, color: AppColors.brand),
+          icon: const Icon(LucideIcons.tag, color: AppColors.brand),
           title: Text('Apodo de la mesa', style: AppTextStyles.headlineSmall),
           content: TextField(
             controller: controller,
@@ -362,7 +363,7 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
               counterText: '',
               suffixIcon: controller.text.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear, size: 18),
+                      icon: const Icon(LucideIcons.x, size: 18),
                       onPressed: () => setDialogState(() => controller.clear()),
                     )
                   : null,
@@ -522,7 +523,7 @@ class _ActionBar extends ConsumerWidget {
                         BorderRadius.circular(AppDimensions.buttonRadius),
                   ),
                 ),
-                icon: const Icon(Icons.add_rounded, size: 20),
+                icon: const Icon(LucideIcons.plus, size: 20),
                 label: const Text(
                   'Agregar',
                   style: TextStyle(
@@ -554,8 +555,8 @@ class _ActionBar extends ConsumerWidget {
                 ),
                 icon: Icon(
                   allPaid
-                      ? Icons.check_circle_rounded
-                      : Icons.point_of_sale_rounded,
+                      ? LucideIcons.circleCheck
+                      : LucideIcons.banknote,
                   size: 20,
                 ),
                 label: Text(
@@ -589,7 +590,7 @@ class _OrderErrorBody extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline_rounded,
+            const Icon(LucideIcons.circleAlert,
                 color: AppColors.statusRed, size: 48),
             const SizedBox(height: AppDimensions.space12),
             Text('Error al cargar el pedido',

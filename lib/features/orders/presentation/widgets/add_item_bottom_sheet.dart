@@ -16,6 +16,7 @@ import '../../../products/domain/entities/product_entity.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../providers/order_providers.dart';
 import '../../domain/entities/order_item_entity.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Modal "Agregar a la Mesa" — diseño tipo dashboard:
 /// header con mesa/bar, buscador, chips de categoría CON ícono (todas
@@ -225,9 +226,9 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
 
     IconData groupIcon(String cat) {
       final title = _baseGroupTitle(cat);
-      if (title == 'CERVEZA') return Icons.sports_bar_rounded;
-      if (title == 'SODA') return Icons.local_drink_rounded;
-      return Icons.local_bar_rounded;
+      if (title == 'CERVEZA') return LucideIcons.beer;
+      if (title == 'SODA') return LucideIcons.cupSoda;
+      return LucideIcons.martini;
     }
 
     String? selectedNote;
@@ -265,7 +266,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                         color: AppColors.primary.withOpacity(0.14),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.local_bar_rounded,
+                      child: const Icon(LucideIcons.martini,
                           color: AppColors.primary, size: 22),
                     ),
                     const SizedBox(width: 12),
@@ -284,7 +285,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(ctx).pop(),
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const Icon(LucideIcons.x),
                     ),
                   ],
                 ),
@@ -294,7 +295,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                 if (p.defaultNotes.isNotEmpty) ...[
                   Row(
                     children: [
-                      const Icon(Icons.tune_rounded,
+                      const Icon(LucideIcons.slidersHorizontal,
                           size: 15, color: AppColors.primary),
                       const SizedBox(width: 6),
                       Text('MODIFICADOR / ESCARCHADO (OPCIONAL)',
@@ -394,7 +395,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                                 ),
                               ),
                             ),
-                            const Icon(Icons.add_rounded,
+                            const Icon(LucideIcons.plus,
                                 color: AppColors.primary, size: 18),
                           ],
                         ),
@@ -523,7 +524,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                     ),
-                    icon: const Icon(Icons.check_rounded),
+                    icon: const Icon(LucideIcons.check),
                     label: Text('Agregar a la mesa ($_cartCount)'),
                   ),
                 ],
@@ -594,7 +595,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                   minLines: 1,
                   decoration: const InputDecoration(
                     hintText: 'Ej: sin hielo, con limón, término medio...',
-                    prefixIcon: Icon(Icons.edit_note_rounded),
+                    prefixIcon: Icon(LucideIcons.squarePen),
                   ),
                 ),
               ],
@@ -703,7 +704,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                       color: AppColors.primary.withOpacity(0.14),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.add_shopping_cart_rounded,
+                    child: const Icon(LucideIcons.shoppingBag,
                         color: AppColors.primary, size: 24),
                   ),
                   const SizedBox(width: 12),
@@ -725,7 +726,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(LucideIcons.x),
                   ),
                 ],
               ),
@@ -739,10 +740,10 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                 style: AppTextStyles.bodyMedium,
                 decoration: InputDecoration(
                   hintText: 'Buscar producto...',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  prefixIcon: const Icon(LucideIcons.search, size: 20),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          icon: const Icon(LucideIcons.x, size: 18),
                           onPressed: () {
                             _srchCtrl.clear();
                             setState(() => _searchQuery = '');
@@ -930,7 +931,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                       color: AppColors.primary.withOpacity(0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.shopping_bag_rounded,
+                    child: const Icon(LucideIcons.shoppingBag,
                         color: AppColors.primary, size: 22),
                   ),
                   const SizedBox(width: 10),
@@ -960,7 +961,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(150, 52),
                     ),
-                    icon: const Icon(Icons.receipt_long_rounded, size: 20),
+                    icon: const Icon(LucideIcons.receiptText, size: 20),
                     label: Text('Ver pedido ($_cartCount)'),
                   ),
                 ],
@@ -1138,7 +1139,7 @@ class _ProductCard extends StatelessWidget {
                 border: Border.all(color: AppColors.statusOrange.withOpacity(0.5)),
               ),
               child: const Center(
-                child: Icon(Icons.tune_rounded,
+                child: Icon(LucideIcons.slidersHorizontal,
                     color: AppColors.statusOrange, size: 16),
               ),
             ),
@@ -1162,7 +1163,7 @@ class _ProductCard extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               )
-            : const Icon(Icons.add_rounded, color: AppColors.primary, size: 19),
+            : const Icon(LucideIcons.plus, color: AppColors.primary, size: 19),
       ),
     );
 
@@ -1262,7 +1263,7 @@ class _OutOfMenuCard extends StatelessWidget {
                 color: AppColors.primary.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.playlist_add_rounded,
+              child: const Icon(LucideIcons.listPlus,
                   color: AppColors.primary, size: 22),
             ),
             const SizedBox(width: 12),
@@ -1283,7 +1284,7 @@ class _OutOfMenuCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.primary),
+            const Icon(LucideIcons.chevronRight, color: AppColors.primary),
           ],
         ),
       ),
@@ -1340,19 +1341,19 @@ class _CartLine extends StatelessWidget {
           IconButton(
             onPressed: onNote,
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.sticky_note_2_outlined, size: 20),
+            icon: const Icon(LucideIcons.stickyNote, size: 20),
             tooltip: 'Nota',
           ),
           IconButton(
             onPressed: onMinus,
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.remove_circle_outline_rounded, size: 22),
+            icon: const Icon(LucideIcons.circleMinus, size: 22),
           ),
           Text('${entry.quantity}', style: AppTextStyles.titleMedium),
           IconButton(
             onPressed: onPlus,
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.add_circle_outline_rounded,
+            icon: const Icon(LucideIcons.circlePlus,
                 size: 22, color: AppColors.primary),
           ),
         ],
@@ -1495,12 +1496,12 @@ class _CustomItemSheetState extends ConsumerState<_CustomItemSheet> {
                   IconButton(
                     onPressed:
                         _qty > 1 ? () => setState(() => _qty--) : null,
-                    icon: const Icon(Icons.remove_circle_outline_rounded),
+                    icon: const Icon(LucideIcons.circleMinus),
                   ),
                   Text('$_qty', style: AppTextStyles.headlineSmall),
                   IconButton(
                     onPressed: () => setState(() => _qty++),
-                    icon: const Icon(Icons.add_circle_outline_rounded,
+                    icon: const Icon(LucideIcons.circlePlus,
                         color: AppColors.primary),
                   ),
                 ],
@@ -1527,7 +1528,7 @@ class _CustomItemSheetState extends ConsumerState<_CustomItemSheet> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _saveToCatalog,
-                      icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                      icon: const Icon(LucideIcons.bookmarkPlus, size: 18),
                       label: const Text('Guardar'),
                     ),
                   ),
@@ -1536,7 +1537,7 @@ class _CustomItemSheetState extends ConsumerState<_CustomItemSheet> {
                     flex: 2,
                     child: FilledButton.icon(
                       onPressed: _add,
-                      icon: const Icon(Icons.add_rounded),
+                      icon: const Icon(LucideIcons.plus),
                       label: const Text('Agregar'),
                     ),
                   ),
@@ -1588,7 +1589,7 @@ class _QuickNotesBanner extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.tune_rounded, size: 14, color: AppColors.statusOrange),
+              const Icon(LucideIcons.slidersHorizontal, size: 14, color: AppColors.statusOrange),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -1606,7 +1607,7 @@ class _QuickNotesBanner extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 child: const Padding(
                   padding: EdgeInsets.all(2),
-                  child: Icon(Icons.close_rounded,
+                  child: Icon(LucideIcons.x,
                       size: 18, color: AppColors.statusOrange),
                 ),
               ),
@@ -1636,7 +1637,7 @@ class _QuickNotesBanner extends StatelessWidget {
                   ),
                 ActionChip(
                   visualDensity: VisualDensity.compact,
-                  avatar: const Icon(Icons.edit_note_rounded,
+                  avatar: const Icon(LucideIcons.squarePen,
                       size: 14, color: AppColors.statusOrange),
                   backgroundColor:
                       isDark ? AppColors.darkSurface : Colors.white,
@@ -1747,7 +1748,7 @@ class _QuickNoteSheetState extends State<_QuickNoteSheet> {
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(LucideIcons.x),
                 ),
               ],
             ),
@@ -1762,12 +1763,12 @@ class _QuickNoteSheetState extends State<_QuickNoteSheet> {
                   children: [
                     IconButton(
                       onPressed: _qty > 1 ? () => setState(() => _qty--) : null,
-                      icon: const Icon(Icons.remove_circle_outline_rounded),
+                      icon: const Icon(LucideIcons.circleMinus),
                     ),
                     Text('$_qty', style: AppTextStyles.headlineSmall),
                     IconButton(
                       onPressed: () => setState(() => _qty++),
-                      icon: const Icon(Icons.add_circle_outline_rounded,
+                      icon: const Icon(LucideIcons.circlePlus,
                           color: AppColors.primary),
                     ),
                   ],
@@ -1819,14 +1820,14 @@ class _QuickNoteSheetState extends State<_QuickNoteSheet> {
               minLines: 1,
               decoration: const InputDecoration(
                 hintText: 'Ej: sin cebolla, término medio, vaso con hielo...',
-                prefixIcon: Icon(Icons.edit_note_rounded),
+                prefixIcon: Icon(LucideIcons.squarePen),
               ),
             ),
             const SizedBox(height: 18),
 
             FilledButton.icon(
               onPressed: _submit,
-              icon: const Icon(Icons.check_rounded),
+              icon: const Icon(LucideIcons.check),
               label: Text(
                 _selectedNotes.isEmpty && _noteCtrl.text.trim().isEmpty
                     ? 'Agregar sin notas ($_qty)'

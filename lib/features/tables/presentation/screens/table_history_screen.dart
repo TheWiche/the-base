@@ -8,6 +8,7 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../orders/presentation/providers/order_providers.dart';
 import '../../domain/entities/table_session_entity.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Read-only list of closed [TableSession]s, newest first.
 /// Tapping a row opens [TableHistoryDetailScreen] for full item detail.
@@ -141,7 +142,7 @@ class _HistoryStub extends StatelessWidget {
                       Row(
                         children: [
                           Icon(
-                            Icons.lock_outline_rounded,
+                            LucideIcons.lock,
                             size: 13,
                             color: isDark
                                 ? AppColors.darkOnSurfaceVariant
@@ -164,7 +165,7 @@ class _HistoryStub extends StatelessWidget {
                   ),
                 ),
                 Icon(
-                  Icons.chevron_right_rounded,
+                  LucideIcons.chevronRight,
                   color: isDark
                       ? AppColors.darkOnSurfaceVariant
                       : AppColors.lightOnSurfaceVariant,
@@ -193,7 +194,7 @@ class _EmptyHistoryState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.history_rounded,
+              LucideIcons.history,
               size: 72,
               color: AppColors.brand.withValues(alpha: 0.25),
             ),

@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../providers/product_providers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Gestor de categorías: crear, renombrar, eliminar y reordenar.
 /// El orden se persiste; renombrar actualiza todos los productos.
@@ -34,7 +35,7 @@ class CategoryManagerScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addCategory(context, ref),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(LucideIcons.plus),
         label: const Text('Categoría'),
       ),
       body: categories.isEmpty
@@ -62,7 +63,7 @@ class CategoryManagerScreen extends ConsumerWidget {
                     leading: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.drag_handle_rounded),
+                        const Icon(LucideIcons.gripHorizontal),
                         const SizedBox(width: 8),
                         // Ícono de la categoría — tap para elegir otro.
                         InkWell(
@@ -90,11 +91,11 @@ class CategoryManagerScreen extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.edit_rounded, size: 20),
+                          icon: const Icon(LucideIcons.pen, size: 20),
                           onPressed: () => _rename(context, ref, cat),
                         ),
                         IconButton(
-                          icon: Icon(Icons.delete_outline_rounded,
+                          icon: Icon(LucideIcons.trash2,
                               size: 20, color: AppColors.statusRed),
                           onPressed: () => _delete(context, ref, cat, n),
                         ),

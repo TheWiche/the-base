@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Pure domain representation of a single financial event in the waiter's
 /// ledger. Has no Isar annotations and no Flutter dependencies except for
@@ -54,11 +55,11 @@ final class BaseTransactionEntity {
       };
 
   IconData get displayIcon => switch (type) {
-        TransactionType.initial => Icons.account_balance_wallet_rounded,
-        TransactionType.increase => Icons.trending_up_rounded,
-        TransactionType.decrease => Icons.trending_down_rounded,
-        TransactionType.liquorAdjustment => Icons.wine_bar_rounded,
-        TransactionType.liquorSettlement => Icons.check_circle_rounded,
+        TransactionType.initial => LucideIcons.wallet,
+        TransactionType.increase => LucideIcons.trendingUp,
+        TransactionType.decrease => LucideIcons.trendingDown,
+        TransactionType.liquorAdjustment => LucideIcons.wine,
+        TransactionType.liquorSettlement => LucideIcons.circleCheck,
       };
 
   BaseTransactionEntity copyWith({

@@ -16,6 +16,7 @@ import '../../../../core/widgets/app_toast.dart';
 import '../../domain/entities/payment_receipt_entity.dart';
 import '../providers/payment_providers.dart';
 import '../utils/photo_rotation.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Captura de transferencia independiente / huérfana (sin mesa asociada).
 ///
@@ -220,7 +221,7 @@ class _InitialBody extends StatelessWidget {
                 Row(
                   children: [
                     const Icon(
-                      Icons.receipt_long_rounded,
+                      LucideIcons.receiptText,
                       color: Color(0xFFE65100),
                       size: 24,
                     ),
@@ -264,7 +265,7 @@ class _InitialBody extends StatelessWidget {
                       backgroundColor: const Color(0xFFE65100),
                       foregroundColor: Colors.white,
                     ),
-                    icon: const Icon(Icons.camera_alt_rounded),
+                    icon: const Icon(LucideIcons.camera),
                     label: Text(
                       'TOMAR FOTO',
                       style: AppTextStyles.labelLarge.copyWith(
@@ -292,7 +293,7 @@ class _InitialBody extends StatelessWidget {
                         width: 1.5,
                       ),
                     ),
-                    icon: const Icon(Icons.photo_library_rounded, size: 20),
+                    icon: const Icon(LucideIcons.image, size: 20),
                     label: Text('GALERÍA', style: AppTextStyles.labelMedium),
                   ),
                 ),
@@ -366,7 +367,7 @@ class _PreviewWithDetailsBody extends StatelessWidget {
                   color: Colors.black54,
                   shape: const CircleBorder(),
                   child: IconButton(
-                    icon: const Icon(Icons.rotate_right_rounded,
+                    icon: const Icon(LucideIcons.rotateCw,
                         color: Colors.white),
                     tooltip: 'Girar 90°',
                     onPressed: onRotate,
@@ -388,7 +389,7 @@ class _PreviewWithDetailsBody extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.refresh_rounded,
+                          const Icon(LucideIcons.refreshCw,
                               color: Colors.white, size: 16),
                           const SizedBox(width: 4),
                           Text(
@@ -583,7 +584,7 @@ class _PreviewWithDetailsBody extends StatelessWidget {
                           fontWeight: FontWeight.w900,
                         ),
                       ),
-                      icon: const Icon(Icons.check_circle_rounded),
+                      icon: const Icon(LucideIcons.circleCheck),
                       label: const Text('GUARDAR REGISTRO INFORMATIVO'),
                     ),
                   ),

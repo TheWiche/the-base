@@ -19,6 +19,7 @@ import '../../../tables/domain/entities/table_session_entity.dart';
 import '../../domain/entities/order_item_entity.dart';
 import '../providers/order_providers.dart';
 import 'receipt_view.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Hoja modal de "Factura": tiquete con toggle Cronológica / Agrupada y opción
 /// de compartir como imagen o texto.
@@ -118,7 +119,7 @@ class _FacturaSheetState extends ConsumerState<FacturaSheet> {
                             BorderRadius.circular(AppDimensions.buttonRadius),
                       ),
                     ),
-                    icon: const Icon(Icons.share_rounded, size: 20),
+                    icon: const Icon(LucideIcons.share2, size: 20),
                     label: Text(
                       _sharing ? 'Compartiendo…' : 'Compartir factura',
                       style: const TextStyle(
@@ -170,7 +171,7 @@ class _FacturaSheetState extends ConsumerState<FacturaSheet> {
               ),
               ListTile(
                 leading:
-                    const Icon(Icons.image_rounded, color: AppColors.primary),
+                    const Icon(LucideIcons.image, color: AppColors.primary),
                 title: Text(
                   'Imagen',
                   style: AppTextStyles.titleMedium.copyWith(color: Theme.of(context).colorScheme.onSurface),
@@ -188,7 +189,7 @@ class _FacturaSheetState extends ConsumerState<FacturaSheet> {
               ),
               ListTile(
                 leading:
-                    const Icon(Icons.notes_rounded, color: AppColors.primary),
+                    const Icon(LucideIcons.fileText, color: AppColors.primary),
                 title: Text(
                   'Texto',
                   style: AppTextStyles.titleMedium.copyWith(color: Theme.of(context).colorScheme.onSurface),

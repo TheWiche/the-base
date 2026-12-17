@@ -11,6 +11,7 @@ import '../../../../core/widgets/master_ticket_view.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
 import '../../data/models/shift_snapshot.dart';
 import '../providers/shift_history_providers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Detalle de un turno finalizado — todos los totales guardados en el
 /// [ShiftSnapshot], sin truncar, en formato tiquete.
@@ -39,7 +40,7 @@ class ShiftHistoryDetailScreen extends ConsumerWidget {
             data: (s) => s == null
                 ? const SizedBox.shrink()
                 : IconButton(
-                    icon: const Icon(Icons.share_rounded),
+                    icon: const Icon(LucideIcons.share2),
                     tooltip: 'Compartir',
                     onPressed: () => _share(s, barName),
                   ),

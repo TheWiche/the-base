@@ -28,6 +28,7 @@ import '../../features/shift_history/presentation/screens/shift_history_detail_s
 import '../../features/tables/presentation/screens/tables_screen.dart';
 import '../theme/app_colors.dart';
 import '../theme/theme_provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 // ── Route name constants ───────────────────────────────────────────────────────
 
@@ -66,32 +67,32 @@ const _shellDests = <_ShellDest>[
   _ShellDest(
     route: AppRoutes.inicio,
     label: 'Inicio',
-    icon: Icons.home_outlined,
-    activeIcon: Icons.home_rounded,
+    icon: LucideIcons.house,
+    activeIcon: LucideIcons.house,
   ),
   _ShellDest(
     route: AppRoutes.tables,
     label: 'Mesas',
-    icon: Icons.table_restaurant_outlined,
-    activeIcon: Icons.table_restaurant_rounded,
+    icon: LucideIcons.utensilsCrossed,
+    activeIcon: LucideIcons.utensilsCrossed,
   ),
   _ShellDest(
     route: AppRoutes.radar,
     label: 'Pedidos',
-    icon: Icons.receipt_outlined,
-    activeIcon: Icons.receipt_rounded,
+    icon: LucideIcons.receiptText,
+    activeIcon: LucideIcons.receiptText,
   ),
   _ShellDest(
     route: AppRoutes.dashboard,
     label: 'Billetera',
-    icon: Icons.account_balance_wallet_outlined,
-    activeIcon: Icons.account_balance_wallet_rounded,
+    icon: LucideIcons.wallet,
+    activeIcon: LucideIcons.wallet,
   ),
   _ShellDest(
     route: AppRoutes.cierre,
     label: 'Cierre',
-    icon: Icons.lock_outline_rounded,
-    activeIcon: Icons.lock_rounded,
+    icon: LucideIcons.lock,
+    activeIcon: LucideIcons.lock,
   ),
 ];
 
@@ -372,16 +373,7 @@ class _NavBar extends StatelessWidget {
     final dividerColor = isDark ? AppColors.darkOutline : AppColors.lightOutline;
 
     return Container(
-      decoration: BoxDecoration(
-        color: bg,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, -3),
-          ),
-        ],
-      ),
+      decoration: BoxDecoration(color: bg),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -407,34 +399,44 @@ class _NavBar extends StatelessWidget {
                       builder: (context, animColor, _) {
                         final c = animColor ?? endColor;
 
-                        // Escala del ícono: 1.0 inactivo → 1.15 activo.
-                        Widget icon = TweenAnimationBuilder<double>(
-                          tween: Tween(end: selected ? 1.15 : 1.0),
-                          duration: const Duration(milliseconds: 260),
-                          curve: Curves.easeOutBack,
-                          builder: (context, scale, _) => Transform.scale(
-                            scale: scale,
-                            // AnimatedSwitcher hace crossfade entre el ícono
-                            // outlined (inactivo) y el filled (activo).
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 160),
-                              child: Icon(
-                                selected
-                                    ? (dest.activeIcon ?? dest.icon)
-                                    : dest.icon,
-                                key: ValueKey(selected),
-                                size: 24,
-                                color: c,
-                              ),
-                            ),
-                          ),
+                        // Igual a la PWA: icono 23, escala 1.05 al estar activo.
+                        Widget icon = AnimatedScale(
+                          scale: selected ? 1.05 : 1.0,
+                          duration: const Duration(milliseconds: 100),
+                          child: Icon(dest.icon, size: 23, color: c),
                         );
 
                         if (i == 2 && radarCount > 0) {
-                          icon = Badge(
-                            label: Text('$radarCount'),
-                            backgroundColor: AppColors.statusOrange,
-                            child: icon,
+                          icon = Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              icon,
+                              Positioned(
+                                top: -6,
+                                right: -10,
+                                child: Container(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 18,
+                                    minHeight: 18,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                                  alignment: Alignment.center,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFD97706),
+                                    borderRadius: BorderRadius.all(Radius.circular(9)),
+                                  ),
+                                  child: Text(
+                                    '$radarCount',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.0,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           );
                         }
 
@@ -446,11 +448,13 @@ class _NavBar extends StatelessWidget {
                             Text(
                               dest.label,
                               style: TextStyle(
+                                fontFamily: 'Nunito',
                                 color: c,
-                                fontSize: 10,
+                                fontSize: 10.5,
+                                height: 1.0,
                                 fontWeight: selected
                                     ? FontWeight.w700
-                                    : FontWeight.w500,
+                                    : FontWeight.w600,
                               ),
                             ),
                           ],

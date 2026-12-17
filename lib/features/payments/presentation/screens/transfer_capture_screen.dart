@@ -14,6 +14,7 @@ import '../../../../core/widgets/app_toast.dart';
 import '../../domain/entities/payment_receipt_entity.dart';
 import '../providers/payment_providers.dart';
 import '../utils/photo_rotation.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Cobro por transferencia — flujo mínimo (2 taps):
 ///
@@ -220,7 +221,7 @@ class _InitialBody extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Icon(
-                Icons.info_outline_rounded,
+                LucideIcons.info,
                 color: AppColors.primary,
                 size: AppDimensions.iconSm,
               ),
@@ -254,7 +255,7 @@ class _InitialBody extends StatelessWidget {
                             BorderRadius.circular(AppDimensions.buttonRadius),
                       ),
                     ),
-                    icon: const Icon(Icons.camera_alt_rounded, size: 20),
+                    icon: const Icon(LucideIcons.camera, size: 20),
                     label: const Text(
                       'TOMAR FOTO',
                       style: TextStyle(
@@ -283,7 +284,7 @@ class _InitialBody extends StatelessWidget {
                             BorderRadius.circular(AppDimensions.buttonRadius),
                       ),
                     ),
-                    icon: const Icon(Icons.photo_library_rounded, size: 20),
+                    icon: const Icon(LucideIcons.image, size: 20),
                     label: const Text(
                       'GALERÍA',
                       style: TextStyle(
@@ -352,7 +353,7 @@ class _PreviewBody extends StatelessWidget {
               color: Colors.black54,
               shape: const CircleBorder(),
               child: IconButton(
-                icon: const Icon(Icons.rotate_right_rounded, color: Colors.white),
+                icon: const Icon(LucideIcons.rotateCw, color: Colors.white),
                 tooltip: 'Girar 90°',
                 onPressed: onRotate,
               ),
@@ -414,7 +415,7 @@ class _PreviewBody extends StatelessWidget {
                                       AppDimensions.buttonRadius),
                                 ),
                               ),
-                              icon: const Icon(Icons.arrow_back_rounded),
+                              icon: const Icon(LucideIcons.arrowLeft),
                               label: const Text(
                                 'Repetir Foto',
                                 style: TextStyle(
@@ -442,7 +443,7 @@ class _PreviewBody extends StatelessWidget {
                                       AppDimensions.buttonRadius),
                                 ),
                               ),
-                              icon: const Icon(Icons.check_rounded, size: 20),
+                              icon: const Icon(LucideIcons.check, size: 20),
                               label: const Text(
                                 'Confirmar / Guardar',
                                 style: TextStyle(

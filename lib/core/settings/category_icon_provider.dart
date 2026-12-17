@@ -4,34 +4,35 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../theme/theme_provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Íconos elegibles para categorías del menú — lista curada, solo temática de
 /// bar/restaurante (nada de emojis). key estable → ícono Material.
 const Map<String, IconData> kCategoryIconChoices = {
-  'coctel': Icons.local_bar_rounded,
-  'cerveza': Icons.sports_bar_rounded,
-  'vino': Icons.wine_bar_rounded,
-  'botella': Icons.liquor_rounded,
-  'gaseosa': Icons.local_drink_rounded,
-  'agua': Icons.water_drop_rounded,
-  'cafe': Icons.local_cafe_rounded,
-  'te': Icons.emoji_food_beverage_rounded,
-  'frio': Icons.ac_unit_rounded,
-  'paleta': Icons.icecream_rounded,
-  'batido': Icons.blender_rounded,
-  'fiesta': Icons.celebration_rounded,
-  'noche': Icons.nightlife_rounded,
-  'comida': Icons.restaurant_rounded,
-  'rapida': Icons.fastfood_rounded,
-  'hamburguesa': Icons.lunch_dining_rounded,
-  'pizza': Icons.local_pizza_rounded,
-  'postre': Icons.cake_rounded,
-  'picada': Icons.kebab_dining_rounded,
-  'mariscos': Icons.set_meal_rounded,
-  'desayuno': Icons.bakery_dining_rounded,
-  'destacado': Icons.star_rounded,
-  'promo': Icons.sell_rounded,
-  'otros': Icons.category_rounded,
+  'coctel': LucideIcons.martini,
+  'cerveza': LucideIcons.beer,
+  'vino': LucideIcons.wine,
+  'botella': LucideIcons.wine,
+  'gaseosa': LucideIcons.cupSoda,
+  'agua': LucideIcons.droplets,
+  'cafe': LucideIcons.coffee,
+  'te': LucideIcons.coffee,
+  'frio': LucideIcons.snowflake,
+  'paleta': LucideIcons.iceCreamCone,
+  'batido': LucideIcons.blend,
+  'fiesta': LucideIcons.partyPopper,
+  'noche': LucideIcons.partyPopper,
+  'comida': LucideIcons.utensils,
+  'rapida': LucideIcons.sandwich,
+  'hamburguesa': LucideIcons.sandwich,
+  'pizza': LucideIcons.pizza,
+  'postre': LucideIcons.cake,
+  'picada': LucideIcons.utensils,
+  'mariscos': LucideIcons.fish,
+  'desayuno': LucideIcons.croissant,
+  'destacado': LucideIcons.star,
+  'promo': LucideIcons.tag,
+  'otros': LucideIcons.layoutGrid,
 };
 
 /// Default inteligente cuando la categoría no tiene ícono asignado.
@@ -108,5 +109,5 @@ final categoryIconsProvider =
 /// Ícono efectivo de una categoría (asignado o default inteligente).
 IconData categoryIconFor(Map<String, String> assigned, String category) {
   final key = assigned[category] ?? defaultIconKeyFor(category);
-  return kCategoryIconChoices[key] ?? Icons.category_rounded;
+  return kCategoryIconChoices[key] ?? LucideIcons.layoutGrid;
 }

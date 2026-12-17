@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 enum AppToastType { success, error, info }
 
@@ -113,17 +114,17 @@ class _ToastWidgetState extends State<_ToastWidget>
         AppToastType.success => (
             bg: AppColors.secondaryDark,
             fg: Colors.white,
-            icon: Icons.check_circle_rounded
+            icon: LucideIcons.circleCheck
           ),
         AppToastType.error => (
             bg: AppColors.statusRed,
             fg: Colors.white,
-            icon: Icons.error_rounded
+            icon: LucideIcons.circleAlert
           ),
         AppToastType.info => (
             bg: AppColors.primary,
             fg: const Color(0xFF241A05),
-            icon: Icons.info_rounded
+            icon: LucideIcons.info
           ),
       };
 

@@ -12,6 +12,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../domain/entities/payment_receipt_entity.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Banner global persistente de advertencia para transferencias sin cobrar en caja.
 ///
@@ -57,7 +58,7 @@ class GlobalPendingTransfersBanner extends ConsumerWidget {
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
-                    Icons.bolt_rounded,
+                    LucideIcons.zap,
                     color: Colors.white,
                     size: 20,
                   ),
@@ -95,7 +96,7 @@ class GlobalPendingTransfersBanner extends ConsumerWidget {
                       ),
                       const SizedBox(width: 2),
                       const Icon(
-                        Icons.chevron_right_rounded,
+                        LucideIcons.chevronRight,
                         color: Color(0xFFE65100),
                         size: 16,
                       ),
@@ -171,7 +172,7 @@ class _PendingTransfersSheet extends ConsumerWidget {
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
-                    Icons.bolt_rounded,
+                    LucideIcons.zap,
                     color: Color(0xFFE65100),
                     size: 26,
                   ),
@@ -201,7 +202,7 @@ class _PendingTransfersSheet extends ConsumerWidget {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(LucideIcons.x),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -216,7 +217,7 @@ class _PendingTransfersSheet extends ConsumerWidget {
                   child: Column(
                     children: [
                       const Icon(
-                        Icons.check_circle_rounded,
+                        LucideIcons.circleCheck,
                         color: AppColors.statusGreen,
                         size: 54,
                       ),
@@ -382,7 +383,7 @@ class _PendingReceiptTile extends StatelessWidget {
                             width: 54,
                             height: 54,
                             color: Colors.grey.withValues(alpha: 0.2),
-                            child: const Icon(Icons.broken_image_rounded,
+                            child: const Icon(LucideIcons.imageOff,
                                 size: 24),
                           ),
                         ),
@@ -391,7 +392,7 @@ class _PendingReceiptTile extends StatelessWidget {
                           height: 54,
                           color: Colors.black26,
                           child: const Icon(
-                            Icons.zoom_in_rounded,
+                            LucideIcons.zoomIn,
                             color: Colors.white,
                             size: 20,
                           ),
@@ -452,7 +453,7 @@ class _PendingReceiptTile extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                icon: const Icon(Icons.check_circle_rounded, size: 18),
+                icon: const Icon(LucideIcons.circleCheck, size: 18),
                 label: const Text('Cobrado en Caja'),
               ),
             ],
@@ -480,7 +481,7 @@ class _PendingReceiptTile extends StatelessWidget {
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.close_rounded, color: Colors.white),
+              icon: const Icon(LucideIcons.x, color: Colors.white),
               onPressed: () => Navigator.of(ctx).pop(),
             ),
           ],

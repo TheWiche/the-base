@@ -11,6 +11,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../domain/entities/payment_receipt_entity.dart';
 import '../providers/payment_providers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Cash payment screen — shows bill total, money-received input, and
 /// live change (vuelto) calculation.
@@ -148,7 +149,7 @@ class _CashPaymentScreenState extends ConsumerState<CashPaymentScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Icon(Icons.check_circle_rounded, size: 20),
+                    : const Icon(LucideIcons.circleCheck, size: 20),
                 label: const Text(
                   'CONFIRMAR PAGO',
                   style: TextStyle(
@@ -271,13 +272,13 @@ class _ChangeDisplay extends StatelessWidget {
     final hasChange = changeGiven > 0;
 
     final (statusColor, statusLabel, statusIcon) = isInsufficient
-        ? (AppColors.statusRed, 'MONTO INSUFICIENTE', Icons.warning_rounded)
+        ? (AppColors.statusRed, 'MONTO INSUFICIENTE', LucideIcons.triangleAlert)
         : isExact
-            ? (AppColors.statusGreen, 'PAGO EXACTO', Icons.check_circle_rounded)
+            ? (AppColors.statusGreen, 'PAGO EXACTO', LucideIcons.circleCheck)
             : hasChange
-                ? (AppColors.primary, 'VUELTO', Icons.currency_exchange_rounded)
+                ? (AppColors.primary, 'VUELTO', LucideIcons.arrowLeftRight)
                 : (Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-                   'VUELTO', Icons.currency_exchange_rounded);
+                   'VUELTO', LucideIcons.arrowLeftRight);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),

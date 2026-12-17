@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Pure domain entity for a single product line on a table order.
 /// Mapped from [OrderItem] (Isar model) by the order repository.
@@ -85,8 +86,8 @@ final class OrderItemEntity {
       };
 
   IconData get categoryIcon => switch (category) {
-        ProductCategory.standard => Icons.local_drink_rounded,
-        ProductCategory.liquor => Icons.wine_bar_rounded,
+        ProductCategory.standard => LucideIcons.cupSoda,
+        ProductCategory.liquor => LucideIcons.wine,
       };
 
   String get statusLabel => switch (status) {

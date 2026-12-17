@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/gallery/transfer_photos.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Visor de comprobantes: muestra las fotos guardadas en Bonanza_Transferencias
 /// (capturas sueltas y comprobantes de mesas). Tap → ver en grande + compartir.
@@ -35,7 +36,7 @@ class _ComprobantesScreenState extends State<ComprobantesScreen> {
         title: Text('Comprobantes', style: AppTextStyles.headlineSmall),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(LucideIcons.refreshCw),
             onPressed: _reload,
             tooltip: 'Recargar',
           ),
@@ -88,7 +89,7 @@ class _ComprobantesScreenState extends State<ComprobantesScreen> {
                   ),
                   TextButton.icon(
                     onPressed: () => Share.shareXFiles([XFile(file.path)]),
-                    icon: const Icon(Icons.share_rounded),
+                    icon: const Icon(LucideIcons.share2),
                     label: const Text('Compartir'),
                   ),
                   TextButton(
@@ -152,7 +153,7 @@ class _PhotoTile extends StatelessWidget {
             Positioned(
               top: 6,
               left: 6,
-              child: Icon(Icons.receipt_rounded,
+              child: Icon(LucideIcons.receiptText,
                   size: 16, color: AppColors.primary.withOpacity(0.9)),
             ),
           ],
@@ -171,7 +172,7 @@ class _Empty extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.photo_library_outlined,
+          Icon(LucideIcons.image,
               size: 72, color: AppColors.primary.withOpacity(0.4)),
           const SizedBox(height: 16),
           Text('Sin comprobantes', style: AppTextStyles.headlineSmall),

@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
 import '../../domain/entities/order_item_entity.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 // ── Helpers de agrupación ──────────────────────────────────────────────────────
 
@@ -103,7 +104,7 @@ class ReceiptItemLine extends StatelessWidget {
               if (statusColor != null) ...[
                 Padding(
                   padding: const EdgeInsets.only(top: 5, right: 6),
-                  child: Icon(Icons.circle, size: 8, color: statusColor),
+                  child: Icon(LucideIcons.circle, size: 8, color: statusColor),
                 ),
               ],
               Expanded(
@@ -376,7 +377,7 @@ class ReceiptCategoryHeader extends StatelessWidget {
               turns: collapsed! ? -0.25 : 0,
               duration: const Duration(milliseconds: 180),
               child: Icon(
-                Icons.keyboard_arrow_down_rounded,
+                LucideIcons.chevronDown,
                 size: 20,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),

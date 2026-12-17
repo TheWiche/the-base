@@ -22,6 +22,7 @@ import '../../../tables/domain/entities/table_session_entity.dart';
 import '../../domain/entities/billing_selection.dart';
 import '../../domain/entities/payment_receipt_entity.dart';
 import '../providers/payment_providers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Pantalla de Cobro — estilo tiquete.
 ///
@@ -87,7 +88,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         actions: [
           IconButton(
             tooltip: 'Compartir factura',
-            icon: const Icon(Icons.share_rounded),
+            icon: const Icon(LucideIcons.share2),
             onPressed: () => FacturaSheet.show(context, sessionId),
           ),
         ],
@@ -521,8 +522,8 @@ class _SelectableLine extends StatelessWidget {
               padding: const EdgeInsets.only(top: 2),
               child: Icon(
                 selected
-                    ? Icons.check_box_rounded
-                    : Icons.check_box_outline_blank_rounded,
+                    ? LucideIcons.squareCheck
+                    : LucideIcons.square,
                 size: 18,
                 color: _isPartial
                     ? partialColor
@@ -549,7 +550,7 @@ class _SelectableLine extends StatelessWidget {
                       if (item.quantity > 1 && onLongPress != null) ...[
                         const SizedBox(width: 4),
                         Icon(
-                          Icons.touch_app_rounded,
+                          LucideIcons.pointer,
                           size: 12,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -682,7 +683,7 @@ class _UnitStepperSheetState extends State<_UnitStepperSheet> {
               children: [
                 // Minus
                 _StepButton(
-                  icon: Icons.remove_rounded,
+                  icon: LucideIcons.minus,
                   onPressed: _qty > 1
                       ? () => setState(() => _qty--)
                       : null,
@@ -706,7 +707,7 @@ class _UnitStepperSheetState extends State<_UnitStepperSheet> {
                 const SizedBox(width: AppDimensions.space20),
                 // Plus
                 _StepButton(
-                  icon: Icons.add_rounded,
+                  icon: LucideIcons.plus,
                   onPressed: _qty < item.quantity
                       ? () => setState(() => _qty++)
                       : null,
@@ -759,7 +760,7 @@ class _UnitStepperSheetState extends State<_UnitStepperSheet> {
                     borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
                   ),
                 ),
-                icon: const Icon(Icons.check_rounded),
+                icon: const Icon(LucideIcons.check),
                 label: Text(
                   'Cobrar $_qty ${_qty == 1 ? 'unidad' : 'unidades'} · ${subtotalSelected.toCop}',
                   style: AppTextStyles.labelLarge.copyWith(
@@ -933,7 +934,7 @@ class _BottomBar extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
                 ),
               ),
-              icon: const Icon(Icons.point_of_sale_rounded, size: 20),
+              icon: const Icon(LucideIcons.banknote, size: 20),
               label: Text(
                 selectedCount > 0
                     ? 'Cobrar seleccionados ($selectedCount)'
@@ -1004,7 +1005,7 @@ class _PaymentMethodSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppDimensions.space20),
             _MethodTile(
-              icon: Icons.payments_rounded,
+              icon: LucideIcons.banknote,
               label: 'Efectivo',
               description: isGeneralAdvance ? 'Selecciona productos para usar este método' : 'Calcula el vuelto automáticamente.',
               color: isGeneralAdvance ? Colors.grey : AppColors.statusGreen,
@@ -1012,7 +1013,7 @@ class _PaymentMethodSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppDimensions.space12),
             _MethodTile(
-              icon: Icons.smartphone_rounded,
+              icon: LucideIcons.smartphone,
               label: 'Transferencia',
               description: isGeneralAdvance ? 'Selecciona productos para usar este método' : 'Foto del comprobante y listo.',
               color: isGeneralAdvance ? Colors.grey : AppColors.statusBlue,
@@ -1021,7 +1022,7 @@ class _PaymentMethodSheet extends StatelessWidget {
             if (onExact != null) ...[
               const SizedBox(height: AppDimensions.space12),
               _MethodTile(
-                icon: Icons.check_circle_rounded,
+                icon: LucideIcons.circleCheck,
                 label: 'Pago exacto',
                 description: isGeneralAdvance ? 'Selecciona productos para usar este método' : 'Registra ${subtotal.toCop} en efectivo, sin escribir monto.',
                 color: isGeneralAdvance ? Colors.grey : AppColors.primary,

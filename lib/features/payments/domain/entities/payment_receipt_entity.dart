@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 // ── Enums (defined in DOMAIN — data model imports from here) ──────────────────
 
@@ -38,9 +39,9 @@ enum TransferMethod {
       };
 
   IconData get displayIcon => switch (this) {
-        TransferMethod.nequi => Icons.phone_android_rounded,
-        TransferMethod.daviplata => Icons.phone_android_rounded,
-        TransferMethod.other => Icons.account_balance_rounded,
+        TransferMethod.nequi => LucideIcons.smartphone,
+        TransferMethod.daviplata => LucideIcons.smartphone,
+        TransferMethod.other => LucideIcons.landmark,
       };
 }
 

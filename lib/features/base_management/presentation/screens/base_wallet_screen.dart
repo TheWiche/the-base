@@ -21,6 +21,7 @@ import '../providers/base_wallet_providers.dart';
 import '../widgets/financial_metric_card.dart';
 import '../widgets/incremento_button.dart';
 import '../widgets/transaction_log_tile.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// The waiter's financial home screen — their primary reference point for the shift.
 ///
@@ -221,7 +222,7 @@ class _ErrorBody extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline_rounded,
+            const Icon(LucideIcons.circleAlert,
                 color: AppColors.statusRed, size: 64),
             const SizedBox(height: AppDimensions.space16),
             Text(AppStrings.errorGeneric,
@@ -234,7 +235,7 @@ class _ErrorBody extends StatelessWidget {
             const SizedBox(height: AppDimensions.space24),
             OutlinedButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const Icon(LucideIcons.refreshCw),
               label: const Text(AppStrings.actionRetry),
             ),
           ],
@@ -276,7 +277,7 @@ class _NoShiftBody extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: const Icon(
-                Icons.account_balance_wallet_rounded,
+                LucideIcons.wallet,
                 color: AppColors.primary,
                 size: 64,
               ),
@@ -398,7 +399,7 @@ class _ActiveDashboardState extends State<_ActiveDashboard>
           actions: [
             IconButton(
               tooltip: 'Reportes',
-              icon: Icon(Icons.bar_chart_rounded, color: Theme.of(context).colorScheme.onSurface),
+              icon: Icon(LucideIcons.chartColumn, color: Theme.of(context).colorScheme.onSurface),
               onPressed: () => context.push('/reportes'),
             ),
           ],
@@ -457,14 +458,14 @@ class _ActiveDashboardState extends State<_ActiveDashboard>
                           label: AppStrings.baseLabel,
                           amount: widget.summary.baseCapital,
                           accentColor: AppColors.brand,
-                          icon: Icons.savings_rounded,
+                          icon: LucideIcons.piggyBank,
                           subtitle: 'Capital comprometido',
                         ),
                         right: FinancialMetricCard(
                           label: 'Deuda Total',
                           amount: widget.summary.totalDebt,
                           accentColor: AppColors.statusRed,
-                          icon: Icons.receipt_long_rounded,
+                          icon: LucideIcons.receiptText,
                           subtitle: 'Lo que debes al local',
                         ),
                       ),
@@ -474,7 +475,7 @@ class _ActiveDashboardState extends State<_ActiveDashboard>
                           label: 'Deuda por Licor',
                           amount: widget.summary.totalLiquorDebt,
                           accentColor: AppColors.statusPurple,
-                          icon: Icons.wine_bar_rounded,
+                          icon: LucideIcons.wine,
                           subtitle: 'Agregado a deuda — no descuenta del saldo',
                         ),
                         const SizedBox(height: AppDimensions.space8),
@@ -498,7 +499,7 @@ class _ActiveDashboardState extends State<_ActiveDashboard>
                               ),
                             ),
                             icon: const Icon(
-                              Icons.point_of_sale_rounded,
+                              LucideIcons.banknote,
                               size: 20,
                             ),
                             label: const Text(
@@ -695,8 +696,8 @@ class _SolvencyBadge extends StatelessWidget {
     final color = isSolvent ? AppColors.statusGreen : AppColors.statusRed;
     final label = isSolvent ? 'POSITIVO' : 'EN DEUDA';
     final icon = isSolvent
-        ? Icons.check_circle_rounded
-        : Icons.warning_rounded;
+        ? LucideIcons.circleCheck
+        : LucideIcons.triangleAlert;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -735,7 +736,7 @@ class _EmptyTransactions extends StatelessWidget {
       child: Column(
         children: [
           Icon(
-            Icons.receipt_long_outlined,
+            LucideIcons.receiptText,
             size: AppDimensions.iconXl,
             color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
           ),
@@ -786,7 +787,7 @@ class _NegativeBalanceAlert extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.warning_amber_rounded,
+                  LucideIcons.triangleAlert,
                   color: AppColors.statusRed,
                   size: 24,
                 ),
@@ -816,7 +817,7 @@ class _NegativeBalanceAlert extends StatelessWidget {
               ),
               const SizedBox(width: AppDimensions.space8),
               const Icon(
-                Icons.chevron_right_rounded,
+                LucideIcons.chevronRight,
                 color: AppColors.statusRed,
               ),
             ],
@@ -880,7 +881,7 @@ class _DecrementoButton extends StatelessWidget {
                     ),
                   ),
                 )
-              : const Icon(Icons.trending_down_rounded),
+              : const Icon(LucideIcons.trendingDown),
           label: Text(
             'BAJAR BASE A CAJA',
             style: AppTextStyles.labelLarge.copyWith(
@@ -923,7 +924,7 @@ class _IncreaseConfirmationDialog extends StatelessWidget {
         side: BorderSide(color: Theme.of(context).colorScheme.outline),
       ),
       icon: const Icon(
-        Icons.trending_up_rounded,
+        LucideIcons.trendingUp,
         color: AppColors.primary,
         size: AppDimensions.iconXl,
       ),
@@ -953,7 +954,7 @@ class _IncreaseConfirmationDialog extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.schedule_rounded, color: AppColors.primary, size: 16),
+                const Icon(LucideIcons.clock, color: AppColors.primary, size: 16),
                 const SizedBox(width: 8),
                 Text(
                   time,
@@ -1099,7 +1100,7 @@ class _DecreaseBaseSheetState extends State<_DecreaseBaseSheet> {
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
-                      Icons.trending_down_rounded,
+                      LucideIcons.trendingDown,
                       color: AppColors.statusOrange,
                       size: 24,
                     ),
@@ -1124,7 +1125,7 @@ class _DecreaseBaseSheetState extends State<_DecreaseBaseSheet> {
                     ),
                   ),
                   IconButton(
-                    icon: Icon(Icons.close_rounded, color: Theme.of(context).colorScheme.onSurface),
+                    icon: Icon(LucideIcons.x, color: Theme.of(context).colorScheme.onSurface),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -1147,7 +1148,7 @@ class _DecreaseBaseSheetState extends State<_DecreaseBaseSheet> {
                     ActionChip(
                       label: Text('\$${q ~/ 1000}k'),
                       avatar: q == _amount
-                          ? const Icon(Icons.check_rounded, size: 16)
+                          ? const Icon(LucideIcons.check, size: 16)
                           : null,
                       backgroundColor: q == _amount
                           ? AppColors.statusOrange.withValues(alpha: 0.15)
@@ -1191,7 +1192,7 @@ class _DecreaseBaseSheetState extends State<_DecreaseBaseSheet> {
                   hintText: '0',
                   suffixIcon: _controller.text.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded),
+                          icon: const Icon(LucideIcons.x),
                           onPressed: () {
                             _controller.clear();
                             setState(() => _amount = 0);
@@ -1253,7 +1254,7 @@ class _DecreaseBaseSheetState extends State<_DecreaseBaseSheet> {
                       borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
                     ),
                   ),
-                  icon: const Icon(Icons.check_circle_outline_rounded),
+                  icon: const Icon(LucideIcons.circleCheck),
                   label: Text(
                     isValid
                         ? 'Confirmar Descarga (${_amount.toCop})'
@@ -1411,7 +1412,7 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
-                      Icons.wine_bar_rounded,
+                      LucideIcons.wine,
                       color: AppColors.statusPurple,
                       size: 24,
                     ),
@@ -1436,7 +1437,7 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
                     ),
                   ),
                   IconButton(
-                    icon: Icon(Icons.close_rounded, color: Theme.of(context).colorScheme.onSurface),
+                    icon: Icon(LucideIcons.x, color: Theme.of(context).colorScheme.onSurface),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -1448,7 +1449,7 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
                 children: [
                   ActionChip(
                     avatar: const Icon(
-                      Icons.flash_on_rounded,
+                      LucideIcons.zap,
                       size: 16,
                       color: AppColors.statusPurple,
                     ),
@@ -1513,8 +1514,8 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
                             children: [
                               Icon(
                                 isSelected
-                                    ? Icons.check_circle_rounded
-                                    : Icons.radio_button_unchecked_rounded,
+                                    ? LucideIcons.circleCheck
+                                    : LucideIcons.circle,
                                 color: isSelected
                                     ? AppColors.statusPurple
                                     : Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1581,7 +1582,7 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
                   hintText: '0',
                   suffixIcon: _amountController.text.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded),
+                          icon: const Icon(LucideIcons.x),
                           onPressed: () {
                             _amountController.clear();
                             setState(() {
@@ -1644,7 +1645,7 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
                     borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
                     borderSide: const BorderSide(color: AppColors.statusPurple, width: 1.5),
                   ),
-                  prefixIcon: const Icon(Icons.notes_rounded),
+                  prefixIcon: const Icon(LucideIcons.fileText),
                 ),
               ),
               const SizedBox(height: AppDimensions.space12),
@@ -1704,7 +1705,7 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
                       borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
                     ),
                   ),
-                  icon: const Icon(Icons.point_of_sale_rounded),
+                  icon: const Icon(LucideIcons.banknote),
                   label: Text(
                     isValid
                         ? 'Registrar Pago en Caja (${_amount.toCop})'

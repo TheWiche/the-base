@@ -5,6 +5,7 @@ import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Primary action button for requesting a base increase (monto configurable en Ajustes).
 ///
@@ -67,7 +68,7 @@ class IncrementoButton extends StatelessWidget {
                     )
                   else ...[
                     const Icon(
-                      Icons.add_circle_rounded,
+                      LucideIcons.circlePlus,
                       color: Colors.white,
                       size: AppDimensions.iconMd,
                     ),
@@ -148,7 +149,7 @@ class IniciarTurnoButton extends StatelessWidget {
                   valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                 ),
               )
-            : const Icon(Icons.play_arrow_rounded, size: AppDimensions.iconMd),
+            : const Icon(LucideIcons.play, size: AppDimensions.iconMd),
         label: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,

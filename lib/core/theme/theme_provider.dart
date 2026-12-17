@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 // ── SharedPreferences provider ──────────────────────────────────────────────
 
@@ -77,9 +78,9 @@ extension ThemeModeX on ThemeMode {
       };
 
   IconData get icon => switch (this) {
-        ThemeMode.dark => Icons.dark_mode_rounded,
-        ThemeMode.light => Icons.light_mode_rounded,
-        ThemeMode.system => Icons.brightness_auto_rounded,
+        ThemeMode.dark => LucideIcons.moon,
+        ThemeMode.light => LucideIcons.sun,
+        ThemeMode.system => LucideIcons.sunMoon,
       };
 
   bool get isDark => this == ThemeMode.dark;

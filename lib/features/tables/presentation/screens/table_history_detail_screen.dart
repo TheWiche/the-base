@@ -17,6 +17,7 @@ import '../../../orders/presentation/providers/order_providers.dart';
 import '../../../payments/domain/entities/payment_receipt_entity.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../domain/entities/table_session_entity.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 enum HistoryDetailMode {
   agrupado,
@@ -174,7 +175,7 @@ class _TableHistoryDetailScreenState
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.lock_rounded, size: 12, color: AppColors.statusGreen),
+                const Icon(LucideIcons.lock, size: 12, color: AppColors.statusGreen),
                 const SizedBox(width: 4),
                 Text(
                   'CERRADA',
@@ -187,7 +188,7 @@ class _TableHistoryDetailScreenState
             ),
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert_rounded),
+            icon: const Icon(LucideIcons.ellipsisVertical),
             tooltip: 'Opciones',
             onSelected: (val) {
               if (val == 'reopen') _reopenTable(session);
@@ -197,7 +198,7 @@ class _TableHistoryDetailScreenState
                 value: 'reopen',
                 child: Row(
                   children: [
-                    Icon(Icons.restore_rounded,
+                    Icon(LucideIcons.rotateCcw,
                         color: AppColors.brand, size: 18),
                     SizedBox(width: 8),
                     Text('Reabrir mesa (error de cobro)'),
@@ -216,7 +217,7 @@ class _TableHistoryDetailScreenState
       context: context,
       builder: (ctx) => AlertDialog(
         icon: const Icon(
-          Icons.restore_rounded,
+          LucideIcons.rotateCcw,
           color: AppColors.brand,
           size: AppDimensions.iconXl,
         ),
@@ -240,7 +241,7 @@ class _TableHistoryDetailScreenState
               backgroundColor: AppColors.brand,
               foregroundColor: const Color(0xFF1A0A00),
             ),
-            icon: const Icon(Icons.restore_rounded),
+            icon: const Icon(LucideIcons.rotateCcw),
             label: const Text('REABRIR MESA'),
           ),
         ],
@@ -290,7 +291,7 @@ class _HistoryModeToggle extends StatelessWidget {
           Expanded(
             child: _buildButton(
               title: 'Modo Agrupado',
-              icon: Icons.receipt_long_rounded,
+              icon: LucideIcons.receiptText,
               isSelected: currentMode == HistoryDetailMode.agrupado,
               isDark: isDark,
               onTap: () => onModeChanged(HistoryDetailMode.agrupado),
@@ -300,7 +301,7 @@ class _HistoryModeToggle extends StatelessWidget {
           Expanded(
             child: _buildButton(
               title: 'Modo Cronológico',
-              icon: Icons.history_toggle_off_rounded,
+              icon: LucideIcons.history,
               isSelected: currentMode == HistoryDetailMode.cronologico,
               isDark: isDark,
               onTap: () => onModeChanged(HistoryDetailMode.cronologico),
@@ -829,21 +830,21 @@ class _CronologicoHistoryView extends StatelessWidget {
 
     final (IconData icon, Color iconColor, String title, String? subtitle, String? amount) = switch (event) {
       _AperturaEvent(:final tableNumber, :final apodo) => (
-          Icons.door_front_door_outlined,
+          LucideIcons.doorOpen,
           AppColors.primary,
           'Apertura de Mesa $tableNumber',
           apodo != null && apodo.isNotEmpty ? '"$apodo"' : null,
           null,
         ),
       _ItemAddedEvent(:final item) => (
-          Icons.add_shopping_cart_rounded,
+          LucideIcons.shoppingBag,
           Theme.of(context).colorScheme.onSurface,
           '${item.quantity}× ${item.productName}',
           item.note != null && item.note!.isNotEmpty ? '↳ ${item.note}' : null,
           item.lineTotal.toCop,
         ),
       _ItemCancelledEvent(:final item) => (
-          Icons.cancel_outlined,
+          LucideIcons.circleX,
           AppColors.statusRed,
           'Cancelado: ${item.quantity}× ${item.productName}',
           null,
@@ -851,15 +852,15 @@ class _CronologicoHistoryView extends StatelessWidget {
         ),
       _PaymentEvent(:final payment) => (
           payment.paymentMethod == PaymentMethod.transfer
-              ? Icons.smartphone_rounded
-              : Icons.payments_rounded,
+              ? LucideIcons.smartphone
+              : LucideIcons.banknote,
           AppColors.statusGreen,
           payment.isGeneralAdvance ? 'Abono Parcial' : 'Pago',
           '${payment.paymentMethod == PaymentMethod.transfer ? (payment.transferMethod != null ? payment.transferMethod!.displayLabel : "Transferencia") : "Efectivo"}${payment.verificationCode != null ? " · Recibo: ${payment.verificationCode}" : ""}',
           payment.netReceived.toCop,
         ),
       _CierreEvent(:final code) => (
-          Icons.check_circle_rounded,
+          LucideIcons.circleCheck,
           AppColors.statusGreen,
           'Cierre de Mesa y Liquidación',
           code != null && code.isNotEmpty ? 'Factura: $code' : null,

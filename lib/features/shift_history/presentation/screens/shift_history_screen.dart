@@ -9,6 +9,7 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/shift_snapshot.dart';
 import '../providers/shift_history_providers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Read-only list of completed shifts, newest first. Tap → detalle completo.
 class ShiftHistoryScreen extends ConsumerWidget {
@@ -135,7 +136,7 @@ class _ShiftStub extends StatelessWidget {
                     ),
                     const Spacer(),
                     Icon(
-                      Icons.chevron_right_rounded,
+                      LucideIcons.chevronRight,
                       size: 20,
                       color: isDark
                           ? AppColors.darkOnSurfaceVariant
@@ -237,7 +238,7 @@ class _EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.work_history_rounded,
+              LucideIcons.history,
               size: 72,
               color: AppColors.brand.withValues(alpha: 0.25),
             ),

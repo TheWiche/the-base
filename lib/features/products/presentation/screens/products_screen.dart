@@ -13,6 +13,7 @@ import '../../../../core/widgets/app_toast.dart';
 import '../../domain/entities/product_entity.dart';
 import '../providers/product_providers.dart';
 import 'category_manager_screen.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Menú — administración completa de productos.
 ///
@@ -78,7 +79,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              icon: const Icon(Icons.category_rounded, size: 18),
+              icon: const Icon(LucideIcons.layoutGrid, size: 18),
               label: Text('Categorías', style: AppTextStyles.labelMedium),
             ),
           ),
@@ -87,7 +88,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'add_product',
         onPressed: () => _openEditor(null),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(LucideIcons.plus),
         label: const Text('Producto'),
       ),
       body: productsAsync.when(
@@ -131,10 +132,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                         decoration: InputDecoration(
                           hintText: 'Buscar en el menú...',
                           prefixIcon:
-                              const Icon(Icons.search_rounded, size: 20),
+                              const Icon(LucideIcons.search, size: 20),
                           suffixIcon: _search.isNotEmpty
                               ? IconButton(
-                                  icon: const Icon(Icons.clear_rounded,
+                                  icon: const Icon(LucideIcons.x,
                                       size: 18),
                                   onPressed: () {
                                     _srchCtrl.clear();
@@ -178,7 +179,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                     children: [
                       _MenuCatChip(
                         label: 'Todas',
-                        icon: Icons.apps_rounded,
+                        icon: LucideIcons.layoutGrid,
                         selected: _selectedCat == null,
                         isDark: isDark,
                         onTap: () => setState(() => _selectedCat = null),
@@ -419,7 +420,7 @@ class _ProductCard extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.tune_rounded, size: 9, color: AppColors.statusOrange),
+                        const Icon(LucideIcons.slidersHorizontal, size: 9, color: AppColors.statusOrange),
                         const SizedBox(width: 2),
                         Text(
                           '${product.defaultNotes.length}',
@@ -622,7 +623,7 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
                       }),
                     ),
                   ActionChip(
-                    avatar: const Icon(Icons.add_rounded, size: 16),
+                    avatar: const Icon(LucideIcons.plus, size: 16),
                     label: Text('Nueva', style: AppTextStyles.labelSmall),
                     onPressed: () async {
                       final name = await _promptNew('Nueva categoría');
@@ -661,7 +662,7 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
                           setState(() => _selectedSubcategory = s),
                     ),
                   ActionChip(
-                    avatar: const Icon(Icons.add_rounded, size: 16),
+                    avatar: const Icon(LucideIcons.plus, size: 16),
                     label: Text('Nueva', style: AppTextStyles.labelSmall),
                     onPressed: () async {
                       final name = await _promptNew('Nueva subcategoría');
@@ -749,7 +750,7 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
                       deleteIconColor: AppColors.statusRed,
                     ),
                   ActionChip(
-                    avatar: const Icon(Icons.add_rounded, size: 16),
+                    avatar: const Icon(LucideIcons.plus, size: 16),
                     label: Text('Agregar nota', style: AppTextStyles.labelSmall),
                     onPressed: () async {
                       final note = await _promptNew('Nueva nota predeterminada');
@@ -764,7 +765,7 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: _saving ? null : _save,
-                icon: const Icon(Icons.check_rounded),
+                icon: const Icon(LucideIcons.check),
                 label: Text(_isEdit ? 'Guardar cambios' : 'Crear producto'),
               ),
               if (_isEdit) ...[
@@ -772,7 +773,7 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
                 TextButton.icon(
                   onPressed: _saving ? null : _delete,
                   style: TextButton.styleFrom(foregroundColor: AppColors.statusRed),
-                  icon: const Icon(Icons.delete_outline_rounded),
+                  icon: const Icon(LucideIcons.trash2),
                   label: const Text('Eliminar producto'),
                 ),
               ],
@@ -874,7 +875,7 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.menu_book_rounded,
+          Icon(LucideIcons.bookOpen,
               size: 64, color: AppColors.brand.withOpacity(0.3)),
           const SizedBox(height: AppDimensions.space16),
           Text('Menú vacío',
@@ -885,7 +886,7 @@ class _EmptyState extends StatelessWidget {
           const SizedBox(height: AppDimensions.space16),
           FilledButton.icon(
             onPressed: onCreate,
-            icon: const Icon(Icons.add_rounded),
+            icon: const Icon(LucideIcons.plus),
             label: const Text('Producto'),
           ),
         ],

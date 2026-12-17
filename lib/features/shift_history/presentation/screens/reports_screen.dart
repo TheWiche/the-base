@@ -10,6 +10,7 @@ import '../../../../core/widgets/master_ticket_view.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
 import '../../data/models/shift_snapshot.dart';
 import '../providers/shift_history_providers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Reportes — agrega el historial de turnos ya guardado (ShiftSnapshot).
 ///
@@ -85,7 +86,7 @@ class ReportsScreen extends ConsumerWidget {
                           label: 'MEJOR TURNO',
                           snapshot: best,
                           color: AppColors.secondaryDark,
-                          icon: Icons.trending_up_rounded,
+                          icon: LucideIcons.trendingUp,
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -94,7 +95,7 @@ class ReportsScreen extends ConsumerWidget {
                           label: 'PEOR TURNO',
                           snapshot: worst,
                           color: AppColors.statusRed,
-                          icon: Icons.trending_down_rounded,
+                          icon: LucideIcons.trendingDown,
                         ),
                       ),
                     ],
@@ -255,7 +256,7 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.bar_chart_rounded,
+            Icon(LucideIcons.chartColumn,
                 size: 72, color: AppColors.brand.withValues(alpha: 0.25)),
             const SizedBox(height: AppDimensions.space16),
             Text('Sin datos todavía',

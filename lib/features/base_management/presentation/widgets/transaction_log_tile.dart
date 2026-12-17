@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/base_transaction_entity.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Renders a single [BaseTransactionEntity] in the wallet's transaction history.
 ///
@@ -90,7 +91,7 @@ class TransactionLogTile extends StatelessWidget {
                     Row(
                       children: [
                         Icon(
-                          Icons.access_time_rounded,
+                          LucideIcons.clock,
                           size: 12,
                           color: isDark
                               ? AppColors.darkOnSurfaceVariant

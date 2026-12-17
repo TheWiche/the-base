@@ -20,6 +20,7 @@ import '../../domain/entities/table_session_entity.dart';
 import '../widgets/new_table_dialog.dart';
 import '../../../../core/theme/theme_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 const String _kTablesLayoutKey = 'thebase_tables_list_mode';
 
@@ -108,7 +109,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
                   ref.read(tablesListModeProvider.notifier).toggle();
                 },
                 tooltip: isList ? 'Cambiar a cuadrícula' : 'Cambiar a lista',
-                icon: Icon(isList ? Icons.grid_view_rounded : Icons.view_list_rounded),
+                icon: Icon(isList ? LucideIcons.layoutGrid : LucideIcons.list),
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               );
             },
@@ -116,7 +117,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
           IconButton(
             onPressed: () => context.push('/tables/historial'),
             tooltip: 'Historial de mesas',
-            icon: const Icon(Icons.history_rounded),
+            icon: const Icon(LucideIcons.history),
             color: AppColors.brand,
           ),
           Padding(
@@ -130,7 +131,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              icon: const Icon(Icons.restaurant_menu_rounded, size: 18),
+              icon: const Icon(LucideIcons.utensils, size: 18),
               label: Text('Menú', style: AppTextStyles.labelMedium),
             ),
           ),
@@ -138,7 +139,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
       ),
       floatingActionButton: hasShift ? FloatingActionButton.extended(
         onPressed: () => _showNewTableDialog(context),
-        icon: const Icon(Icons.table_restaurant_rounded),
+        icon: const Icon(LucideIcons.utensilsCrossed),
         label: const Text('Nueva Mesa'),
       ) : null,
       body: !hasShift
@@ -218,7 +219,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         icon: const Icon(
-          Icons.delete_forever_rounded,
+          LucideIcons.trash2,
           color: AppColors.statusRed,
           size: AppDimensions.iconXl,
         ),
@@ -242,7 +243,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
               backgroundColor: AppColors.statusRed,
               foregroundColor: Colors.white,
             ),
-            icon: const Icon(Icons.delete_forever_rounded),
+            icon: const Icon(LucideIcons.trash2),
             label: const Text('ELIMINAR'),
           ),
         ],
@@ -709,7 +710,7 @@ class _EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.table_restaurant_rounded,
+              LucideIcons.utensilsCrossed,
               size: 80,
               color: AppColors.brand.withOpacity(0.3),
             ),
@@ -733,7 +734,7 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: AppDimensions.space32),
             FilledButton.icon(
               onPressed: onNewTable,
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(LucideIcons.plus),
               label: const Text('ABRIR PRIMERA MESA'),
             ),
           ],
@@ -774,7 +775,7 @@ class _NoShiftEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.lock_rounded, size: 80, color: AppColors.statusOrange.withOpacity(0.5)),
+            Icon(LucideIcons.lock, size: 80, color: AppColors.statusOrange.withOpacity(0.5)),
             const SizedBox(height: 16),
             Text('Turno no iniciado', style: AppTextStyles.headlineMedium.copyWith(color: AppColors.statusOrange)),
             const SizedBox(height: 8),
@@ -782,7 +783,7 @@ class _NoShiftEmptyState extends StatelessWidget {
             const SizedBox(height: 32),
             FilledButton.icon(
               onPressed: () => context.go('/'),
-              icon: const Icon(Icons.play_arrow_rounded),
+              icon: const Icon(LucideIcons.play),
               label: const Text('Iniciar Turno con Base Inicial'),
             ),
           ],

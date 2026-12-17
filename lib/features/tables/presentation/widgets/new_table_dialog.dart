@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Diálogo para abrir una nueva mesa con número autoincremental y apodo opcional.
 class NewTableDialog extends StatefulWidget {
@@ -45,7 +46,7 @@ class _NewTableDialogState extends State<NewTableDialog> {
       title: Row(
         children: [
           const Icon(
-            Icons.table_restaurant_rounded,
+            LucideIcons.utensilsCrossed,
             color: AppColors.brand,
             size: AppDimensions.iconLg,
           ),
@@ -102,7 +103,7 @@ class _NewTableDialogState extends State<NewTableDialog> {
             decoration: const InputDecoration(
               labelText: 'Apodo (opcional)',
               hintText: 'Ej: Los cumpleañeros',
-              prefixIcon: Icon(Icons.label_outline_rounded),
+              prefixIcon: Icon(LucideIcons.tag),
             ),
             onSubmitted: (_) => _submit(),
           ),
@@ -122,7 +123,7 @@ class _NewTableDialogState extends State<NewTableDialog> {
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.check_rounded),
+              : const Icon(LucideIcons.check),
           label: Text(_isSubmitting ? 'Abriendo...' : 'ABRIR MESA'),
         ),
       ],
