@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../theme/app_colors.dart';
-import '../theme/app_text_styles.dart';
 
 enum AppToastType { success, error, info }
 
-/// Feedback superior no intrusivo: un banner que baja desde arriba, se mantiene
-/// ~2.5s y sube. Reemplaza los SnackBar de abajo (que molestan sobre botones).
+/// Aviso flotante como el de la PWA: una sola tarjeta centrada 80 px sobre el
+/// borde inferior, que sube 6 px al entrar, dura 3,2 s (4,8 s con acción) y se
+/// puede cerrar con la X. Un aviso nuevo reemplaza al anterior.
 abstract final class AppToast {
+  static OverlayEntry? _current;
+
   static void show(
     BuildContext context,
     String message, {
@@ -40,6 +44,8 @@ abstract final class AppToast {
     VoidCallback? onAction,
   }) {
     if (overlay == null || !overlay.mounted) return;
+    final previous = _current;
+    if (previous != null && previous.mounted) previous.remove();
     late OverlayEntry entry;
     entry = OverlayEntry(
       builder: (_) => _ToastWidget(
@@ -49,9 +55,11 @@ abstract final class AppToast {
         onAction: onAction,
         onDismiss: () {
           if (entry.mounted) entry.remove();
+          if (identical(_current, entry)) _current = null;
         },
       ),
     );
+    _current = entry;
     overlay.insert(entry);
   }
 
@@ -93,91 +101,91 @@ class _ToastWidget extends StatefulWidget {
 class _ToastWidgetState extends State<_ToastWidget> with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 280),
+    duration: const Duration(milliseconds: 140),
   );
-  late final Animation<double> _anim = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic);
+  late final Animation<double> _anim = CurvedAnimation(
+    parent: _ctrl,
+    curve: const Cubic(0.2, 0, 0, 1),
+  );
+  Timer? _timer;
+  bool _closed = false;
 
   @override
   void initState() {
     super.initState();
-    _run();
-  }
-
-  Future<void> _run() async {
-    await _ctrl.forward();
+    _ctrl.forward();
     // Con acción "Deshacer" se deja más tiempo para que el usuario alcance a tocar.
     final visible = widget.onAction != null
-        ? const Duration(milliseconds: 4000)
-        : const Duration(milliseconds: 2400);
-    await Future<void>.delayed(visible);
-    if (!mounted) return;
-    await _ctrl.reverse();
+        ? const Duration(milliseconds: 4800)
+        : const Duration(milliseconds: 3200);
+    _timer = Timer(visible, _close);
+  }
+
+  void _close() {
+    if (_closed) return;
+    _closed = true;
+    _timer?.cancel();
     widget.onDismiss();
   }
 
   void _handleAction() {
-    widget.onAction?.call();
-    if (mounted) _dismissNow();
-  }
-
-  Future<void> _dismissNow() async {
-    if (!mounted) return;
-    await _ctrl.reverse();
-    widget.onDismiss();
+    final action = widget.onAction;
+    _close();
+    action?.call();
   }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _ctrl.dispose();
     super.dispose();
   }
 
-  ({Color bg, Color fg, IconData icon}) get _style => switch (widget.type) {
+  ({Color bg, Color fg, IconData icon}) _style(ColorScheme scheme) => switch (widget.type) {
         AppToastType.success => (
             bg: AppColors.secondaryDark,
             fg: Colors.white,
-            icon: LucideIcons.circleCheck
+            icon: LucideIcons.circleCheck,
           ),
         AppToastType.error => (
-            bg: AppColors.statusRed,
+            bg: const Color(0xFFDC2626),
             fg: Colors.white,
-            icon: LucideIcons.circleAlert
+            icon: LucideIcons.circleAlert,
           ),
-        AppToastType.info => (
-            bg: AppColors.primary,
-            fg: const Color(0xFF241A05),
-            icon: LucideIcons.info
-          ),
+        AppToastType.info => (bg: scheme.onSurface, fg: scheme.surface, icon: LucideIcons.info),
       };
 
   @override
   Widget build(BuildContext context) {
-    final s = _style;
-    final topInset = MediaQuery.of(context).padding.top;
+    final s = _style(Theme.of(context).colorScheme);
+    final bottomInset = MediaQuery.of(context).viewPadding.bottom;
     final hasAction = widget.actionLabel != null && widget.onAction != null;
+    const textStyle = TextStyle(fontFamily: 'Nunito', fontSize: 14, fontWeight: FontWeight.w700);
 
     return Positioned(
-      top: 0,
       left: 0,
       right: 0,
-      child: IgnorePointer(
-        ignoring: !hasAction,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, -1),
-            end: Offset.zero,
-          ).animate(_anim),
-          child: FadeTransition(
-            opacity: _anim,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(12, topInset + 8, 12, 0),
+      bottom: 80 + bottomInset,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 448 + 32),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: AnimatedBuilder(
+              animation: _anim,
+              builder: (_, child) => Opacity(
+                opacity: 0.92 + 0.08 * _anim.value,
+                child: Transform.translate(offset: Offset(0, 6 * (1 - _anim.value)), child: child),
+              ),
               child: Material(
                 color: Colors.transparent,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
                     color: s.bg,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.25),
@@ -188,35 +196,51 @@ class _ToastWidgetState extends State<_ToastWidget> with SingleTickerProviderSta
                   ),
                   child: Row(
                     children: [
-                      Icon(s.icon, color: s.fg, size: 20),
+                      Icon(s.icon, color: s.fg, size: 18),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           widget.message,
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: s.fg,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: textStyle.copyWith(color: s.fg, height: 1.35),
                         ),
                       ),
-                      if (hasAction)
-                        TextButton(
-                          onPressed: _handleAction,
-                          style: TextButton.styleFrom(
-                            foregroundColor: s.fg,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            minimumSize: const Size(0, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: Text(
-                            widget.actionLabel!.toUpperCase(),
-                            style: AppTextStyles.labelSmall.copyWith(
-                              color: s.fg,
-                              fontWeight: FontWeight.w900,
-                              decoration: TextDecoration.underline,
+                      if (hasAction) ...[
+                        const SizedBox(width: 10),
+                        GestureDetector(
+                          onTap: _handleAction,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              widget.actionLabel!.toUpperCase(),
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.4,
+                                color: s.fg,
+                              ),
                             ),
                           ),
                         ),
+                      ],
+                      const SizedBox(width: 6),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _close,
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: Icon(
+                            LucideIcons.x,
+                            color: s.fg.withValues(alpha: 0.75),
+                            size: 16,
+                            semanticLabel: 'Cerrar aviso',
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
