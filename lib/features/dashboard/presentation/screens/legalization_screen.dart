@@ -15,6 +15,7 @@ import '../../../../core/widgets/receipt_paper.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
 import '../../../payments/domain/entities/payment_receipt_entity.dart';
 import '../providers/dashboard_providers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Cashier legalization screen for transfer receipts.
 ///
@@ -125,7 +126,7 @@ class _LegalizationScreenState extends ConsumerState<LegalizationScreen>
             emptyLabel: 'Sin transferencias pendientes',
             emptySubtitle:
                 'Todas las transferencias han sido verificadas en caja.',
-            emptyIcon: Icons.verified_rounded,
+            emptyIcon: LucideIcons.badgeCheck,
             emptyColor: AppColors.statusGreen,
           ),
 
@@ -136,7 +137,7 @@ class _LegalizationScreenState extends ConsumerState<LegalizationScreen>
             onLegalizar: (_) {},
             emptyLabel: 'Sin transferencias legalizadas',
             emptySubtitle: 'Legaliza las transferencias pendientes para verlas aquí.',
-            emptyIcon: Icons.smartphone_rounded,
+            emptyIcon: LucideIcons.smartphone,
             emptyColor: AppColors.statusBlue,
           ),
         ],
@@ -327,7 +328,7 @@ class _TransferReceiptCard extends StatelessWidget {
                   minimumSize:
                       Size(double.infinity, AppDimensions.buttonHeightMd),
                 ),
-                icon: const Icon(Icons.verified_rounded),
+                icon: const Icon(LucideIcons.badgeCheck),
                 label: Text(
                   'COBRADO EN CAJA',
                   style: AppTextStyles.labelLarge
@@ -369,7 +370,7 @@ class _PhotoThumbnail extends StatelessWidget {
               width: 80,
               height: 80,
               color: AppColors.darkSurfaceVariant,
-              child: const Icon(Icons.broken_image_rounded,
+              child: const Icon(LucideIcons.imageOff,
                   color: AppColors.darkDisabled),
             ),
             frameBuilder: (_, child, frame, wasSynchronouslyLoaded) {
@@ -413,7 +414,7 @@ class _PhotoThumbnail extends StatelessWidget {
                 child: const Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.broken_image_rounded,
+                    Icon(LucideIcons.imageOff,
                         color: AppColors.darkDisabled, size: 48),
                     SizedBox(height: 8),
                     Text('Foto no disponible',
@@ -440,7 +441,7 @@ class _VerificationCodeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(Icons.key_rounded, color: AppColors.primaryDark, size: 15),
+        Icon(LucideIcons.keyRound, color: AppColors.primaryDark, size: 15),
         const SizedBox(width: 6),
         Text('Código:',
             style: AppTextStyles.receiptSmall.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
@@ -455,7 +456,7 @@ class _VerificationCodeRow extends StatelessWidget {
             Clipboard.setData(ClipboardData(text: code));
             AppToast.info(context, 'Código $code copiado');
           },
-          child: Icon(Icons.copy_rounded, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          child: Icon(LucideIcons.copy, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ],
     );

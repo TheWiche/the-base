@@ -8,6 +8,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../orders/domain/entities/order_item_entity.dart';
 import '../../domain/entities/radar_bar_batch.dart';
 import '../providers/radar_providers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Vista consolidada "Modo Barra" (Bulk Batching).
 ///
@@ -201,7 +202,7 @@ class _BarBatchCard extends StatelessWidget {
                 Row(
                   children: [
                     Icon(
-                      Icons.table_restaurant_outlined,
+                      LucideIcons.utensilsCrossed,
                       size: 15,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -249,7 +250,7 @@ class _BarBatchCard extends StatelessWidget {
                     ),
                     elevation: 0,
                   ),
-                  icon: const Icon(Icons.done_all_rounded, size: 20),
+                  icon: const Icon(LucideIcons.checkCheck, size: 20),
                   label: Text(
                     'Completar Todo (${batch.totalQuantity})',
                     style: const TextStyle(
@@ -336,7 +337,7 @@ class _TableDestinationChip extends StatelessWidget {
               ),
               const SizedBox(width: 5),
               const Icon(
-                Icons.check_circle_outline_rounded,
+                LucideIcons.circleCheck,
                 size: 16,
                 color: AppColors.statusGreen,
               ),
@@ -393,7 +394,7 @@ class _EmptyBarMode extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.wine_bar_rounded,
+              LucideIcons.wine,
               size: 80,
               color: AppColors.statusGreen.withOpacity(0.4),
             ),

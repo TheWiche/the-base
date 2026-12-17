@@ -9,6 +9,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../orders/domain/entities/order_item_entity.dart';
 import '../../../orders/domain/entities/pending_radar_item.dart';
 import '../providers/radar_providers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// El Radar "Por Mesa" — cada mesa es una COMANDA de papel (tiquete de cocina):
 /// encabezado con la mesa y el pedido más viejo, líneas de tiquete con su
@@ -181,7 +182,7 @@ class _ComandaCard extends StatelessWidget {
                       _ElapsedBadge(minutes: oldest),
                       const SizedBox(width: 4),
                       Icon(
-                        Icons.chevron_right_rounded,
+                        LucideIcons.chevronRight,
                         size: 20,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -223,7 +224,7 @@ class _ComandaCard extends StatelessWidget {
                 ),
                 elevation: 0,
               ),
-              icon: const Icon(Icons.done_all_rounded, size: 20),
+              icon: const Icon(LucideIcons.checkCheck, size: 20),
               label: const Text(
                 'Entregar todo',
                 style: TextStyle(
@@ -272,7 +273,7 @@ class _ComandaLine extends StatelessWidget {
         alignment: Alignment.centerLeft,
         padding: const EdgeInsets.only(left: 12),
         color: AppColors.statusGreen.withValues(alpha: 0.2),
-        child: const Icon(Icons.done_rounded, color: AppColors.statusGreen),
+        child: const Icon(LucideIcons.check, color: AppColors.statusGreen),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
@@ -338,7 +339,7 @@ class _ComandaLine extends StatelessWidget {
               visualDensity: VisualDensity.compact,
               tooltip: 'Entregado',
               icon: const Icon(
-                Icons.check_circle_outline_rounded,
+                LucideIcons.circleCheck,
                 color: AppColors.statusGreen,
                 size: 24,
               ),
@@ -392,7 +393,7 @@ class _EmptyRadar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            Icons.radar_rounded,
+            LucideIcons.radar,
             size: 80,
             color: AppColors.statusGreen.withOpacity(0.4),
           ),

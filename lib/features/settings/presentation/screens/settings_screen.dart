@@ -12,6 +12,7 @@ import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/master_ticket_view.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Pantalla de Ajustes — estilo tiquete: nombre del bar, base inicial y paso
 /// de incremento/decremento configurables, y tema.
@@ -48,7 +49,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
                 _PaperActionRow(
-                  icon: Icons.storefront_rounded,
+                  icon: LucideIcons.store,
                   label: 'Nombre del bar',
                   value: barName,
                   onTap: () => _editBarName(context, ref, barName),
@@ -65,10 +66,10 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.savings_rounded, color: AppColors.primary),
+                  leading: const Icon(LucideIcons.piggyBank, color: AppColors.primary),
                   title: Text('Base inicial del turno', style: AppTextStyles.titleMedium),
                   subtitle: Text(financial.baseAmount.toCop, style: AppTextStyles.mono),
-                  trailing: const Icon(Icons.edit_rounded, size: 18),
+                  trailing: const Icon(LucideIcons.pen, size: 18),
                   onTap: () => _editAmount(
                     context,
                     ref,
@@ -82,11 +83,11 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.trending_up_rounded, color: AppColors.primary),
+                  leading: const Icon(LucideIcons.trendingUp, color: AppColors.primary),
                   title: Text('Paso de incremento/reducción', style: AppTextStyles.titleMedium),
                   subtitle: Text('±${financial.incrementStep.toCop} por solicitud',
                       style: AppTextStyles.mono),
-                  trailing: const Icon(Icons.edit_rounded, size: 18),
+                  trailing: const Icon(LucideIcons.pen, size: 18),
                   onTap: () => _editAmount(
                     context,
                     ref,
@@ -131,7 +132,7 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.cleaning_services_rounded, color: AppColors.statusRed),
+                  leading: const Icon(LucideIcons.brush, color: AppColors.statusRed),
                   title: Text(
                     'Purgar historial y caché de pruebas',
                     style: AppTextStyles.titleMedium.copyWith(color: AppColors.statusRed),
@@ -140,7 +141,7 @@ class SettingsScreen extends ConsumerWidget {
                     'Elimina turnos antiguos y mesas de prueba en Isar dejando el historial en blanco.',
                     style: AppTextStyles.bodySmall,
                   ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  trailing: const Icon(LucideIcons.chevronRight),
                   onTap: () => _confirmPurgeHistory(context),
                 ),
               ],
@@ -236,7 +237,7 @@ class SettingsScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.delete_sweep_rounded,
+        icon: const Icon(LucideIcons.trash2,
             color: AppColors.statusRed, size: 36),
         title: const Text('¿Purgar historial y caché?'),
         content: const Text(
@@ -303,7 +304,7 @@ class _PaperActionRow extends StatelessWidget {
             Text(value,
                 style: AppTextStyles.receiptBodyBold.copyWith(color: Theme.of(context).colorScheme.onSurface)),
             const SizedBox(width: 6),
-            Icon(Icons.edit_rounded, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            Icon(LucideIcons.pen, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
           ],
         ),
       ),

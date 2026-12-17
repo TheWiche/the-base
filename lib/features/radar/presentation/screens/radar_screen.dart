@@ -12,6 +12,7 @@ import '../providers/radar_providers.dart';
 import '../widgets/bar_mode_view.dart';
 import '../widgets/chronological_radar_view.dart';
 import '../widgets/grouped_table_view.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// El Radar — KDS (Kitchen Display System) y Despacho de Pedidos.
 ///
@@ -44,7 +45,7 @@ class _RadarScreenState extends ConsumerState<RadarScreen> {
         title: Row(
           children: [
             const Icon(
-              Icons.pending_actions_rounded,
+              LucideIcons.clipboardList,
               color: AppColors.brand,
               size: 28,
             ),
@@ -167,21 +168,21 @@ class _RadarViewSelector extends StatelessWidget {
             context,
             mode: RadarViewMode.cronologico,
             title: 'Cronológico',
-            icon: Icons.schedule_rounded,
+            icon: LucideIcons.clock,
           ),
           const SizedBox(width: 4),
           _buildSegment(
             context,
             mode: RadarViewMode.mesas,
             title: 'Por Mesas',
-            icon: Icons.receipt_long_rounded,
+            icon: LucideIcons.receiptText,
           ),
           const SizedBox(width: 4),
           _buildSegment(
             context,
             mode: RadarViewMode.barra,
             title: 'Modo Barra',
-            icon: Icons.wine_bar_rounded,
+            icon: LucideIcons.wine,
           ),
         ],
       ),
@@ -267,7 +268,7 @@ class _EmptyRadarBody extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.pending_actions_rounded,
+              LucideIcons.clipboardList,
               size: 80,
               color: AppColors.statusGreen.withOpacity(0.4),
             ),
@@ -311,7 +312,7 @@ class _RadarErrorBody extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(
-              Icons.error_outline_rounded,
+              LucideIcons.circleAlert,
               color: AppColors.statusRed,
               size: 48,
             ),

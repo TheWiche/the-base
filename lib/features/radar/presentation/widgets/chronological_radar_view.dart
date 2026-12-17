@@ -9,6 +9,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../orders/domain/entities/order_item_entity.dart';
 import '../../../orders/domain/entities/pending_radar_item.dart';
 import '../providers/radar_providers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Vista "Cronológica" del Radar.
 ///
@@ -91,7 +92,7 @@ class _ChronologicalItemCard extends StatelessWidget {
           ),
           child: const Row(
             children: [
-              Icon(Icons.done_rounded, color: AppColors.statusGreen, size: 28),
+              Icon(LucideIcons.check, color: AppColors.statusGreen, size: 28),
               SizedBox(width: 8),
               Text(
                 'Entregar',
@@ -212,7 +213,7 @@ class _ChronologicalItemCard extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                Icons.table_restaurant_rounded,
+                                LucideIcons.utensilsCrossed,
                                 size: 13,
                                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
@@ -227,7 +228,7 @@ class _ChronologicalItemCard extends StatelessWidget {
                               ),
                               const SizedBox(width: 4),
                               Icon(
-                                Icons.open_in_new_rounded,
+                                LucideIcons.externalLink,
                                 size: 11,
                                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
@@ -249,7 +250,7 @@ class _ChronologicalItemCard extends StatelessWidget {
                   },
                   tooltip: 'Marcar entregado',
                   icon: const Icon(
-                    Icons.check_circle_outline_rounded,
+                    LucideIcons.circleCheck,
                     size: 24,
                     color: AppColors.statusGreen,
                   ),
@@ -275,7 +276,7 @@ class _EmptyChronologicalRadar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.done_all_rounded,
+              LucideIcons.checkCheck,
               size: 80,
               color: AppColors.statusGreen.withOpacity(0.4),
             ),

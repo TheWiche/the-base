@@ -17,6 +17,7 @@ import '../../../orders/presentation/providers/order_providers.dart';
 import '../../../tables/domain/entities/table_session_entity.dart';
 import '../../domain/entities/cierre_blocker.dart';
 import '../providers/cierre_providers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Cierre Blindado — Pantalla de Cierre de Jornada.
 ///
@@ -48,13 +49,13 @@ class _CierreScreenState extends ConsumerState<CierreScreen> {
         title: Text('Cierre del Día', style: AppTextStyles.headlineSmall),
         actions: [
           IconButton(
-            icon: const Icon(Icons.work_history_rounded),
+            icon: const Icon(LucideIcons.history),
             tooltip: 'Historial de turnos',
             onPressed: () => context.push('/cierre/historial'),
           ),
           walletAsync.whenOrNull(
                 data: (summary) => IconButton(
-                  icon: const Icon(Icons.share_rounded),
+                  icon: const Icon(LucideIcons.share2),
                   tooltip: 'Exportar turno',
                   onPressed: () => _shareShift(summary),
                 ),
@@ -83,8 +84,8 @@ class _CierreScreenState extends ConsumerState<CierreScreen> {
                 children: [
                   Icon(
                     validation.canClose
-                        ? Icons.lock_open_rounded
-                        : Icons.lock_rounded,
+                        ? LucideIcons.lockOpen
+                        : LucideIcons.lock,
                     size: 14,
                     color: validation.canClose
                         ? AppColors.statusGreen
@@ -257,7 +258,7 @@ class _BlockerHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.block_rounded,
+          const Icon(LucideIcons.ban,
               color: AppColors.statusRed, size: AppDimensions.iconLg),
           const SizedBox(width: AppDimensions.space12),
           Expanded(
@@ -299,7 +300,7 @@ class _BlockerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (icon, title, detail, color, route, usePush) = switch (blocker) {
       NoShiftInitializedBlocker() => (
-          Icons.account_balance_wallet_rounded,
+          LucideIcons.wallet,
           'Jornada No Iniciada o Sin Movimientos',
           'La jornada no ha sido iniciada previamente o no registra movimientos válidos. Ve a Billetera para iniciar turno.',
           AppColors.statusOrange,
@@ -307,7 +308,7 @@ class _BlockerCard extends StatelessWidget {
           false,
         ),
       PendingRadarBlocker(:final count) => (
-          Icons.radar_rounded,
+          LucideIcons.radar,
           'Pedidos Pendientes en el Radar',
           '$count ${count == 1 ? 'ítem pendiente' : 'ítems pendientes'} sin entregar.',
           AppColors.statusOrange,
@@ -315,7 +316,7 @@ class _BlockerCard extends StatelessWidget {
           false,
         ),
       OpenTablesBlocker(:final sessions) => (
-          Icons.table_restaurant_rounded,
+          LucideIcons.utensilsCrossed,
           'Mesas con Saldo Pendiente',
           _buildTablesDetail(sessions),
           AppColors.statusRed,
@@ -323,7 +324,7 @@ class _BlockerCard extends StatelessWidget {
           false,
         ),
       UnlegalizedTransfersBlocker(:final count, :final totalPending) => (
-          Icons.smartphone_rounded,
+          LucideIcons.smartphone,
           'Transferencias sin Legalizar',
           '$count ${count == 1 ? 'transferencia' : 'transferencias'} '
               '(${totalPending.toCop}) sin verificar en caja.',
@@ -369,7 +370,7 @@ class _BlockerCard extends StatelessWidget {
               ),
             ),
             Icon(
-              Icons.chevron_right_rounded,
+              LucideIcons.chevronRight,
               color: color.withValues(alpha: 0.6),
             ),
           ],
@@ -402,7 +403,7 @@ class _ClearStateHeader extends StatelessWidget {
       child: Row(
         children: [
           const Icon(
-            Icons.verified_rounded,
+            LucideIcons.badgeCheck,
             color: AppColors.statusGreen,
             size: AppDimensions.iconLg,
           ),
@@ -462,7 +463,7 @@ class _ShiftOverviewCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.analytics_outlined,
+              const Icon(LucideIcons.chartColumn,
                   size: 20, color: AppColors.primary),
               const SizedBox(width: 8),
               Text(
@@ -659,7 +660,7 @@ class _FinalizarButton extends StatelessWidget {
               ),
             ),
             icon: Icon(
-              canClose ? Icons.check_circle_rounded : Icons.lock_rounded,
+              canClose ? LucideIcons.circleCheck : LucideIcons.lock,
               color: Colors.white,
               size: 20,
             ),
@@ -720,7 +721,7 @@ class _CierreResumenDialog extends StatelessWidget {
 
     return AlertDialog(
       icon: const Icon(
-        Icons.verified_rounded,
+        LucideIcons.badgeCheck,
         color: AppColors.statusGreen,
         size: AppDimensions.iconXl,
       ),
@@ -737,7 +738,7 @@ class _CierreResumenDialog extends StatelessWidget {
             children: [
               Expanded(
                 child: _StatChip(
-                  icon: Icons.table_restaurant_rounded,
+                  icon: LucideIcons.utensilsCrossed,
                   label: 'Mesas',
                   value: '$mesasAtendidas',
                   color: AppColors.primary,
@@ -747,7 +748,7 @@ class _CierreResumenDialog extends StatelessWidget {
               const SizedBox(width: AppDimensions.space8),
               Expanded(
                 child: _StatChip(
-                  icon: Icons.trending_up_rounded,
+                  icon: LucideIcons.trendingUp,
                   label: 'Subidas base',
                   value: '$incrementCount',
                   color: AppColors.brand,
