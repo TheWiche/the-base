@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/settings/bar_settings_provider.dart';
 import '../../../../core/settings/category_icon_provider.dart';
 import '../../../../core/settings/category_order_provider.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../products/domain/entities/product_entity.dart';
 import '../../../products/presentation/providers/product_providers.dart';
@@ -77,19 +77,15 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
   @override
   void initState() {
     super.initState();
-    SharedPreferences.getInstance().then((prefs) {
-      final saved = prefs.getBool(_catsExpandedKey) ?? false;
-      if (mounted && saved != _catsExpanded) {
-        setState(() => _catsExpanded = saved);
-      }
-    });
+    // Lectura síncrona: el modo recordado se ve desde el primer cuadro.
+    _catsExpanded =
+        ref.read(sharedPreferencesProvider).getBool(_catsExpandedKey) ?? false;
   }
 
-  Future<void> _toggleCatsExpanded() async {
+  void _toggleCatsExpanded() {
     final next = !_catsExpanded;
     setState(() => _catsExpanded = next);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_catsExpandedKey, next);
+    ref.read(sharedPreferencesProvider).setBool(_catsExpandedKey, next);
   }
 
   @override
