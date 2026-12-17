@@ -16,8 +16,30 @@ abstract final class AppToast {
     String? actionLabel,
     VoidCallback? onAction,
   }) {
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay == null) return;
+    showOn(
+      Overlay.maybeOf(context, rootOverlay: true),
+      message,
+      type: type,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
+  }
+
+  /// Muestra el aviso en un [OverlayState] ya capturado.
+  ///
+  /// Úsalo cuando la pantalla puede cerrarse antes de que el aviso salga
+  /// (tras guardar un pago, por ejemplo): capturas
+  /// `Overlay.of(context, rootOverlay: true)` antes del `await` y el aviso
+  /// aparece igual. El contexto del `Navigator` raíz NO sirve: está por encima
+  /// del overlay y no lo encuentra.
+  static void showOn(
+    OverlayState? overlay,
+    String message, {
+    AppToastType type = AppToastType.success,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    if (overlay == null || !overlay.mounted) return;
     late OverlayEntry entry;
     entry = OverlayEntry(
       builder: (_) => _ToastWidget(
@@ -45,6 +67,11 @@ abstract final class AppToast {
       show(context, m, type: AppToastType.error);
   static void info(BuildContext context, String m) =>
       show(context, m, type: AppToastType.info);
+
+  static void successOn(OverlayState? overlay, String m) =>
+      showOn(overlay, m, type: AppToastType.success);
+  static void errorOn(OverlayState? overlay, String m) =>
+      showOn(overlay, m, type: AppToastType.error);
 }
 
 class _ToastWidget extends StatefulWidget {

@@ -246,7 +246,7 @@ class _CashPaymentScreenState extends ConsumerState<CashPaymentScreen> {
 
     // Se capturan antes del await: la pantalla puede cerrarse al saldar.
     final router = GoRouter.of(context);
-    final toastContext = Navigator.of(context, rootNavigator: true).context;
+    final toastOverlay = Overlay.of(context, rootOverlay: true);
     final sessionId = widget.args.sessionId;
     final change = _changeGiven;
 
@@ -264,18 +264,16 @@ class _CashPaymentScreenState extends ConsumerState<CashPaymentScreen> {
 
     if (failure != null) {
       if (mounted) setState(() => _isRecording = false);
-      if (toastContext.mounted) AppToast.error(toastContext, failure.message);
+      AppToast.errorOn(toastOverlay, failure.message);
       return;
     }
 
-    if (toastContext.mounted) {
-      AppToast.success(
-        toastContext,
-        change > 0
-            ? 'Pago registrado. Vuelto: ${change.toCop}'
-            : 'Pago registrado: ${_subtotal.toCop}',
-      );
-    }
+    AppToast.successOn(
+      toastOverlay,
+      change > 0
+          ? 'Pago registrado. Vuelto: ${change.toCop}'
+          : 'Pago registrado: ${_subtotal.toCop}',
+    );
     if (!mounted) return;
     final session = await ref.read(sessionByIdProvider(sessionId).future);
     if (!mounted) return;

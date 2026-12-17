@@ -90,7 +90,7 @@ class _TransferCaptureScreenState extends ConsumerState<TransferCaptureScreen> {
 
     // Se capturan antes del await: la pantalla puede cerrarse al saldar.
     final router = GoRouter.of(context);
-    final toastContext = Navigator.of(context, rootNavigator: true).context;
+    final toastOverlay = Overlay.of(context, rootOverlay: true);
     final sessionId = widget.args.sessionId;
 
     final effectivePath = await applyPhotoRotation(photo.path, _rotationTurns);
@@ -110,17 +110,15 @@ class _TransferCaptureScreenState extends ConsumerState<TransferCaptureScreen> {
 
     if (failure != null) {
       if (mounted) setState(() => _recording = false);
-      if (toastContext.mounted) AppToast.error(toastContext, failure.message);
+      AppToast.errorOn(toastOverlay, failure.message);
       return;
     }
 
-    if (toastContext.mounted) {
-      AppToast.success(
-        toastContext,
-        'Transferencia registrada: ${_subtotal.toCop}. '
-        'Recuerda legalizarla en caja.',
-      );
-    }
+    AppToast.successOn(
+      toastOverlay,
+      'Transferencia registrada: ${_subtotal.toCop}. '
+      'Recuerda legalizarla en caja.',
+    );
     if (!mounted) return;
     final session = await ref.read(sessionByIdProvider(sessionId).future);
     if (!mounted) return;

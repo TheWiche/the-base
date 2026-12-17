@@ -285,7 +285,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     if (_recordingExact || target.amount <= 0) return;
     setState(() => _recordingExact = true);
     // El toast debe salir aunque esta pantalla se cierre al saldar la cuenta.
-    final toastContext = Navigator.of(context, rootNavigator: true).context;
+    final toastOverlay = Overlay.of(context, rootOverlay: true);
     final amount = target.amount;
     try {
       final failure =
@@ -301,15 +301,16 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                 ),
               );
       if (failure != null) {
-        if (toastContext.mounted) AppToast.error(toastContext, failure.message);
+        AppToast.errorOn(toastOverlay, failure.message);
         return;
       }
       if (mounted) {
         ref.read(billingSelectionProvider(sessionId).notifier).clearAll();
       }
-      if (toastContext.mounted) {
-        AppToast.success(toastContext, 'Pago exacto registrado: ${amount.toCop}');
-      }
+      AppToast.successOn(
+        toastOverlay,
+        'Pago exacto registrado: ${amount.toCop}',
+      );
     } finally {
       if (mounted) setState(() => _recordingExact = false);
     }
