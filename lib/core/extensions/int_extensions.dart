@@ -6,31 +6,32 @@ import 'package:intl/intl.dart';
 /// separator — the opposite of en-US. All monetary values in Bonanza are
 /// stored as integers (centavos are not used), so decimal display is omitted.
 extension CopFormatX on int {
-  static final NumberFormat _cop = NumberFormat.currency(
-    locale: 'es_CO',
-    symbol: '\$',
-    decimalDigits: 0,
-  );
-
   static final NumberFormat _compact = NumberFormat.compactCurrency(
     locale: 'es_CO',
     symbol: '\$',
     decimalDigits: 0,
   );
 
-  /// Full COP format: `$300.000`
-  String get toCop => _cop.format(this);
+  /// Dot-grouped digits of the absolute value, e.g. `300.000`.
+  static String _grouped(int value) => value.abs().toString().replaceAllMapped(
+        RegExp(r'\B(?=(\d{3})+(?!\d))'),
+        (_) => '.',
+      );
+
+  /// Full COP format, same as the PWA: `$ 300.000` / `-$ 50.000`.
+  String get toCop => this < 0 ? '-\$ ${_grouped(this)}' : '\$ ${_grouped(this)}';
 
   /// Compact COP format: `$300k`  (useful in tight UI spaces like badges).
   String get toCopCompact => _compact.format(this);
 
   /// Absolute value formatted as COP (useful for displaying debts without sign).
-  String get toAbsCop => _cop.format(abs());
+  String get toAbsCop => '\$ ${_grouped(this)}';
 
-  /// Sign-aware: shows `+$100.000` or `-$50.000`.
+  /// Sign-aware: shows `+$ 100.000`, `-$ 50.000` or `$ 0`.
   String get toSignedCop {
-    final formatted = _cop.format(abs());
-    return this >= 0 ? '+$formatted' : '-$formatted';
+    if (this > 0) return '+\$ ${_grouped(this)}';
+    if (this < 0) return '-\$ ${_grouped(this)}';
+    return '\$ 0';
   }
 
   /// True if this represents a zero balance.

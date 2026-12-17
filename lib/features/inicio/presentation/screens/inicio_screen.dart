@@ -439,7 +439,7 @@ class _BaseVsDeudaCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Toca para registrar tu base inicial (\$300.000).',
+                      'Toca para registrar tu base inicial (\$ 300.000).',
                       style: AppTextStyles.bodySmall.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
