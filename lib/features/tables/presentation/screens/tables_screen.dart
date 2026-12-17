@@ -14,6 +14,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/pwa_dialog.dart';
+import '../../../../core/widgets/pwa_page_header.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../../orders/presentation/providers/order_providers.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
@@ -166,7 +167,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
         children: [
           Column(
             children: [
-              _PageHeader(
+              PwaPageHeader(
                 title: 'Mesas',
                 actions: [
                   _ViewModeButton(
@@ -176,9 +177,11 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
                       ref.read(tablesViewModeProvider.notifier).cycle();
                     },
                   ),
-                  _HeaderIconButton(
+                  PwaHeaderIconButton(
                     icon: LucideIcons.history,
                     tooltip: 'Historial de mesas',
+                    size: 20,
+                    color: AppColors.primary,
                     onTap: () => context.push('/tables/historial'),
                   ),
                   _MenuButton(onTap: () => context.push('/products')),
@@ -336,49 +339,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
   }
 }
 
-// ── Encabezado (PageHeader de la PWA) ─────────────────────────────────────────
-
-class _PageHeader extends StatelessWidget {
-  const _PageHeader({required this.title, required this.actions});
-
-  final String title;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final top = MediaQuery.of(context).padding.top;
-    return Container(
-      height: 60 + top,
-      padding: EdgeInsets.fromLTRB(16, top, 16, 0),
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        border: Border(bottom: BorderSide(color: scheme.outline)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: _nunito(
-                size: 18,
-                weight: FontWeight.w800,
-                height: 1.25,
-                color: scheme.onSurface,
-              ),
-            ),
-          ),
-          for (var i = 0; i < actions.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
-            actions[i],
-          ],
-        ],
-      ),
-    );
-  }
-}
+// ── Acciones del encabezado ───────────────────────────────────────────────────
 
 class _ViewModeButton extends StatelessWidget {
   const _ViewModeButton({required this.mode, required this.onTap});
@@ -392,7 +353,7 @@ class _ViewModeButton extends StatelessWidget {
     return Tooltip(
       message: 'Vista: ${mode.label}. Toca para ${mode.next.label}',
       child: Material(
-        color: scheme.surface,
+        color: scheme.surfaceContainerLow,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(color: scheme.outline),
@@ -423,33 +384,6 @@ class _ViewModeButton extends StatelessWidget {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HeaderIconButton extends StatelessWidget {
-  const _HeaderIconButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Icon(icon, size: 20, color: AppColors.primary),
         ),
       ),
     );
@@ -623,7 +557,7 @@ class _Content extends ConsumerWidget {
         case TablesViewMode.compact:
           list = Container(
             decoration: BoxDecoration(
-              color: scheme.surface,
+              color: scheme.surfaceContainerLow,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: scheme.outline),
             ),
@@ -944,7 +878,7 @@ class _TableCard extends ConsumerWidget {
     }
 
     final decoration = BoxDecoration(
-      color: scheme.surface,
+      color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(16),
       border: Border.all(color: scheme.outline),
       boxShadow: [

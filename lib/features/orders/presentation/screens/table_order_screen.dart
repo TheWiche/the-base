@@ -9,6 +9,9 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/master_ticket_view.dart';
+import '../../../../core/widgets/pwa_dialog.dart';
+import '../../../../core/widgets/pwa_page_header.dart';
+import '../../../../core/widgets/pwa_sheet.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../tables/domain/entities/table_session_entity.dart';
@@ -37,27 +40,30 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
   // Cached so "Cargando mesa..." never flashes on navigation return.
   TableSessionEntity? _session;
 
+  bool _closing = false;
+
   @override
   Widget build(BuildContext context) {
     final itemsAsync = ref.watch(tableOrderProvider(widget.sessionId));
     final sessionLive = ref.watch(tableSessionByIdProvider(widget.sessionId));
     if (sessionLive != null) _session = sessionLive;
     final barName = ref.watch(barNameProvider);
+    final session = _session;
 
     return Scaffold(
-      appBar: _buildAppBar(_session),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _buildHeader(session),
           Expanded(
             child: itemsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const _Spinner(),
               error: (error, _) => _OrderErrorBody(error: error),
-              data: (items) => _session == null
-                  ? const Center(child: CircularProgressIndicator())
+              data: (items) => session == null
+                  ? const _Spinner()
                   : _ReceiptBody(
                       barName: barName,
-                      session: _session!,
+                      session: session,
                       items: items,
                       onLongPressItem: _showItemMenu,
                     ),
@@ -67,6 +73,9 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
             data: (items) => _ActionBar(
               sessionId: widget.sessionId,
               items: items,
+              hasSession: session != null,
+              isClosed: session?.status == TableStatus.closed,
+              closing: _closing,
               onAgregar: _openAddItem,
               onCerrarMesa: _closeTable,
             ),
@@ -77,74 +86,32 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
     );
   }
 
-  AppBar _buildAppBar(TableSessionEntity? session) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return AppBar(
-      title: session == null
-          ? Text('Cargando mesa...', style: AppTextStyles.headlineSmall)
-          : GestureDetector(
-              onTap: () => _showRenameDialog(session),
-              behavior: HitTestBehavior.opaque,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Mesa ${session.tableNumber}',
-                          style: AppTextStyles.headlineSmall),
-                      if (session.apodo != null)
-                        Text(
-                          '"${session.apodo}"',
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.brand,
-                            fontStyle: FontStyle.italic,
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(width: AppDimensions.space6),
-                  Icon(LucideIcons.pen,
-                      size: 14,
-                      color: isDark
-                          ? AppColors.brand.withOpacity(0.5)
-                          : AppColors.brand.withOpacity(0.6)),
-                ],
+  Widget _buildHeader(TableSessionEntity? session) {
+    return PwaPageHeader(
+      onBack: () => context.go('/tables'),
+      title: session?.title ?? 'Cargando mesa...',
+      subtitle: session?.subtitle,
+      actions: session == null
+          ? const []
+          : [
+              PwaHeaderIconButton(
+                icon: LucideIcons.penLine,
+                tooltip: 'Apodo de la mesa',
+                color: AppColors.primary,
+                onTap: () => _showRenameDialog(session),
               ),
-            ),
-      actions: [
-        if (session != null)
-          IconButton(
-            tooltip: 'Compartir factura',
-            icon: const Icon(LucideIcons.share2),
-            onPressed: () => FacturaSheet.show(context, widget.sessionId),
-          ),
-        if (session != null)
-          IconButton(
-            tooltip: 'Repetir ronda',
-            icon: const Icon(LucideIcons.rotateCcw),
-            onPressed: _repeatRound,
-          ),
-        if (session != null)
-          Container(
-            margin: const EdgeInsets.only(right: AppDimensions.space16),
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.space10,
-              vertical: AppDimensions.space4,
-            ),
-            decoration: BoxDecoration(
-              color: session.statusColor.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-              border: Border.all(color: session.statusColor.withOpacity(0.4)),
-            ),
-            child: Text(
-              session.statusLabel.toUpperCase(),
-              style: AppTextStyles.statusBadge.copyWith(color: session.statusColor),
-            ),
-          ),
-      ],
+              PwaHeaderIconButton(
+                icon: LucideIcons.share2,
+                tooltip: 'Compartir factura',
+                onTap: () => FacturaSheet.show(context, widget.sessionId),
+              ),
+              PwaHeaderIconButton(
+                icon: LucideIcons.repeat,
+                tooltip: 'Repetir ronda',
+                onTap: _repeatRound,
+              ),
+              _StatusPill(status: session.status),
+            ],
     );
   }
 
@@ -164,84 +131,25 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
   }
 
   void _showItemMenu(OrderItemEntity item) {
-    showModalBottomSheet<void>(
+    showPwaSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: BoxDecoration(
-          color: Theme.of(ctx).colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppDimensions.modalRadius),
-          ),
-          border: Border.all(color: Theme.of(ctx).colorScheme.outline),
-        ),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(top: 12, bottom: 8),
-                  decoration: BoxDecoration(
-                    color: Theme.of(ctx).colorScheme.outline,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: Text(
-                  '${item.quantity}× ${item.productName}',
-                  style: AppTextStyles.titleMedium.copyWith(color: Theme.of(context).colorScheme.onSurface),
-                ),
-              ),
-              if (!item.isCancelled)
-                ListTile(
-                  leading: const Icon(LucideIcons.rotateCcw, color: AppColors.primary),
-                  title: Text(
-                    'Repetir',
-                    style: AppTextStyles.bodyMedium.copyWith(color: Theme.of(context).colorScheme.onSurface),
-                  ),
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    _repeatItem(item);
-                  },
-                ),
-              if (!item.isCancelled && !item.isPaid)
-                ListTile(
-                  leading: const Icon(LucideIcons.circleX, color: AppColors.statusRed),
-                  title: Text(
-                    'Cancelar ítem',
-                    style: AppTextStyles.bodyMedium.copyWith(color: AppColors.statusRed),
-                  ),
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    _cancelItem(item);
-                  },
-                ),
-              if (item.isCancelled)
-                ListTile(
-                  leading:
-                      const Icon(LucideIcons.trash2, color: AppColors.statusRed),
-                  title: Text(
-                    'Eliminar',
-                    style: AppTextStyles.bodyMedium.copyWith(color: AppColors.statusRed),
-                  ),
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    _deleteItem(item.id);
-                  },
-                ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
+      builder: (ctx) => _ItemActionSheet(
+        item: item,
+        onRepeat: () {
+          Navigator.of(ctx).pop();
+          _repeatItem(item);
+        },
+        onCancel: () {
+          Navigator.of(ctx).pop();
+          _cancelItem(item);
+        },
+        onDelete: () {
+          Navigator.of(ctx).pop();
+          _deleteItem(item.id);
+        },
       ),
     );
   }
-
 
   Future<void> _cancelItem(OrderItemEntity item) async {
     final failure = await ref
@@ -298,30 +206,12 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
         .where((i) => minuteKey(i.orderedAt) == lastKey)
         .toList();
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showPwaDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        icon: const Icon(LucideIcons.rotateCcw,
-            color: AppColors.brand, size: AppDimensions.iconXl),
-        title: Text('¿Repetir ronda?', style: AppTextStyles.headlineSmall),
-        content: Text(
-          'Se repetirá la última ronda: ${repeatable.length} '
-          '${repeatable.length == 1 ? 'ítem' : 'ítems'} nuevos (pendientes).',
-          style: AppTextStyles.bodyMedium,
-          textAlign: TextAlign.center,
-        ),
-        actionsAlignment: MainAxisAlignment.spaceEvenly,
-        actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton.icon(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            icon: const Icon(LucideIcons.rotateCcw),
-            label: const Text('Repetir'),
-          ),
-        ],
+      builder: (ctx) => _RepeatRoundContent(
+        count: repeatable.length,
+        onCancel: () => Navigator.of(ctx).pop(false),
+        onConfirm: () => Navigator.of(ctx).pop(true),
       ),
     );
 
@@ -346,54 +236,14 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
   }
 
   Future<void> _showRenameDialog(TableSessionEntity session) async {
-    final controller = TextEditingController(text: session.apodo ?? '');
-
-    final result = await showDialog<String?>(
+    final result = await showPwaDialog<String?>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          icon: const Icon(LucideIcons.tag, color: AppColors.brand),
-          title: Text('Apodo de la mesa', style: AppTextStyles.headlineSmall),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              hintText: 'ej. Los cumpleañeros',
-              counterText: '',
-              suffixIcon: controller.text.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(LucideIcons.x, size: 18),
-                      onPressed: () => setDialogState(() => controller.clear()),
-                    )
-                  : null,
-            ),
-            maxLength: 40,
-            onChanged: (_) => setDialogState(() {}),
-            onSubmitted: (_) => Navigator.of(ctx).pop(controller.text.trim()),
-          ),
-          actionsAlignment: MainAxisAlignment.spaceEvenly,
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(null),
-              child: const Text('Cancelar'),
-            ),
-            if (session.apodo != null)
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(''),
-                style: TextButton.styleFrom(foregroundColor: AppColors.statusRed),
-                child: const Text('Quitar'),
-              ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
-              child: const Text('Guardar'),
-            ),
-          ],
-        ),
+      builder: (ctx) => _RenameApodoContent(
+        initial: session.cleanApodo ?? '',
+        hasApodo: session.cleanApodo != null,
       ),
     );
 
-    controller.dispose();
     if (result == null || !mounted) return;
 
     final failure = await ref
@@ -404,11 +254,19 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
   }
 
   Future<void> _closeTable() async {
+    if (_closing) return;
+    // Ya liquidada (p. ej. un pago exacto la cerró): solo salir.
+    if (_session?.status == TableStatus.closed) {
+      context.go('/tables');
+      return;
+    }
+    setState(() => _closing = true);
     final failure = await ref
         .read(tableOrderProvider(widget.sessionId).notifier)
         .closeSession();
     if (!mounted) return;
     if (failure != null) {
+      setState(() => _closing = false);
       _showError(failure);
     } else {
       AppToast.success(context, 'Mesa cerrada correctamente');
@@ -440,22 +298,40 @@ class _ReceiptBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-      child: MasterTicketView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ReceiptHeader(
-              barName: barName,
-              tableNumber: session.tableNumber,
-              apodo: session.apodo,
-              openedAt: session.openedAt,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MasterTicketView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ReceiptHeader(
+                  barName: barName,
+                  tableNumber: session.tableNumber,
+                  apodo: session.apodo,
+                  openedAt: session.openedAt,
+                ),
+                const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
+                ReceiptChronological(
+                    items: items, onLongPressItem: onLongPressItem),
+                const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
+                ReceiptFooter(items: items),
+              ],
             ),
-            const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
-            ReceiptChronological(items: items, onLongPressItem: onLongPressItem),
-            const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
-            ReceiptFooter(items: items),
-          ],
-        ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Toca cualquier producto del tiquete para repetir o cancelar',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Nunito',
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              height: 1.33,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -467,17 +343,24 @@ class _ActionBar extends ConsumerWidget {
   const _ActionBar({
     required this.sessionId,
     required this.items,
+    required this.hasSession,
+    required this.isClosed,
+    required this.closing,
     required this.onAgregar,
     required this.onCerrarMesa,
   });
 
   final int sessionId;
   final List<OrderItemEntity> items;
+  final bool hasSession;
+  final bool isClosed;
+  final bool closing;
   final VoidCallback onAgregar;
   final VoidCallback onCerrarMesa;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
     final bottomInset = MediaQuery.of(context).viewPadding.bottom;
     final finSummary = ref.watch(tableFinancialSummaryProvider(sessionId));
 
@@ -489,88 +372,447 @@ class _ActionBar extends ConsumerWidget {
             items.where((i) => !i.isCancelled).every((i) => i.isPaid));
     final hasPending = finSummary.pendingBalance > 0 || unpaidTotal > 0;
 
+    final closeMode = isClosed || allPaid;
+    final secondaryEnabled = !closing && (isClosed || allPaid || hasPending);
+    final secondaryLabel = closing
+        ? 'Cerrando...'
+        : isClosed
+            ? 'Volver a Mesas'
+            : allPaid
+                ? 'Cerrar Mesa'
+                : 'Cobrar';
+
     return Container(
       padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomInset),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border(
-          top: BorderSide(
-            width: 1,
-            color: Theme.of(context).colorScheme.outline,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -4),
-          ),
-        ],
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outline)),
       ),
       child: Row(
         children: [
           Expanded(
-            child: SizedBox(
-              height: AppDimensions.buttonHeightMd,
-              child: FilledButton.icon(
-                onPressed: onAgregar,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.circular(AppDimensions.buttonRadius),
-                  ),
-                ),
-                icon: const Icon(LucideIcons.plus, size: 20),
-                label: const Text(
-                  'Agregar',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
+            child: _BarButton(
+              color: AppColors.primary,
+              icon: LucideIcons.plus,
+              label: 'Agregar',
+              onTap: (isClosed || !hasSession) ? null : onAgregar,
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: SizedBox(
-              height: AppDimensions.buttonHeightMd,
-              child: FilledButton.icon(
-                onPressed: allPaid
-                    ? onCerrarMesa
-                    : (hasPending
-                        ? () => context.push('/billing/$sessionId')
-                        : null),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.statusGreen,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.circular(AppDimensions.buttonRadius),
-                  ),
-                ),
-                icon: Icon(
-                  allPaid
-                      ? LucideIcons.circleCheck
-                      : LucideIcons.banknote,
-                  size: 20,
-                ),
-                label: Text(
-                  allPaid ? 'Cerrar Mesa' : 'Cobrar',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
+            child: _BarButton(
+              color: AppColors.statusGreen,
+              icon: closeMode ? LucideIcons.circleCheck : LucideIcons.receipt,
+              label: secondaryLabel,
+              onTap: !secondaryEnabled
+                  ? null
+                  : (closeMode
+                      ? onCerrarMesa
+                      : () => context.push('/billing/$sessionId')),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _BarButton extends StatelessWidget {
+  const _BarButton({
+    required this.color,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final Color color;
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: onTap == null ? 0.4 : 1,
+      child: Material(
+        color: color,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(
+            height: 52,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 19, color: Colors.white),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Píldora de estado ────────────────────────────────────────────────────────────
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.status});
+
+  final TableStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (status) {
+      TableStatus.open => const Color(0xFF10B981),
+      TableStatus.partiallyPaid => const Color(0xFFD97706),
+      TableStatus.closed => const Color(0xFF6B6B6D),
+    };
+    final label = switch (status) {
+      TableStatus.open => 'ABIERTA',
+      TableStatus.partiallyPaid => 'PAGO PARCIAL',
+      TableStatus.closed => 'CERRADA',
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.125),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontFamily: 'Nunito',
+          fontSize: 10,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.5,
+          height: 1.5,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+class _Spinner extends StatelessWidget {
+  const _Spinner();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: SizedBox(
+        width: 32,
+        height: 32,
+        child: CircularProgressIndicator(
+          strokeWidth: 3,
+          color: AppColors.primary,
+        ),
+      ),
+    );
+  }
+}
+
+// ── Hoja de acciones del ítem ────────────────────────────────────────────────────
+
+class _ItemActionSheet extends StatelessWidget {
+  const _ItemActionSheet({
+    required this.item,
+    required this.onRepeat,
+    required this.onCancel,
+    required this.onDelete,
+  });
+
+  final OrderItemEntity item;
+  final VoidCallback onRepeat;
+  final VoidCallback onCancel;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    Widget action(IconData icon, String label, Color color, VoidCallback tap) {
+      return InkWell(
+        onTap: tap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: color),
+              const SizedBox(width: 12),
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: color == AppColors.primary ? scheme.onSurface : color,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${item.quantity}× ${item.productName}',
+                    style: TextStyle(
+                      fontFamily: 'Nunito',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      height: 1.5,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+                InkWell(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Icon(LucideIcons.x, size: 20, color: scheme.onSurface),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!item.isCancelled)
+            action(LucideIcons.repeat, 'Repetir', AppColors.primary, onRepeat),
+          if (!item.isCancelled && !item.isPaid) ...[
+            const SizedBox(height: 8),
+            action(LucideIcons.circleX, 'Cancelar ítem', AppColors.statusRed,
+                onCancel),
+          ],
+          if (item.isCancelled)
+            action(LucideIcons.trash2, 'Eliminar', AppColors.statusRed, onDelete),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Diálogos ─────────────────────────────────────────────────────────────────────
+
+class _RepeatRoundContent extends StatelessWidget {
+  const _RepeatRoundContent({
+    required this.count,
+    required this.onCancel,
+    required this.onConfirm,
+  });
+
+  final int count;
+  final VoidCallback onCancel;
+  final VoidCallback onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(LucideIcons.repeat, size: 38, color: AppColors.primary),
+        const SizedBox(height: 16),
+        Text(
+          '¿Repetir ronda?',
+          style: TextStyle(
+            fontFamily: 'Nunito',
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: scheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Se repetirá la última ronda: $count '
+          '${count == 1 ? 'ítem nuevo' : 'ítems nuevos'} (pendientes).',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: 'Nunito',
+            fontSize: 14,
+            height: 1.5,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: onCancel,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(46),
+                  foregroundColor: scheme.onSurface,
+                  side: BorderSide(color: scheme.outline),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text('Cancelar',
+                    style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700)),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FilledButton(
+                onPressed: onConfirm,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(46),
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text('Repetir',
+                    style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Devuelve null (cancelar), '' (quitar apodo) o el apodo nuevo.
+class _RenameApodoContent extends StatefulWidget {
+  const _RenameApodoContent({required this.initial, required this.hasApodo});
+
+  final String initial;
+  final bool hasApodo;
+
+  @override
+  State<_RenameApodoContent> createState() => _RenameApodoContentState();
+}
+
+class _RenameApodoContentState extends State<_RenameApodoContent> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    TextStyle style(double size, FontWeight w, Color? c) => TextStyle(
+        fontFamily: 'Nunito', fontSize: size, fontWeight: w, color: c);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Apodo de la mesa',
+            style: style(18, FontWeight.w700, scheme.onSurface)),
+        const SizedBox(height: 16),
+        Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.centerLeft,
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: scheme.outline),
+          ),
+          child: TextField(
+            controller: _controller,
+            autofocus: true,
+            maxLength: 40,
+            textCapitalization: TextCapitalization.sentences,
+            style: style(15, FontWeight.w600, scheme.onSurface),
+            cursorColor: AppColors.primary,
+            decoration: InputDecoration(
+              isCollapsed: true,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              filled: false,
+              counterText: '',
+              hintText: 'ej. Los cumpleañeros',
+              hintStyle: style(15, FontWeight.w600,
+                  scheme.onSurfaceVariant.withValues(alpha: 0.6)),
+            ),
+            onSubmitted: (_) =>
+                Navigator.of(context).pop(_controller.text.trim()),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(null),
+              style: TextButton.styleFrom(
+                foregroundColor: scheme.onSurfaceVariant,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              ),
+              child: Text('Cancelar', style: style(14, FontWeight.w700, null)),
+            ),
+            if (widget.hasApodo) ...[
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(''),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.statusRed,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                ),
+                child: Text('Quitar', style: style(14, FontWeight.w700, null)),
+              ),
+            ],
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(context).pop(_controller.text.trim()),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child:
+                  Text('Guardar', style: style(14, FontWeight.w800, Colors.white)),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
