@@ -68,3 +68,12 @@ String formatDayMonth(DateTime d) => '${d.day}/${d.month}';
 /// `4 may · 19:05` (`formatDateCompact` de la PWA).
 String formatDateCompact(DateTime d) =>
     '${d.day} ${_monthsShort[d.month - 1]} · ${formatTimeHHmm(d)}';
+
+/// `1234567` -> `1.234.567` (puntos de miles; ignora todo lo que no sea dígito).
+String formatThousandsDots(String raw) {
+  final digits = raw.replaceAll(RegExp(r'\D'), '');
+  return digits.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
+}
+
+/// Solo los dígitos de [raw] como entero (`'1.500'` -> 1500; vacío -> 0).
+int parseDigits(String raw) => int.tryParse(raw.replaceAll(RegExp(r'\D'), '')) ?? 0;

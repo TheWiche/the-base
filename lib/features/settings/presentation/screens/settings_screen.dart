@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/database/isar_service.dart';
@@ -8,303 +8,274 @@ import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/settings/bar_settings_provider.dart';
 import '../../../../core/settings/financial_settings_provider.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/master_ticket_view.dart';
+import '../../../../core/widgets/pwa_page_header.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
+import '../../../products/presentation/providers/product_providers.dart';
+import '../providers/app_info_provider.dart';
+import '../widgets/settings_dialogs.dart';
+import '../widgets/settings_section.dart';
 
-/// Pantalla de Ajustes — estilo tiquete: nombre del bar, base inicial y paso
-/// de incremento/decremento configurables, y tema.
+const _themeOrder = [ThemeMode.light, ThemeMode.dark, ThemeMode.system];
+
+/// Configuración (`SettingsScreen` de la PWA): identidad del bar, base y paso,
+/// apariencia, versión de la app y mantenimiento.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
+
+  Future<void> _editBarName(BuildContext context, WidgetRef ref, String current) async {
+    final name = await showBarNameDialog(context, current);
+    if (name == null || !context.mounted) return;
+    ref.read(barNameProvider.notifier).setName(name);
+    AppToast.success(context, 'Nombre del bar actualizado');
+  }
+
+  Future<void> _editBase(BuildContext context, WidgetRef ref, int current) async {
+    final value = await showAmountDialog(
+      context,
+      title: 'Base inicial del turno',
+      current: current,
+    );
+    if (value == null || !context.mounted) return;
+    ref.read(financialSettingsProvider.notifier).setBaseAmount(value);
+    AppToast.success(context, 'Base inicial predeterminada actualizada');
+  }
+
+  Future<void> _editStep(BuildContext context, WidgetRef ref, int current) async {
+    final value = await showAmountDialog(
+      context,
+      title: 'Paso de incremento / reducción',
+      current: current,
+    );
+    if (value == null || !context.mounted) return;
+    ref.read(financialSettingsProvider.notifier).setIncrementStep(value);
+    AppToast.success(context, 'Paso de incremento/reducción actualizado');
+  }
+
+  Future<void> _purge(WidgetRef ref, bool resetCatalog) async {
+    await IsarService.purgeShiftHistoryAndOperationalData(includeProducts: resetCatalog);
+    if (resetCatalog) {
+      await ref.read(productRepositoryProvider).seedIfEmpty();
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final barName = ref.watch(barNameProvider);
     final themeMode = ref.watch(themeModeProvider);
     final financial = ref.watch(financialSettingsProvider);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final info = ref.watch(appInfoProvider).valueOrNull;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text('Configuración', style: AppTextStyles.headlineSmall)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      body: Column(
         children: [
-          // ── Ficha del negocio (papel) ──────────────────────────────
-          MasterTicketView(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          PwaPageHeader(
+            title: 'Configuración',
+            subtitle: 'Preferencias y mantenimiento',
+            onBack: () => context.canPop() ? context.pop() : context.go('/'),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
               children: [
+                _BarTicket(
+                  barName: barName,
+                  onEdit: () => _editBarName(context, ref, barName),
+                ),
+                const SizedBox(height: 20),
+                SettingsSection(
+                  icon: LucideIcons.wallet,
+                  title: 'BASE Y TURNO',
+                  child: Column(
+                    children: [
+                      SettingsValueRow(
+                        title: 'Base inicial del turno',
+                        subtitle: 'Monto por defecto al iniciar jornada',
+                        value: financial.baseAmount.toCop,
+                        onTap: () => _editBase(context, ref, financial.baseAmount),
+                      ),
+                      Divider(height: 1, color: scheme.outline),
+                      SettingsValueRow(
+                        title: 'Paso de incremento / reducción',
+                        subtitle: 'Botón rápido en Billetera',
+                        value: financial.incrementStep.toCop,
+                        onTap: () => _editStep(context, ref, financial.incrementStep),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SettingsSection(
+                  icon: LucideIcons.palette,
+                  title: 'APARIENCIA',
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: PillToggle(
+                      options: const ['Claro', 'Oscuro', 'Sistema'],
+                      selectedIndex: _themeOrder.indexOf(themeMode).clamp(0, 2),
+                      onChanged: (i) =>
+                          ref.read(themeModeProvider.notifier).setMode(_themeOrder[i]),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SettingsSection(
+                  icon: LucideIcons.info,
+                  title: 'ACERCA DE LA APP',
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        _InfoRow(
+                          label: 'Versión',
+                          value: info == null ? '—' : 'v${info.version}',
+                        ),
+                        const SizedBox(height: 4),
+                        _InfoRow(label: 'Compilación', value: info?.buildNumber ?? '—'),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SettingsSection(
+                  icon: LucideIcons.trash2,
+                  title: 'MANTENIMIENTO Y CACHÉ',
+                  color: AppColors.statusRed,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: SizedBox(
+                      height: 44,
+                      child: OutlinedButton.icon(
+                        onPressed: () => showPurgeDialog(
+                          context,
+                          onConfirm: (reset) => _purge(ref, reset),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: AppColors.statusRed.withValues(alpha: 0.1),
+                          foregroundColor: AppColors.statusRed,
+                          side: const BorderSide(color: AppColors.statusRed),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(LucideIcons.trash2, size: 16),
+                        label: const Text(
+                          'Purgar historial y caché de pruebas',
+                          style: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 Text(
-                  barName.toUpperCase(),
-                  style: AppTextStyles.receiptTitle
-                      .copyWith(color: Theme.of(context).colorScheme.onSurface),
+                  'The Base · v${info?.version ?? '—'} · Offline-First',
                   textAlign: TextAlign.center,
-                ),
-                Text(
-                  'Encabeza tus tiquetes y facturas',
-                  style: AppTextStyles.receiptSmall
-                      .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                  textAlign: TextAlign.center,
-                ),
-                const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
-                _PaperActionRow(
-                  icon: LucideIcons.store,
-                  label: 'Nombre del bar',
-                  value: barName,
-                  onTap: () => _editBarName(context, ref, barName),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // ── Base financiera ─────────────────────────────────────────
-          const _SectionLabel('BASE Y TURNO'),
-          Card(
-            margin: EdgeInsets.zero,
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(LucideIcons.piggyBank, color: AppColors.primary),
-                  title: Text('Base inicial del turno', style: AppTextStyles.titleMedium),
-                  subtitle: Text(financial.baseAmount.toCop, style: AppTextStyles.mono),
-                  trailing: const Icon(LucideIcons.pen, size: 18),
-                  onTap: () => _editAmount(
-                    context,
-                    ref,
-                    title: 'Base inicial',
-                    current: financial.baseAmount,
-                    onSave: (v) {
-                      ref.read(financialSettingsProvider.notifier).setBaseAmount(v);
-                      AppToast.success(context, 'Base inicial: ${v.toCop}');
-                    },
-                  ),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(LucideIcons.trendingUp, color: AppColors.primary),
-                  title: Text('Paso de incremento/reducción', style: AppTextStyles.titleMedium),
-                  subtitle: Text('±${financial.incrementStep.toCop} por solicitud',
-                      style: AppTextStyles.mono),
-                  trailing: const Icon(LucideIcons.pen, size: 18),
-                  onTap: () => _editAmount(
-                    context,
-                    ref,
-                    title: 'Paso de incremento',
-                    current: financial.incrementStep,
-                    onSave: (v) {
-                      ref.read(financialSettingsProvider.notifier).setIncrementStep(v);
-                      AppToast.success(context, 'Paso actualizado: ±${v.toCop}');
-                    },
+                  style: TextStyle(
+                    fontFamily: 'SpaceMono',
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
-
-          // ── Apariencia ──────────────────────────────────────────────
-          const _SectionLabel('APARIENCIA'),
-          Card(
-            margin: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (final mode in ThemeMode.values)
-                  RadioListTile<ThemeMode>(
-                    value: mode,
-                    groupValue: themeMode,
-                    activeColor: AppColors.primary,
-                    secondary: Icon(mode.icon, color: AppColors.primary),
-                    title: Text(mode.label, style: AppTextStyles.bodyMedium),
-                    onChanged: (v) => ref.read(themeModeProvider.notifier).setMode(v!),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // ── Mantenimiento y Caché ──────────────────────────────────
-          const _SectionLabel('MANTENIMIENTO Y CACHÉ'),
-          Card(
-            margin: EdgeInsets.zero,
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(LucideIcons.brush, color: AppColors.statusRed),
-                  title: Text(
-                    'Purgar historial y caché de pruebas',
-                    style: AppTextStyles.titleMedium.copyWith(color: AppColors.statusRed),
-                  ),
-                  subtitle: Text(
-                    'Elimina turnos antiguos y mesas de prueba en Isar dejando el historial en blanco.',
-                    style: AppTextStyles.bodySmall,
-                  ),
-                  trailing: const Icon(LucideIcons.chevronRight),
-                  onTap: () => _confirmPurgeHistory(context),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          Center(
-            child: Text(
-              'The Base — Billetera del Mesero',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: isDark ? AppColors.darkOnSurfaceVariant : AppColors.lightOnSurfaceVariant,
-              ),
-            ),
-          ),
         ],
       ),
     );
-  }
-
-  Future<void> _editBarName(BuildContext context, WidgetRef ref, String current) async {
-    final ctrl = TextEditingController(text: current);
-    final result = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Nombre del bar'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(
-            hintText: 'MI BAR',
-            helperText: 'Aparece en el encabezado de los tiquetes',
-          ),
-          onSubmitted: (v) => Navigator.of(ctx).pop(v),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(ctrl.text),
-            child: const Text('Guardar'),
-          ),
-        ],
-      ),
-    );
-    ctrl.dispose();
-    if (result != null) {
-      ref.read(barNameProvider.notifier).setName(result);
-    }
-  }
-
-  Future<void> _editAmount(
-    BuildContext context,
-    WidgetRef ref, {
-    required String title,
-    required int current,
-    required void Function(int) onSave,
-  }) async {
-    final ctrl = TextEditingController(text: current.toString());
-    final result = await showDialog<int>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(prefixText: '\$ '),
-          onSubmitted: (v) => Navigator.of(ctx).pop(int.tryParse(v)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(int.tryParse(ctrl.text)),
-            child: const Text('Guardar'),
-          ),
-        ],
-      ),
-    );
-    ctrl.dispose();
-    if (result != null && result > 0) onSave(result);
-  }
-
-  Future<void> _confirmPurgeHistory(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        icon: const Icon(LucideIcons.trash2, color: AppColors.statusRed, size: 36),
-        title: const Text('¿Purgar historial y caché?'),
-        content: const Text(
-          'Se eliminarán todos los turnos del historial, mesas y cobros acumulados '
-          'en la base de datos local (Isar) para reiniciar en blanco.\n\n'
-          'Los productos del menú se mantendrán.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.statusRed),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Purgar Datos'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true && context.mounted) {
-      try {
-        await IsarService.purgeShiftHistoryAndOperationalData();
-        if (context.mounted) {
-          AppToast.success(context, '🧹 Historial y turnos purgados correctamente.');
-        }
-      } catch (e) {
-        if (context.mounted) {
-          AppToast.error(context, 'Error al purgar: $e');
-        }
-      }
-    }
   }
 }
 
-class _PaperActionRow extends StatelessWidget {
-  const _PaperActionRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
+class _BarTicket extends StatelessWidget {
+  const _BarTicket({required this.barName, required this.onEdit});
 
-  final IconData icon;
-  final String label;
-  final String value;
-  final VoidCallback onTap;
+  final String barName;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
+    final scheme = Theme.of(context).colorScheme;
+    final soft = scheme.onSurfaceVariant;
+    return MasterTicketView(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(icon, size: 18, color: AppColors.primaryDark),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(label,
-                  style: AppTextStyles.receiptBody
-                      .copyWith(color: Theme.of(context).colorScheme.onSurface)),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'ESTABLECIMIENTO',
+                        style: TextStyle(
+                          fontFamily: 'SpaceMono',
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.5,
+                          color: soft,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        barName.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'SpaceMono',
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.5,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                InkWell(
+                  onTap: onEdit,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: scheme.outline),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(LucideIcons.pen, size: 14, color: AppColors.primary),
+                        SizedBox(width: 6),
+                        Text(
+                          'Editar',
+                          style: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-            Text(value,
-                style: AppTextStyles.receiptBodyBold
-                    .copyWith(color: Theme.of(context).colorScheme.onSurface)),
-            const SizedBox(width: 6),
-            Icon(LucideIcons.pen, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            const DashedDivider(),
+            Text(
+              'Este encabezado aparece en todos los recibos térmicos, facturas e informes.',
+              style: TextStyle(fontFamily: 'SpaceMono', fontSize: 11, color: soft),
+            ),
           ],
         ),
       ),
@@ -312,18 +283,36 @@ class _PaperActionRow extends StatelessWidget {
   }
 }
 
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.label);
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.value});
+
   final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Text(
-        label,
-        style: AppTextStyles.statusBadge.copyWith(color: AppColors.primary),
-      ),
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Nunito',
+            fontSize: 13.5,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontFamily: 'SpaceMono',
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            color: scheme.onSurface,
+          ),
+        ),
+      ],
     );
   }
 }
