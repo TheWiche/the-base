@@ -105,7 +105,7 @@ class IncrementoButton extends StatelessWidget {
   }
 }
 
-/// Variant used for the "Iniciar Turno" first-launch action.
+/// Variant used for the "Iniciar Turno" first-launch action (same look as the PWA).
 class IniciarTurnoButton extends StatelessWidget {
   const IniciarTurnoButton({
     super.key,
@@ -120,55 +120,41 @@ class IniciarTurnoButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: AppDimensions.buttonHeightMd, // 52px
-      child: FilledButton.icon(
-        onPressed: isLoading
-            ? null
-            : () {
-                HapticFeedback.heavyImpact();
-                onPressed();
-              },
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.statusGreen,
-          foregroundColor: Colors.white,
-          minimumSize: const Size.fromHeight(AppDimensions.buttonHeightMd),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
-          ),
-          textStyle: AppTextStyles.labelLarge,
-          elevation: 0,
-        ),
-        icon: isLoading
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+    return Opacity(
+      opacity: isLoading ? 0.5 : 1,
+      child: Material(
+        color: AppColors.primary,
+        elevation: 3,
+        shadowColor: Colors.black.withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: isLoading
+              ? null
+              : () {
+                  HapticFeedback.heavyImpact();
+                  onPressed();
+                },
+          child: SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(LucideIcons.play, size: 18, color: Colors.white),
+                const SizedBox(width: 8),
+                Text(
+                  isLoading ? 'Iniciando turno...' : 'Iniciar Turno (${amount.toCop})',
+                  style: const TextStyle(
+                    fontFamily: 'Nunito',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
                 ),
-              )
-            : const Icon(LucideIcons.play, size: AppDimensions.iconMd),
-        label: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'INICIAR TURNO',
-              style: AppTextStyles.labelLarge.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-              ),
+              ],
             ),
-            Text(
-              'Base inicial: ${amount.toCop}',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: Colors.white.withValues(alpha: 0.85),
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

@@ -260,52 +260,73 @@ class _NoShiftBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(AppDimensions.pagePaddingH),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            // Acceso a Configuración sin necesidad de turno activo.
+            Align(
+              alignment: Alignment.centerRight,
+              child: IconButton(
+                tooltip: 'Configuración',
+                onPressed: () => context.push('/settings'),
+                icon: const Icon(LucideIcons.settings, size: 21),
+                color: scheme.onSurface,
+              ),
+            ),
             const Spacer(),
-
-            // ── Illustration area ─────────────────────────────────────
-            Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                LucideIcons.wallet,
-                color: AppColors.primary,
-                size: 64,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 112,
+                    height: 112,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      LucideIcons.wallet,
+                      color: AppColors.primary,
+                      size: 58,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Sin turno activo',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Nunito',
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      height: 1.33,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Inicia tu turno para activar la billetera y comenzar a tomar pedidos.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Nunito',
+                      fontSize: 15,
+                      height: 1.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: AppDimensions.space24),
-            Text(
-              'Sin turno activo',
-              style: AppTextStyles.headlineLarge.copyWith(color: Theme.of(context).colorScheme.onSurface),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppDimensions.space8),
-            Text(
-              'Inicia tu turno para activar la billetera y comenzar a tomar pedidos.',
-              style: AppTextStyles.bodyLarge.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-
             const Spacer(),
-
-            // ── Iniciar turno CTA ─────────────────────────────────────
             IniciarTurnoButton(
               isLoading: isLoading,
               amount: baseAmount,
               onPressed: onIniciarTurno,
             ),
-            const SizedBox(height: AppDimensions.space24),
           ],
         ),
       ),
