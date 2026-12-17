@@ -125,83 +125,55 @@ class PillToggle extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final bool isDark;
 
+  /// Mismo diseño que el PillToggle de la PWA: pista de 14px de radio con
+  /// borde, segmentos de 10px de radio, sin sombra.
   @override
   Widget build(BuildContext context) {
-    final _isDark = Theme.of(context).brightness == Brightness.dark;
-      final track = _isDark ? const Color(0xFF1C1D1F) : const Color(0xFFEFE9DC);
-      final inactive = _isDark ? const Color(0xFF9CA3AF) : AppColors.inkSecondary;
-      final activeBg = _isDark ? const Color(0xFFD97706) : AppColors.primary;
-      final activeShadow = activeBg.withValues(alpha: 0.28);
-      final borderColor = _isDark ? const Color(0xFF2A2B2E) : AppColors.paperBorder;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final w = constraints.maxWidth;
-        final segW = w / options.length;
-        return Container(
-          height: 46,
-          decoration: BoxDecoration(
-            color: track,
-            borderRadius: BorderRadius.circular(23),
-            border: Border.all(
-              color: borderColor,
-              width: 1.0,
-            ),
-          ),
-          child: Stack(
-            children: [
-              AnimatedAlign(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment(
-                  options.length == 1
-                      ? 0
-                      : -1 + (2 * selectedIndex / (options.length - 1)),
-                  0,
-                ),
-                child: Container(
-                  width: segW,
-                  height: 46,
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF252628) : const Color(0xFFF7F4EB),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outline),
+      ),
+      child: Row(
+        children: List.generate(options.length, (i) {
+          final active = i == selectedIndex;
+          return Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(left: i == 0 ? 0 : 4),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onChanged(i);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 100),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: activeBg,
-                    borderRadius: BorderRadius.circular(23),
-                    boxShadow: [
-                      BoxShadow(
-                        color: activeShadow,
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    color: active ? AppColors.primary : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    options[i],
+                    style: TextStyle(
+                      fontFamily: 'Nunito',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      height: 1.5,
+                      color: active ? Colors.white : scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),
-              Row(
-                children: List.generate(options.length, (i) {
-                  final selected = i == selectedIndex;
-                  return Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        onChanged(i);
-                      },
-                      child: Center(
-                        child: Text(
-                          options[i],
-                          style: AppTextStyles.labelMedium.copyWith(
-                            color: selected ? Colors.white : inactive,
-                            fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ),
-            ],
-          ),
-        );
-      },
+            ),
+          );
+        }),
+      ),
     );
   }
 }
