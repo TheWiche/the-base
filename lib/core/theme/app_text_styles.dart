@@ -91,7 +91,6 @@ abstract final class AppTextStyles {
   static TextStyle get titleMedium => _nunito(
         size: 15,
         weight: FontWeight.w700,
-        letterSpacing: 0.1,
         height: 1.3,
       );
 
@@ -99,7 +98,6 @@ abstract final class AppTextStyles {
   static TextStyle get titleSmall => _nunito(
         size: 13,
         weight: FontWeight.w700,
-        letterSpacing: 0.1,
         height: 1.3,
       );
 
@@ -108,24 +106,21 @@ abstract final class AppTextStyles {
   /// Primary body copy. 16 sp, w600.
   static TextStyle get bodyLarge => _nunito(
         size: 16,
-        weight: FontWeight.w600,
-        letterSpacing: 0.15,
+        weight: FontWeight.w400,
         height: 1.5,
       );
 
   /// Secondary body. 14 sp, w600.
   static TextStyle get bodyMedium => _nunito(
         size: 14,
-        weight: FontWeight.w600,
-        letterSpacing: 0.25,
+        weight: FontWeight.w400,
         height: 1.5,
       );
 
   /// Supporting body text. 13 sp, w600.
   static TextStyle get bodySmall => _nunito(
         size: 13,
-        weight: FontWeight.w600,
-        letterSpacing: 0.4,
+        weight: FontWeight.w400,
         height: 1.5,
       );
 
