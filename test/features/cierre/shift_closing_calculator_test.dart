@@ -82,8 +82,7 @@ ShiftData _closableShift() => ShiftData(
         _item(1, 'Aguila', 5000, 4, menuCategory: 'Cervezas'),
         _item(1, 'Michelada ', 12000, 1, menuCategory: 'Micheladas'),
         _item(2, 'Aguila', 5000, 2, menuCategory: 'Cervezas'),
-        _item(2, 'Aguardiente', 80000, 1,
-            category: ProductCategory.liquor, menuCategory: ' '),
+        _item(2, 'Aguardiente', 80000, 1, category: ProductCategory.liquor, menuCategory: ' '),
         _item(2, 'Papas', 7000, 1, status: OrderItemStatus.cancelled),
         _item(99, 'Huérfano', 1000, 1), // session gone: must be ignored
       ],
@@ -126,13 +125,11 @@ void main() {
     });
 
     test('groups categories and products, biggest first', () {
-      expect(report.categories.map((c) => c.name),
-          ['Licores', 'Cervezas', 'Micheladas']);
+      expect(report.categories.map((c) => c.name), ['Licores', 'Cervezas', 'Micheladas']);
       final cervezas = report.categories.firstWhere((c) => c.name == 'Cervezas');
       expect((cervezas.units, cervezas.total), (6, 30000));
       // Product names are trimmed so "Michelada " and "Michelada" would merge.
-      expect(report.products.map((p) => p.name),
-          ['Aguardiente', 'Aguila', 'Michelada']);
+      expect(report.products.map((p) => p.name), ['Aguardiente', 'Aguila', 'Michelada']);
     });
 
     test('starts at the initial base and ends at "now"', () {
@@ -203,8 +200,8 @@ void main() {
         () => ShiftClosingCalculator.prepare(
           const ShiftData(transactions: [], sessions: [], items: [], receipts: []),
         ),
-        throwsA(isA<ShiftClosingException>().having(
-            (e) => e.message, 'message', 'No hay un turno activo para finalizar.')),
+        throwsA(isA<ShiftClosingException>()
+            .having((e) => e.message, 'message', 'No hay un turno activo para finalizar.')),
       );
     });
 
@@ -232,8 +229,8 @@ void main() {
       );
       expect(
         () => ShiftClosingCalculator.prepare(data),
-        throwsA(isA<ShiftClosingException>().having(
-            (e) => e.message, 'message', 'Aún hay mesas abiertas: Mesa 5, Mesa 7.')),
+        throwsA(isA<ShiftClosingException>()
+            .having((e) => e.message, 'message', 'Aún hay mesas abiertas: Mesa 5, Mesa 7.')),
       );
     });
 
@@ -247,8 +244,8 @@ void main() {
       );
       expect(
         () => ShiftClosingCalculator.prepare(data),
-        throwsA(isA<ShiftClosingException>().having(
-            (e) => e.message, 'message', contains('1 pedido pendiente'))),
+        throwsA(isA<ShiftClosingException>()
+            .having((e) => e.message, 'message', contains('1 pedido pendiente'))),
       );
     });
 
@@ -265,16 +262,15 @@ void main() {
       );
       expect(
         () => ShiftClosingCalculator.prepare(data),
-        throwsA(isA<ShiftClosingException>().having(
-            (e) => e.message, 'message', contains('1 transferencia sin legalizar'))),
+        throwsA(isA<ShiftClosingException>()
+            .having((e) => e.message, 'message', contains('1 transferencia sin legalizar'))),
       );
     });
   });
 
   group('ShiftReport JSON', () {
     test('survives a round trip', () {
-      final report =
-          ShiftClosingCalculator.report(_closableShift(), now: DateTime(2026, 5, 2));
+      final report = ShiftClosingCalculator.report(_closableShift(), now: DateTime(2026, 5, 2));
       final back = ShiftReport.tryDecode(report.encode())!;
       expect(back.encode(), report.encode());
       expect(back.tables.first.apodo, 'Terraza');

@@ -36,8 +36,7 @@ class ShiftHistoryDetailScreen extends ConsumerWidget {
       loading: () => Scaffold(
         body: Column(
           children: [
-            PwaPageHeader(
-                title: 'Detalle de Turno', onBack: () => _back(context)),
+            PwaPageHeader(title: 'Detalle de Turno', onBack: () => _back(context)),
             const HistoryLoading('Cargando turno...'),
           ],
         ),
@@ -45,8 +44,7 @@ class ShiftHistoryDetailScreen extends ConsumerWidget {
       error: (_, __) => Scaffold(
         body: Column(
           children: [
-            PwaPageHeader(
-                title: 'Detalle de Turno', onBack: () => _back(context)),
+            PwaPageHeader(title: 'Detalle de Turno', onBack: () => _back(context)),
             const HistoryLoading('Error al cargar el turno.'),
           ],
         ),
@@ -56,8 +54,7 @@ class ShiftHistoryDetailScreen extends ConsumerWidget {
           return Scaffold(
             body: Column(
               children: [
-                PwaPageHeader(
-                    title: 'Turno no encontrado', onBack: () => _back(context)),
+                PwaPageHeader(title: 'Turno no encontrado', onBack: () => _back(context)),
                 const Padding(
                   padding: EdgeInsets.all(24),
                   child: Text(
@@ -107,8 +104,10 @@ class ShiftHistoryDetailScreen extends ConsumerWidget {
       'RESUMEN DE TURNO',
       formatDateLong(s.snapshotAt),
       rule,
-      if (report != null) ...[...buildShiftReportLines(report), rule]
-      else ...[
+      if (report != null) ...[
+        ...buildShiftReportLines(report),
+        rule
+      ] else ...[
         'TOTAL VENDIDO: ${(s.cashPaymentsTotal + s.verifiedTransfersTotal).toCop}',
         rule,
       ],
@@ -123,8 +122,7 @@ class ShiftHistoryDetailScreen extends ConsumerWidget {
       if (s.standaloneTransfersTotal > 0)
         'Comprobantes sueltos (auditoría): ${s.standaloneTransfersTotal.toCop}',
       'Servido (productos): -${s.servedStandardItemsTotal.toCop}',
-      if (s.transferTipsTotal > 0)
-        'Propinas transferencia: +${s.transferTipsTotal.toCop}',
+      if (s.transferTipsTotal > 0) 'Propinas transferencia: +${s.transferTipsTotal.toCop}',
       'SALDO DISPONIBLE: ${s.availableBalance.toCop}',
       rule,
       'Efectivo en mano: ${s.cashInHand.toCop}',
@@ -190,17 +188,14 @@ class _ShiftTicket extends StatelessWidget {
                   const TicketSectionTitle('VENTAS DEL MESERO'),
                   ReceiptRow(
                     label: 'TOTAL VENDIDO',
-                    value: (snapshot.cashPaymentsTotal +
-                            snapshot.verifiedTransfersTotal)
-                        .toCop,
+                    value: (snapshot.cashPaymentsTotal + snapshot.verifiedTransfersTotal).toCop,
                     bold: true,
                   ),
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       'Turno guardado con una versión anterior: sin detalle de productos ni mesas.',
-                      style: TextStyle(
-                          fontFamily: 'SpaceMono', fontSize: 11, color: soft),
+                      style: TextStyle(fontFamily: 'SpaceMono', fontSize: 11, color: soft),
                     ),
                   ),
                 ],
@@ -208,10 +203,8 @@ class _ShiftTicket extends StatelessWidget {
             const DashedDivider(padding: EdgeInsets.symmetric(vertical: 12)),
             const TicketSectionTitle('CUENTAS CON CAJA · BASE'),
             ReceiptRow(label: 'Base inicial', value: snapshot.initialBase.toCop),
-            ReceiptRow(
-                label: 'Incrementos', value: '+${snapshot.totalIncreases.toCop}'),
-            ReceiptRow(
-                label: 'Reducciones', value: '-${snapshot.totalDecreases.toCop}'),
+            ReceiptRow(label: 'Incrementos', value: '+${snapshot.totalIncreases.toCop}'),
+            ReceiptRow(label: 'Reducciones', value: '-${snapshot.totalDecreases.toCop}'),
             if (snapshot.totalLiquorDebt != 0)
               ReceiptRow(
                 label: 'Deuda por licor',
@@ -219,16 +212,14 @@ class _ShiftTicket extends StatelessWidget {
                 color: AppColors.statusOrange,
               ),
             const DashedDivider(padding: EdgeInsets.symmetric(vertical: 8)),
-            ReceiptRow(
-                label: 'DEUDA TOTAL', value: snapshot.totalDebt.toCop, bold: true),
+            ReceiptRow(label: 'DEUDA TOTAL', value: snapshot.totalDebt.toCop, bold: true),
             const DashedDivider(padding: EdgeInsets.symmetric(vertical: 12)),
             const TicketSectionTitle('COBROS DE CAJA'),
             ReceiptRow(
               label: 'Transferencias verificadas',
               value: snapshot.verifiedTransfersTotal.toCop,
             ),
-            ReceiptRow(
-                label: 'Efectivo cobrado', value: snapshot.cashPaymentsTotal.toCop),
+            ReceiptRow(label: 'Efectivo cobrado', value: snapshot.cashPaymentsTotal.toCop),
             if (snapshot.standaloneTransfersTotal > 0)
               ReceiptRow(
                 label: 'Comprobantes sueltos (auditoría)',
@@ -252,8 +243,7 @@ class _ShiftTicket extends StatelessWidget {
               bold: true,
             ),
             const DashedDivider(padding: EdgeInsets.symmetric(vertical: 12)),
-            ReceiptRow(
-                label: 'Efectivo en mano', value: snapshot.cashInHand.toCop),
+            ReceiptRow(label: 'Efectivo en mano', value: snapshot.cashInHand.toCop),
             Container(
               margin: const EdgeInsets.only(top: 10),
               padding: const EdgeInsets.all(12),

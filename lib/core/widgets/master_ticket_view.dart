@@ -19,7 +19,7 @@ class MasterTicketView extends StatelessWidget {
   final EdgeInsets padding;
   final double toothHeight;
   final double toothWidth;
-  
+
   /// Si es true, usa el diseño de talón (ReceiptStub), con zigzag solo abajo.
   final bool isStub;
   final VoidCallback? onTap;

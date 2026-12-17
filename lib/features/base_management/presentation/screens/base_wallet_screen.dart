@@ -3,8 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-
-import '../../domain/entities/base_transaction_entity.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/extensions/int_extensions.dart';
@@ -16,12 +15,12 @@ import '../../../../core/widgets/animated_amount.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
+import '../../domain/entities/base_transaction_entity.dart';
 import '../../domain/entities/wallet_summary.dart';
 import '../providers/base_wallet_providers.dart';
 import '../widgets/financial_metric_card.dart';
 import '../widgets/incremento_button.dart';
 import '../widgets/transaction_log_tile.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// The waiter's financial home screen — their primary reference point for the shift.
 ///
@@ -48,8 +47,7 @@ class _BaseWalletScreenState extends ConsumerState<BaseWalletScreen> {
   Future<void> _handleIniciarTurno() async {
     final amount = ref.read(financialSettingsProvider).baseAmount;
     setState(() => _isActionLoading = true);
-    final failure =
-        await ref.read(baseWalletProvider.notifier).initializeShift();
+    final failure = await ref.read(baseWalletProvider.notifier).initializeShift();
     if (!mounted) return;
     setState(() => _isActionLoading = false);
 
@@ -66,8 +64,7 @@ class _BaseWalletScreenState extends ConsumerState<BaseWalletScreen> {
     if (!confirmed || !mounted) return;
 
     setState(() => _isActionLoading = true);
-    final failure =
-        await ref.read(baseWalletProvider.notifier).requestIncrease();
+    final failure = await ref.read(baseWalletProvider.notifier).requestIncrease();
     if (!mounted) return;
     setState(() => _isActionLoading = false);
 
@@ -96,9 +93,7 @@ class _BaseWalletScreenState extends ConsumerState<BaseWalletScreen> {
     if (amount == null || amount <= 0 || !mounted) return;
 
     setState(() => _isActionLoading = true);
-    final failure = await ref
-        .read(baseWalletProvider.notifier)
-        .requestDecrease(amount: amount);
+    final failure = await ref.read(baseWalletProvider.notifier).requestDecrease(amount: amount);
     if (!mounted) return;
     setState(() => _isActionLoading = false);
 
@@ -222,16 +217,12 @@ class _ErrorBody extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(LucideIcons.circleAlert,
-                color: AppColors.statusRed, size: 64),
+            const Icon(LucideIcons.circleAlert, color: AppColors.statusRed, size: 64),
             const SizedBox(height: AppDimensions.space16),
             Text(AppStrings.errorGeneric,
-                style: AppTextStyles.headlineSmall,
-                textAlign: TextAlign.center),
+                style: AppTextStyles.headlineSmall, textAlign: TextAlign.center),
             const SizedBox(height: AppDimensions.space8),
-            Text(message,
-                style: AppTextStyles.bodySmall,
-                textAlign: TextAlign.center),
+            Text(message, style: AppTextStyles.bodySmall, textAlign: TextAlign.center),
             const SizedBox(height: AppDimensions.space24),
             OutlinedButton.icon(
               onPressed: onRetry,
@@ -357,8 +348,7 @@ class _ActiveDashboard extends StatefulWidget {
   State<_ActiveDashboard> createState() => _ActiveDashboardState();
 }
 
-class _ActiveDashboardState extends State<_ActiveDashboard>
-{
+class _ActiveDashboardState extends State<_ActiveDashboard> {
   int _tabIndex = 0; // 0 = Resumen, 1 = Movimientos
   final _scrollController = ScrollController();
 
@@ -868,7 +858,8 @@ class _IncreaseConfirmationDialog extends StatelessWidget {
         children: [
           Text(
             'Se agregarán ${amount.toCop} a tu base.\nEsta acción quedará registrada con la hora exacta.',
-            style: AppTextStyles.bodyMedium.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: AppTextStyles.bodyMedium
+                .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppDimensions.space16),
@@ -1041,7 +1032,8 @@ class _DecreaseBaseSheetState extends State<_DecreaseBaseSheet> {
                       children: [
                         Text(
                           'Bajar Base a Caja',
-                          style: AppTextStyles.titleLarge.copyWith(color: Theme.of(context).colorScheme.onSurface),
+                          style: AppTextStyles.titleLarge
+                              .copyWith(color: Theme.of(context).colorScheme.onSurface),
                         ),
                         Text(
                           'Disponible para bajar: ${widget.maxAllowed.toCop}',
@@ -1076,9 +1068,7 @@ class _DecreaseBaseSheetState extends State<_DecreaseBaseSheet> {
                   for (final q in _quickAmounts)
                     ActionChip(
                       label: Text('\$${q ~/ 1000}k'),
-                      avatar: q == _amount
-                          ? const Icon(LucideIcons.check, size: 16)
-                          : null,
+                      avatar: q == _amount ? const Icon(LucideIcons.check, size: 16) : null,
                       backgroundColor: q == _amount
                           ? AppColors.statusOrange.withValues(alpha: 0.15)
                           : Theme.of(context).colorScheme.surfaceContainerLowest,
@@ -1089,10 +1079,10 @@ class _DecreaseBaseSheetState extends State<_DecreaseBaseSheet> {
                         width: q == _amount ? 1.5 : 1,
                       ),
                       labelStyle: TextStyle(
-                        fontWeight: q == _amount
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                        color: q == _amount ? AppColors.statusOrange : Theme.of(context).colorScheme.onSurface,
+                        fontWeight: q == _amount ? FontWeight.bold : FontWeight.normal,
+                        color: q == _amount
+                            ? AppColors.statusOrange
+                            : Theme.of(context).colorScheme.onSurface,
                       ),
                       onPressed: () => _selectAmount(q),
                     ),
@@ -1142,9 +1132,8 @@ class _DecreaseBaseSheetState extends State<_DecreaseBaseSheet> {
                     borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
                     borderSide: const BorderSide(color: AppColors.statusOrange, width: 1.5),
                   ),
-                  errorText: isExceeded
-                      ? 'No puedes descargar más de ${widget.maxAllowed.toCop}'
-                      : null,
+                  errorText:
+                      isExceeded ? 'No puedes descargar más de ${widget.maxAllowed.toCop}' : null,
                 ),
                 style: AppTextStyles.headlineSmall.copyWith(
                   color: AppColors.statusOrange,
@@ -1185,9 +1174,7 @@ class _DecreaseBaseSheetState extends State<_DecreaseBaseSheet> {
                   ),
                   icon: const Icon(LucideIcons.circleCheck),
                   label: Text(
-                    isValid
-                        ? 'Confirmar Descarga (${_amount.toCop})'
-                        : 'Ingresa un monto válido',
+                    isValid ? 'Confirmar Descarga (${_amount.toCop})' : 'Ingresa un monto válido',
                     style: AppTextStyles.labelLarge.copyWith(
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -1265,9 +1252,8 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
   void _selectBottle(BaseTransactionEntity tx) {
     setState(() {
       _selectedTxId = tx.id;
-      final targetAmount = tx.amount > widget.summary.totalLiquorDebt
-          ? widget.summary.totalLiquorDebt
-          : tx.amount;
+      final targetAmount =
+          tx.amount > widget.summary.totalLiquorDebt ? widget.summary.totalLiquorDebt : tx.amount;
       _amount = targetAmount;
       _amountController.text = targetAmount.toString();
       _noteController.text = 'Pago en caja: ${tx.note ?? "Botella"}';
@@ -1353,7 +1339,8 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
                       children: [
                         Text(
                           'Pagar Botella en Caja',
-                          style: AppTextStyles.titleLarge.copyWith(color: Theme.of(context).colorScheme.onSurface),
+                          style: AppTextStyles.titleLarge
+                              .copyWith(color: Theme.of(context).colorScheme.onSurface),
                         ),
                         Text(
                           'Deuda de licor pendiente: ${maxAllowed.toCop}',
@@ -1419,8 +1406,7 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
 
                       return InkWell(
                         onTap: () => _selectBottle(tx),
-                        borderRadius:
-                            BorderRadius.circular(AppDimensions.radiusMd),
+                        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppDimensions.space12,
@@ -1430,8 +1416,7 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
                             color: isSelected
                                 ? AppColors.statusPurple.withValues(alpha: 0.12)
                                 : Theme.of(context).colorScheme.surfaceContainerLowest,
-                            borderRadius:
-                                BorderRadius.circular(AppDimensions.radiusMd),
+                            borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                             border: Border.all(
                               color: isSelected
                                   ? AppColors.statusPurple
@@ -1442,9 +1427,7 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
                           child: Row(
                             children: [
                               Icon(
-                                isSelected
-                                    ? LucideIcons.circleCheck
-                                    : LucideIcons.circle,
+                                isSelected ? LucideIcons.circleCheck : LucideIcons.circle,
                                 color: isSelected
                                     ? AppColors.statusPurple
                                     : Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1453,16 +1436,14 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
                               const SizedBox(width: AppDimensions.space10),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       tx.note ?? 'Botella de licor',
                                       style: AppTextStyles.titleSmall.copyWith(
                                         color: Theme.of(context).colorScheme.onSurface,
-                                        fontWeight: isSelected
-                                            ? FontWeight.bold
-                                            : FontWeight.normal,
+                                        fontWeight:
+                                            isSelected ? FontWeight.bold : FontWeight.normal,
                                       ),
                                     ),
                                     Text(
@@ -1535,9 +1516,7 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
                     borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
                     borderSide: const BorderSide(color: AppColors.statusPurple, width: 1.5),
                   ),
-                  errorText: isExceeded
-                      ? 'No puedes liquidar más de ${maxAllowed.toCop}'
-                      : null,
+                  errorText: isExceeded ? 'No puedes liquidar más de ${maxAllowed.toCop}' : null,
                 ),
                 style: AppTextStyles.headlineSmall.copyWith(
                   color: AppColors.statusPurple,
@@ -1595,7 +1574,8 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
                     children: [
                       Text(
                         'Deuda restante:',
-                        style: AppTextStyles.bodyMedium.copyWith(color: Theme.of(context).colorScheme.onSurface),
+                        style: AppTextStyles.bodyMedium
+                            .copyWith(color: Theme.of(context).colorScheme.onSurface),
                       ),
                       Text(
                         (maxAllowed - _amount).toCop,
@@ -1620,9 +1600,7 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
                           Navigator.of(context).pop(
                             _LiquorSettlementResult(
                               amount: _amount,
-                              note: noteText.isEmpty
-                                  ? 'Pago de licor en caja'
-                                  : noteText,
+                              note: noteText.isEmpty ? 'Pago de licor en caja' : noteText,
                             ),
                           );
                         }
@@ -1654,4 +1632,3 @@ class _SettleLiquorSheetState extends State<_SettleLiquorSheet> {
     );
   }
 }
-

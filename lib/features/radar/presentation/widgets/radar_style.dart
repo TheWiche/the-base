@@ -45,8 +45,7 @@ TextStyle radarText(
     );
 
 /// Fondo de tarjeta con tinte de urgencia sobre el fondo de la página.
-Color radarTintedBackground(BuildContext context, Color tint, double alpha) =>
-    Color.alphaBlend(
+Color radarTintedBackground(BuildContext context, Color tint, double alpha) => Color.alphaBlend(
       tint.withValues(alpha: alpha),
       Theme.of(context).scaffoldBackgroundColor,
     );

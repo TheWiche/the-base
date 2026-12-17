@@ -260,20 +260,15 @@ abstract final class AppTextStyles {
 
   // ── Convenience: apply color to any style ─────────────────────────
 
-  static TextStyle dark(TextStyle base) =>
-      base.copyWith(color: AppColors.darkOnBackground);
+  static TextStyle dark(TextStyle base) => base.copyWith(color: AppColors.darkOnBackground);
 
-  static TextStyle light(TextStyle base) =>
-      base.copyWith(color: AppColors.lightOnBackground);
+  static TextStyle light(TextStyle base) => base.copyWith(color: AppColors.lightOnBackground);
 
-  static TextStyle brand(TextStyle base) =>
-      base.copyWith(color: AppColors.brand);
+  static TextStyle brand(TextStyle base) => base.copyWith(color: AppColors.brand);
 
-  static TextStyle red(TextStyle base) =>
-      base.copyWith(color: AppColors.statusRed);
+  static TextStyle red(TextStyle base) => base.copyWith(color: AppColors.statusRed);
 
-  static TextStyle green(TextStyle base) =>
-      base.copyWith(color: AppColors.statusGreen);
+  static TextStyle green(TextStyle base) => base.copyWith(color: AppColors.statusGreen);
 
   // ── TextTheme builders ─────────────────────────────────────────────
 

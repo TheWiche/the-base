@@ -1,4 +1,5 @@
 /// Time formatters that match the PWA output exactly.
+library;
 
 /// `07:23 p. m.` (12-hour, zero padded, Spanish a. m./p. m.).
 String formatTime12h(DateTime d) {
@@ -25,11 +26,32 @@ const _weekdays = [
   'Sábado',
 ];
 const _monthsShort = [
-  'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
 ];
 const _monthsLong = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
-  'septiembre', 'octubre', 'noviembre', 'diciembre',
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
 ];
 
 /// `Lunes 4 de mayo 2026 · 19:23` (`formatDateLong` de la PWA).
@@ -46,4 +68,3 @@ String formatDayMonth(DateTime d) => '${d.day}/${d.month}';
 /// `4 may · 19:05` (`formatDateCompact` de la PWA).
 String formatDateCompact(DateTime d) =>
     '${d.day} ${_monthsShort[d.month - 1]} · ${formatTimeHHmm(d)}';
-

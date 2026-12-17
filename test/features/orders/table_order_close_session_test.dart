@@ -52,8 +52,7 @@ void main() {
     expect(failure, isNull);
   });
 
-  test('TableOrderNotifier.closeSession returns Failure when repository fails',
-      () async {
+  test('TableOrderNotifier.closeSession returns Failure when repository fails', () async {
     final mockRepo = _MockOrderRepository()
       ..closeSessionResult = const Err(
         BusinessRuleFailure(

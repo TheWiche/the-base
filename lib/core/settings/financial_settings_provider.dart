@@ -21,10 +21,8 @@ class FinancialSettingsNotifier extends Notifier<FinancialSettings> {
   FinancialSettings build() {
     final prefs = ref.read(sharedPreferencesProvider);
     return FinancialSettings(
-      baseAmount:
-          prefs.getInt(_kBaseAmountKey) ?? FinancialConstants.initialBase,
-      incrementStep:
-          prefs.getInt(_kIncrementStepKey) ?? FinancialConstants.baseIncrement,
+      baseAmount: prefs.getInt(_kBaseAmountKey) ?? FinancialConstants.initialBase,
+      incrementStep: prefs.getInt(_kIncrementStepKey) ?? FinancialConstants.baseIncrement,
     );
   }
 
@@ -41,7 +39,6 @@ class FinancialSettingsNotifier extends Notifier<FinancialSettings> {
   }
 }
 
-final financialSettingsProvider =
-    NotifierProvider<FinancialSettingsNotifier, FinancialSettings>(
+final financialSettingsProvider = NotifierProvider<FinancialSettingsNotifier, FinancialSettings>(
   FinancialSettingsNotifier.new,
 );

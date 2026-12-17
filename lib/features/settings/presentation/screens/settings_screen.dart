@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/database/isar_service.dart';
 import '../../../../core/extensions/int_extensions.dart';
@@ -12,7 +13,6 @@ import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/master_ticket_view.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Pantalla de Ajustes — estilo tiquete: nombre del bar, base inicial y paso
 /// de incremento/decremento configurables, y tema.
@@ -39,12 +39,14 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 Text(
                   barName.toUpperCase(),
-                  style: AppTextStyles.receiptTitle.copyWith(color: Theme.of(context).colorScheme.onSurface),
+                  style: AppTextStyles.receiptTitle
+                      .copyWith(color: Theme.of(context).colorScheme.onSurface),
                   textAlign: TextAlign.center,
                 ),
                 Text(
                   'Encabeza tus tiquetes y facturas',
-                  style: AppTextStyles.receiptSmall.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  style: AppTextStyles.receiptSmall
+                      .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                   textAlign: TextAlign.center,
                 ),
                 const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
@@ -60,7 +62,7 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 20),
 
           // ── Base financiera ─────────────────────────────────────────
-          _SectionLabel('BASE Y TURNO'),
+          const _SectionLabel('BASE Y TURNO'),
           Card(
             margin: EdgeInsets.zero,
             child: Column(
@@ -105,7 +107,7 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 20),
 
           // ── Apariencia ──────────────────────────────────────────────
-          _SectionLabel('APARIENCIA'),
+          const _SectionLabel('APARIENCIA'),
           Card(
             margin: EdgeInsets.zero,
             child: Column(
@@ -117,8 +119,7 @@ class SettingsScreen extends ConsumerWidget {
                     activeColor: AppColors.primary,
                     secondary: Icon(mode.icon, color: AppColors.primary),
                     title: Text(mode.label, style: AppTextStyles.bodyMedium),
-                    onChanged: (v) =>
-                        ref.read(themeModeProvider.notifier).setMode(v!),
+                    onChanged: (v) => ref.read(themeModeProvider.notifier).setMode(v!),
                   ),
               ],
             ),
@@ -126,7 +127,7 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 20),
 
           // ── Mantenimiento y Caché ──────────────────────────────────
-          _SectionLabel('MANTENIMIENTO Y CACHÉ'),
+          const _SectionLabel('MANTENIMIENTO Y CACHÉ'),
           Card(
             margin: EdgeInsets.zero,
             child: Column(
@@ -152,9 +153,7 @@ class SettingsScreen extends ConsumerWidget {
             child: Text(
               'The Base — Billetera del Mesero',
               style: AppTextStyles.bodySmall.copyWith(
-                color: isDark
-                    ? AppColors.darkOnSurfaceVariant
-                    : AppColors.lightOnSurfaceVariant,
+                color: isDark ? AppColors.darkOnSurfaceVariant : AppColors.lightOnSurfaceVariant,
               ),
             ),
           ),
@@ -237,8 +236,7 @@ class SettingsScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(LucideIcons.trash2,
-            color: AppColors.statusRed, size: 36),
+        icon: const Icon(LucideIcons.trash2, color: AppColors.statusRed, size: 36),
         title: const Text('¿Purgar historial y caché?'),
         content: const Text(
           'Se eliminarán todos los turnos del historial, mesas y cobros acumulados '
@@ -299,10 +297,12 @@ class _PaperActionRow extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(label,
-                  style: AppTextStyles.receiptBody.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+                  style: AppTextStyles.receiptBody
+                      .copyWith(color: Theme.of(context).colorScheme.onSurface)),
             ),
             Text(value,
-                style: AppTextStyles.receiptBodyBold.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+                style: AppTextStyles.receiptBodyBold
+                    .copyWith(color: Theme.of(context).colorScheme.onSurface)),
             const SizedBox(width: 6),
             Icon(LucideIcons.pen, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
           ],
@@ -327,5 +327,3 @@ class _SectionLabel extends StatelessWidget {
     );
   }
 }
-
-

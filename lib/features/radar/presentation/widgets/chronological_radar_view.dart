@@ -107,21 +107,18 @@ class _ChronoRow extends StatelessWidget {
                 children: [
                   Text(
                     '${item.quantity}× ${item.productName}',
-                    style: radarText(15, FontWeight.w700, scheme.onSurface,
-                        height: 1.35),
+                    style: radarText(15, FontWeight.w700, scheme.onSurface, height: 1.35),
                   ),
                   if (item.note != null && item.note!.isNotEmpty)
                     Text(
                       '↳ ${item.note}',
-                      style: radarText(12, FontWeight.w400, AppColors.primary,
-                          italic: true),
+                      style: radarText(12, FontWeight.w400, AppColors.primary, italic: true),
                     ),
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       radarTableInline(radarItem.tableNumber, radarItem.tableApodo),
-                      style: radarText(
-                          12, FontWeight.w600, scheme.onSurfaceVariant),
+                      style: radarText(12, FontWeight.w600, scheme.onSurfaceVariant),
                     ),
                   ),
                 ],
@@ -143,8 +140,7 @@ class _ChronoRow extends StatelessWidget {
                   children: [
                     const Icon(LucideIcons.check, size: 16, color: Colors.white),
                     const SizedBox(width: 6),
-                    Text('Entregar',
-                        style: radarText(13, FontWeight.w800, Colors.white)),
+                    Text('Entregar', style: radarText(13, FontWeight.w800, Colors.white)),
                   ],
                 ),
               ),

@@ -21,8 +21,6 @@ final class GetWalletSummaryUseCase {
   /// The stream never completes — it lives as long as the Riverpod notifier
   /// is alive. Errors from Isar are propagated as stream errors.
   Stream<WalletSummary> call() {
-    return _repository
-        .watchTransactions()
-        .map(WalletSummary.fromTransactions);
+    return _repository.watchTransactions().map(WalletSummary.fromTransactions);
   }
 }

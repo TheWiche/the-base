@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../theme/theme_provider.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Íconos elegibles para categorías del menú — lista curada, solo temática de
 /// bar/restaurante (nada de emojis). key estable → ícono Material.
@@ -95,14 +95,11 @@ class CategoryIconsNotifier extends Notifier<Map<String, String>> {
   }
 
   void _persist() {
-    ref
-        .read(sharedPreferencesProvider)
-        .setString(_kCategoryIconsKey, jsonEncode(state));
+    ref.read(sharedPreferencesProvider).setString(_kCategoryIconsKey, jsonEncode(state));
   }
 }
 
-final categoryIconsProvider =
-    NotifierProvider<CategoryIconsNotifier, Map<String, String>>(
+final categoryIconsProvider = NotifierProvider<CategoryIconsNotifier, Map<String, String>>(
   CategoryIconsNotifier.new,
 );
 

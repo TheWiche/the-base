@@ -76,9 +76,7 @@ final class OrderRepositoryImpl implements IOrderRepository {
 
   @override
   Stream<List<TableSessionEntity>> watchActiveSessions() {
-    return _db.tableSessions
-        .watchLazy(fireImmediately: true)
-        .asyncMap((_) async {
+    return _db.tableSessions.watchLazy(fireImmediately: true).asyncMap((_) async {
       final models = await _db.tableSessions
           .filter()
           .statusEqualTo(TableStatus.open)
@@ -141,15 +139,15 @@ final class OrderRepositoryImpl implements IOrderRepository {
       // Verify the session exists and is active before writing.
       final session = await _db.tableSessions.get(params.tableSessionId);
       if (session == null) {
-        return Err(
+        return const Err(
           NotFoundFailure(
             message: 'Mesa no encontrada. Recarga y vuelve a intentarlo.',
           ),
         );
       }
       if (!session.status.isActive) {
-        return Err(
-          const BusinessRuleFailure(
+        return const Err(
+          BusinessRuleFailure(
             message: 'No se pueden agregar ítems a una mesa cerrada.',
           ),
         );
@@ -217,15 +215,15 @@ final class OrderRepositoryImpl implements IOrderRepository {
     try {
       final session = await _db.tableSessions.get(sessionId);
       if (session == null) {
-        return Err(
+        return const Err(
           NotFoundFailure(
             message: 'Mesa no encontrada. Recarga y vuelve a intentarlo.',
           ),
         );
       }
       if (!session.status.isActive) {
-        return Err(
-          const BusinessRuleFailure(
+        return const Err(
+          BusinessRuleFailure(
             message: 'No se pueden agregar ítems a una mesa cerrada.',
           ),
         );
@@ -292,8 +290,8 @@ final class OrderRepositoryImpl implements IOrderRepository {
 
       // Guard: paid items cannot be cancelled.
       if (model.isPaid) {
-        return Err(
-          const BusinessRuleFailure(
+        return const Err(
+          BusinessRuleFailure(
             message: 'Este ítem ya fue pagado y no puede cancelarse.',
           ),
         );
@@ -350,12 +348,12 @@ final class OrderRepositoryImpl implements IOrderRepository {
         return Err(NotFoundFailure(message: 'Ítem #$itemId no encontrado.'));
       }
       if (model.category != ProductCategory.liquor) {
-        return Err(const BusinessRuleFailure(
+        return const Err(BusinessRuleFailure(
           message: 'Solo las botellas de licor se pueden completar.',
         ));
       }
       if (model.isPaid) {
-        return Ok(null);
+        return const Ok(null);
       }
 
       final now = DateTime.now();
@@ -391,13 +389,9 @@ final class OrderRepositoryImpl implements IOrderRepository {
   @override
   Future<Result<List<TableSessionEntity>>> getClosedSessions() async {
     try {
-      final models = await _db.tableSessions
-          .filter()
-          .statusEqualTo(TableStatus.closed)
-          .findAll();
+      final models = await _db.tableSessions.filter().statusEqualTo(TableStatus.closed).findAll();
       models.sort(
-        (a, b) =>
-            (b.closedAt ?? b.openedAt).compareTo(a.closedAt ?? a.openedAt),
+        (a, b) => (b.closedAt ?? b.openedAt).compareTo(a.closedAt ?? a.openedAt),
       );
       return Ok(models.map((m) => m.toEntity()).toList());
     } on IsarError catch (e, st) {
@@ -419,8 +413,8 @@ final class OrderRepositoryImpl implements IOrderRepository {
         );
       }
       if (model.status != TableStatus.closed) {
-        return Err(
-          const BusinessRuleFailure(
+        return const Err(
+          BusinessRuleFailure(
             message: 'Solo se pueden reactivar mesas cerradas.',
           ),
         );
@@ -452,32 +446,20 @@ final class OrderRepositoryImpl implements IOrderRepository {
         return Ok(session.toEntity());
       }
 
-      final items = await _db.orderItems
-          .filter()
-          .tableSessionIdEqualTo(sessionId)
-          .findAll();
+      final items = await _db.orderItems.filter().tableSessionIdEqualTo(sessionId).findAll();
 
-      final activeItems =
-          items.where((i) => i.status != OrderItemStatus.cancelled).toList();
+      final activeItems = items.where((i) => i.status != OrderItemStatus.cancelled).toList();
 
-      final payments = await _db.paymentReceipts
-          .filter()
-          .tableSessionIdEqualTo(sessionId)
-          .findAll();
+      final payments =
+          await _db.paymentReceipts.filter().tableSessionIdEqualTo(sessionId).findAll();
 
       final totalBill = activeItems.fold<int>(0, (s, i) => s + (i.price * i.quantity));
-      final totalPaid =
-          payments.fold<int>(0, (s, p) => s + (p.amountPaid - p.changeGiven));
+      final totalPaid = payments.fold<int>(0, (s, p) => s + (p.amountPaid - p.changeGiven));
 
-      final isFullyCovered =
-          activeItems.isNotEmpty && totalPaid >= totalBill && totalBill > 0;
-      final allItemsPaid =
-          activeItems.isNotEmpty && activeItems.every((i) => i.isPaid);
+      final isFullyCovered = activeItems.isNotEmpty && totalPaid >= totalBill && totalBill > 0;
+      final allItemsPaid = activeItems.isNotEmpty && activeItems.every((i) => i.isPaid);
 
-      if (activeItems.isEmpty ||
-          isFullyCovered ||
-          allItemsPaid ||
-          totalBill <= totalPaid) {
+      if (activeItems.isEmpty || isFullyCovered || allItemsPaid || totalBill <= totalPaid) {
         final now = DateTime.now();
         for (final item in activeItems) {
           item.isPaid = true;
@@ -505,7 +487,7 @@ final class OrderRepositoryImpl implements IOrderRepository {
         final pending = totalBill - totalPaid;
         return Err(BusinessRuleFailure(
           message:
-              'La mesa tiene un saldo pendiente de \$${pending}. Debe liquidarse antes de cerrar.',
+              'La mesa tiene un saldo pendiente de \$$pending. Debe liquidarse antes de cerrar.',
         ));
       }
     } on IsarError catch (e, st) {
@@ -533,20 +515,16 @@ final class OrderRepositoryImpl implements IOrderRepository {
           .findAll();
 
       if (activeItems.isNotEmpty) {
-        return Err(
-          const BusinessRuleFailure(
-            message:
-                'No se puede eliminar una mesa con ítems pendientes o pagados.',
+        return const Err(
+          BusinessRuleFailure(
+            message: 'No se puede eliminar una mesa con ítems pendientes o pagados.',
           ),
         );
       }
 
       // Collect all item IDs (cancelled only at this point).
-      final allItemIds = await _db.orderItems
-          .filter()
-          .tableSessionIdEqualTo(sessionId)
-          .idProperty()
-          .findAll();
+      final allItemIds =
+          await _db.orderItems.filter().tableSessionIdEqualTo(sessionId).idProperty().findAll();
 
       await IsarService.write((db) async {
         if (allItemIds.isNotEmpty) {
@@ -571,8 +549,8 @@ final class OrderRepositoryImpl implements IOrderRepository {
       if (model == null) return const Ok(null); // idempotent
 
       if (model.status != OrderItemStatus.cancelled) {
-        return Err(
-          const BusinessRuleFailure(
+        return const Err(
+          BusinessRuleFailure(
             message: 'Solo se pueden eliminar ítems cancelados.',
           ),
         );
@@ -633,8 +611,8 @@ final class OrderRepositoryImpl implements IOrderRepository {
 
       // Only pending items can be delivered.
       if (model.status == OrderItemStatus.cancelled) {
-        return Err(
-          const BusinessRuleFailure(
+        return const Err(
+          BusinessRuleFailure(
             message: 'Un ítem cancelado no puede marcarse como entregado.',
           ),
         );
@@ -718,9 +696,7 @@ final class OrderRepositoryImpl implements IOrderRepository {
 
   @override
   Stream<List<OrderItemEntity>> watchTableItems(int sessionId) {
-    return _db.orderItems
-        .watchLazy(fireImmediately: true)
-        .asyncMap((_) async {
+    return _db.orderItems.watchLazy(fireImmediately: true).asyncMap((_) async {
       final models = await _db.orderItems
           .filter()
           .tableSessionIdEqualTo(sessionId)
@@ -732,9 +708,7 @@ final class OrderRepositoryImpl implements IOrderRepository {
 
   @override
   Stream<List<OrderItemEntity>> watchUnpaidLiquorItems() {
-    return _db.orderItems
-        .watchLazy(fireImmediately: true)
-        .asyncMap((_) async {
+    return _db.orderItems.watchLazy(fireImmediately: true).asyncMap((_) async {
       final models = await _db.orderItems
           .filter()
           .categoryEqualTo(ProductCategory.liquor)
@@ -781,8 +755,7 @@ final class OrderRepositoryImpl implements IOrderRepository {
     if (pendingModels.isEmpty) return [];
 
     // 2. Collect the unique session IDs referenced by those items.
-    final sessionIds =
-        pendingModels.map((m) => m.tableSessionId).toSet().toList();
+    final sessionIds = pendingModels.map((m) => m.tableSessionId).toSet().toList();
 
     // 3. Batch-fetch all relevant sessions in one Isar call (no N+1).
     final sessionModels = await _db.tableSessions.getAll(sessionIds);
@@ -848,6 +821,5 @@ extension _OrderItemMapper on OrderItem {
 // ── TableStatus extension (for isActive helper) ───────────────────────────────
 
 extension _TableStatusX on TableStatus {
-  bool get isActive =>
-      this == TableStatus.open || this == TableStatus.partiallyPaid;
+  bool get isActive => this == TableStatus.open || this == TableStatus.partiallyPaid;
 }

@@ -157,8 +157,8 @@ void main() {
           profit: 45000, report: _report(gross: 250000, tables: 5)),
       _snap(1, DateTime(2026, 5, 3, 22), profit: -8000),
     ];
-    await t.pumpWidget(app(const ShiftHistoryScreen(),
-        [shiftHistoryProvider.overrideWith((ref) async => snaps)]));
+    await t.pumpWidget(
+        app(const ShiftHistoryScreen(), [shiftHistoryProvider.overrideWith((ref) async => snaps)]));
     await t.pumpAndSettle();
 
     expect(find.text('Historial de Turnos'), findsOneWidget);
@@ -247,8 +247,8 @@ void main() {
           ])),
       _snap(2, DateTime(2026, 5, 2), profit: -10000),
     ];
-    await t.pumpWidget(app(const ReportsScreen(),
-        [shiftHistoryProvider.overrideWith((ref) async => snaps)]));
+    await t.pumpWidget(
+        app(const ReportsScreen(), [shiftHistoryProvider.overrideWith((ref) async => snaps)]));
     await t.pumpAndSettle();
 
     expect(find.text('LA BONANZA · Analítica de turnos'), findsOneWidget);
@@ -267,8 +267,8 @@ void main() {
   testWidgets('reports with a single shift hide the worst-shift card', (t) async {
     tall(t);
     await t.pumpWidget(app(const ReportsScreen(), [
-      shiftHistoryProvider.overrideWith(
-          (ref) async => [_snap(1, DateTime(2026, 5, 1), profit: 1000)]),
+      shiftHistoryProvider
+          .overrideWith((ref) async => [_snap(1, DateTime(2026, 5, 1), profit: 1000)]),
     ]));
     await t.pumpAndSettle();
     expect(find.text('MEJOR TURNO'), findsOneWidget);

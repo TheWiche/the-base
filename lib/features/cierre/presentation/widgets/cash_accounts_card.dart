@@ -150,9 +150,8 @@ class CashAccountsCard extends StatelessWidget {
                 OverviewRow(
                   label: 'Efectivo Esperado en Mano',
                   value: summary.expectedCashInHand.toCop,
-                  color: summary.expectedCashInHand >= 0
-                      ? AppColors.statusGreen
-                      : AppColors.statusRed,
+                  color:
+                      summary.expectedCashInHand >= 0 ? AppColors.statusGreen : AppColors.statusRed,
                   bold: true,
                 ),
                 OverviewRow(

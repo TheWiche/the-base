@@ -7,8 +7,7 @@ import 'package:path_provider/path_provider.dart';
 Future<Directory> transferPhotosDir() async {
   final Directory base;
   if (!kIsWeb && Platform.isAndroid) {
-    base = await getExternalStorageDirectory() ??
-        await getApplicationDocumentsDirectory();
+    base = await getExternalStorageDirectory() ?? await getApplicationDocumentsDirectory();
   } else {
     base = await getApplicationDocumentsDirectory();
   }
@@ -20,14 +19,10 @@ Future<Directory> transferPhotosDir() async {
 /// Lista las imágenes guardadas (jpg/png), más recientes primero.
 Future<List<File>> listTransferPhotos() async {
   final dir = await transferPhotosDir();
-  final files = dir
-      .listSync()
-      .whereType<File>()
-      .where((f) {
-        final p = f.path.toLowerCase();
-        return p.endsWith('.jpg') || p.endsWith('.jpeg') || p.endsWith('.png');
-      })
-      .toList()
+  final files = dir.listSync().whereType<File>().where((f) {
+    final p = f.path.toLowerCase();
+    return p.endsWith('.jpg') || p.endsWith('.jpeg') || p.endsWith('.png');
+  }).toList()
     ..sort((a, b) => b.statSync().modified.compareTo(a.statSync().modified));
   return files;
 }

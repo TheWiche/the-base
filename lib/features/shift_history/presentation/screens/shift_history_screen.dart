@@ -29,15 +29,13 @@ class ShiftHistoryScreen extends ConsumerWidget {
           PwaPageHeader(
             title: 'Historial de Turnos',
             subtitle: '$count ${count == 1 ? 'turno cerrado' : 'turnos cerrados'}',
-            onBack: () =>
-                context.canPop() ? context.pop() : context.go('/cierre'),
+            onBack: () => context.canPop() ? context.pop() : context.go('/cierre'),
             actions: [
               InkWell(
                 onTap: () => context.push('/reportes'),
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: scheme.surface,
                     borderRadius: BorderRadius.circular(12),
@@ -46,8 +44,7 @@ class ShiftHistoryScreen extends ConsumerWidget {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(LucideIcons.chartColumn,
-                          size: 15, color: AppColors.primary),
+                      Icon(LucideIcons.chartColumn, size: 15, color: AppColors.primary),
                       SizedBox(width: 6),
                       Text(
                         'Reportes',
@@ -66,8 +63,7 @@ class ShiftHistoryScreen extends ConsumerWidget {
           ),
           Expanded(
             child: historyAsync.when(
-              loading: () =>
-                  const HistoryLoading('Cargando historial de turnos...'),
+              loading: () => const HistoryLoading('Cargando historial de turnos...'),
               error: (e, _) => const HistoryLoading('Error al cargar el historial.'),
               data: (snapshots) => ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
@@ -85,8 +81,7 @@ class ShiftHistoryScreen extends ConsumerWidget {
                       _ShiftCard(
                         snapshot: snapshots[i],
                         turnNumber: snapshots.length - i,
-                        onTap: () =>
-                            context.push('/cierre/historial/${snapshots[i].id}'),
+                        onTap: () => context.push('/cierre/historial/${snapshots[i].id}'),
                       ),
                     ],
                 ],
@@ -114,10 +109,8 @@ class _ShiftCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final report = snapshot.report;
-    final profitColor =
-        snapshot.netProfit >= 0 ? AppColors.statusGreen : AppColors.statusRed;
-    final sold = report?.grossSales ??
-        snapshot.cashPaymentsTotal + snapshot.verifiedTransfersTotal;
+    final profitColor = snapshot.netProfit >= 0 ? AppColors.statusGreen : AppColors.statusRed;
+    final sold = report?.grossSales ?? snapshot.cashPaymentsTotal + snapshot.verifiedTransfersTotal;
 
     return PaperCard(
       onTap: onTap,
@@ -152,8 +145,7 @@ class _ShiftCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronRight,
-                  size: 18, color: scheme.onSurfaceVariant),
+              Icon(LucideIcons.chevronRight, size: 18, color: scheme.onSurfaceVariant),
             ],
           ),
           const SizedBox(height: 12),

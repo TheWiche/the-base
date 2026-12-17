@@ -83,11 +83,8 @@ final class ShiftStats {
     }
 
     final chartData = snapshots.take(14).toList().reversed.toList();
-    final maxAbs = chartData
-        .map((s) => s.netProfit.abs())
-        .fold<int>(1, (a, b) => a > b ? a : b);
-    final topProducts = products.values.toList()
-      ..sort((a, b) => b.total.compareTo(a.total));
+    final maxAbs = chartData.map((s) => s.netProfit.abs()).fold<int>(1, (a, b) => a > b ? a : b);
+    final topProducts = products.values.toList()..sort((a, b) => b.total.compareTo(a.total));
 
     return ShiftStats(
       totalRevenue: totalRevenue,

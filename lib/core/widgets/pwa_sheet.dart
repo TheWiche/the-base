@@ -25,8 +25,7 @@ Future<T?> showPwaSheet<T>({
           child: Container(
             decoration: BoxDecoration(
               color: scheme.surface,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(20)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
               border: Border(top: BorderSide(color: scheme.outline)),
             ),
             clipBehavior: Clip.antiAlias,

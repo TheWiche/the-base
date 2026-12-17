@@ -77,10 +77,8 @@ class _BarBatchCard extends StatelessWidget {
     final mins = batch.elapsedMinutes;
 
     final background = switch (urgency) {
-      RadarUrgency.critical =>
-        radarTintedBackground(context, const Color(0xFFEF4444), 0.06),
-      RadarUrgency.warning =>
-        radarTintedBackground(context, const Color(0xFFD97706), 0.05),
+      RadarUrgency.critical => radarTintedBackground(context, const Color(0xFFEF4444), 0.06),
+      RadarUrgency.warning => radarTintedBackground(context, const Color(0xFFD97706), 0.05),
       RadarUrgency.normal => scheme.surface,
     };
 
@@ -132,23 +130,20 @@ class _BarBatchCard extends StatelessWidget {
                   children: [
                     Text(
                       batch.productName,
-                      style: radarText(17, FontWeight.w800, scheme.onSurface,
-                          height: 1.25),
+                      style: radarText(17, FontWeight.w800, scheme.onSurface, height: 1.25),
                     ),
                     if (batch.note != null && batch.note!.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
                             color: AppColors.primary.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
                             '↳ ${batch.note}',
-                            style: radarText(12.5, FontWeight.w600,
-                                AppColors.primaryDark,
+                            style: radarText(12.5, FontWeight.w600, AppColors.primaryDark,
                                 italic: true),
                           ),
                         ),
@@ -182,14 +177,12 @@ class _BarBatchCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(LucideIcons.utensilsCrossed,
-                        size: 14, color: scheme.onSurfaceVariant),
+                    Icon(LucideIcons.utensilsCrossed, size: 14, color: scheme.onSurfaceVariant),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         'Destinos por mesa (toca para despachar mesa):',
-                        style: radarText(
-                            12, FontWeight.w600, scheme.onSurfaceVariant),
+                        style: radarText(12, FontWeight.w600, scheme.onSurfaceVariant),
                       ),
                     ),
                   ],

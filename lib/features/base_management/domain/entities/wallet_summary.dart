@@ -124,8 +124,7 @@ final class WalletSummary {
 
   /// FORMULA: Total Vendido / Facturado = Ventas en Efectivo + Transferencias de Mesas + Comprobantes Sueltos
   /// Registra el volumen global de ventas para auditoría sin alterar el saldo del mesero.
-  int get totalSold =>
-      cashPaymentsTotal + verifiedTransfersTotal + standaloneTransfersTotal;
+  int get totalSold => cashPaymentsTotal + verifiedTransfersTotal + standaloneTransfersTotal;
 
   // ── State helpers ──────────────────────────────────────────────────────────
 
@@ -144,8 +143,7 @@ final class WalletSummary {
 
   /// Sorted transaction log (newest first) for display in history list.
   List<BaseTransactionEntity> get sortedTransactions => [
-        ...transactions
-          ..sort((a, b) => b.timestamp.compareTo(a.timestamp)),
+        ...transactions..sort((a, b) => b.timestamp.compareTo(a.timestamp)),
       ];
 
   // ── Factories ──────────────────────────────────────────────────────────────
@@ -213,19 +211,16 @@ final class WalletSummary {
         totalIncreases: totalIncreases ?? this.totalIncreases,
         totalDecreases: totalDecreases ?? this.totalDecreases,
         totalLiquorDebt: totalLiquorDebt ?? this.totalLiquorDebt,
-        verifiedTransfersTotal:
-            verifiedTransfersTotal ?? this.verifiedTransfersTotal,
+        verifiedTransfersTotal: verifiedTransfersTotal ?? this.verifiedTransfersTotal,
         cashPaymentsTotal: cashPaymentsTotal ?? this.cashPaymentsTotal,
-        servedStandardItemsTotal:
-            servedStandardItemsTotal ?? this.servedStandardItemsTotal,
+        servedStandardItemsTotal: servedStandardItemsTotal ?? this.servedStandardItemsTotal,
         transferTipsTotal: transferTipsTotal ?? this.transferTipsTotal,
-        verifiedLiquorPaymentsTotal: verifiedLiquorPaymentsTotal ?? this.verifiedLiquorPaymentsTotal,
+        verifiedLiquorPaymentsTotal:
+            verifiedLiquorPaymentsTotal ?? this.verifiedLiquorPaymentsTotal,
         physicalCashInHand: physicalCashInHand ?? this.physicalCashInHand,
-        standaloneTransfersTotal:
-            standaloneTransfersTotal ?? this.standaloneTransfersTotal,
+        standaloneTransfersTotal: standaloneTransfersTotal ?? this.standaloneTransfersTotal,
       );
 
   @override
-  String toString() =>
-      'WalletSummary(balance: $availableBalance, debt: $totalDebt)';
+  String toString() => 'WalletSummary(balance: $availableBalance, debt: $totalDebt)';
 }

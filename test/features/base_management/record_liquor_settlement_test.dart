@@ -14,12 +14,10 @@ class MockBaseRepository implements IBaseRepository {
   Future<bool> hasInitialBase() async => initialized;
 
   @override
-  Future<Result<List<BaseTransactionEntity>>> getAllTransactions() async =>
-      Ok(transactions);
+  Future<Result<List<BaseTransactionEntity>>> getAllTransactions() async => Ok(transactions);
 
   @override
-  Stream<List<BaseTransactionEntity>> watchTransactions() =>
-      Stream.value(transactions);
+  Stream<List<BaseTransactionEntity>> watchTransactions() => Stream.value(transactions);
 
   @override
   Future<Result<BaseTransactionEntity>> initializeShift({required int amount}) async {
@@ -238,4 +236,3 @@ void main() {
     });
   });
 }
-

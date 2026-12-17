@@ -33,7 +33,8 @@ void main() {
     );
   }
 
-  testWidgets('RadarScreen renders tripartite selector with 3 modes and displays Modo Barra by default',
+  testWidgets(
+      'RadarScreen renders tripartite selector with 3 modes and displays Modo Barra by default',
       (tester) async {
     final pendingItems = [
       PendingRadarItem(
@@ -166,8 +167,7 @@ void main() {
     expect(deliveredBatchIds, equals([101, 102]));
   });
 
-  testWidgets('Modo Barra triggers delivery for a specific table sub-batch chip',
-      (tester) async {
+  testWidgets('Modo Barra triggers delivery for a specific table sub-batch chip', (tester) async {
     final pendingItems = [
       PendingRadarItem(
         item: makeItem(
@@ -246,8 +246,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('delivered rows disappear at once even before the database confirms',
-      (tester) async {
+  testWidgets('delivered rows disappear at once even before the database confirms', (tester) async {
     final pending = [
       PendingRadarItem(
         item: makeItem(id: 301, sessionId: 10, name: 'Aguila', quantity: 2),

@@ -45,8 +45,7 @@ final class RadarBarBatch {
   final DateTime oldestOrderedAt;
 
   /// Retorna todos los IDs de ítems que componen este lote consolidado.
-  List<int> get allItemIds =>
-      tableDestinations.expand((td) => td.itemIds).toList();
+  List<int> get allItemIds => tableDestinations.expand((td) => td.itemIds).toList();
 
   /// Tiempo transcurrido desde el pedido más antiguo de este producto.
   Duration get elapsed => DateTime.now().difference(oldestOrderedAt);
@@ -67,7 +66,8 @@ extension PendingRadarItemBarGrouping on List<PendingRadarItem> {
     if (isEmpty) return const [];
 
     // Agrupación funcional por producto idéntico + nota
-    final Map<String, ({String productName, String? note, List<PendingRadarItem> items})> productGroups = {};
+    final Map<String, ({String productName, String? note, List<PendingRadarItem> items})>
+        productGroups = {};
 
     for (final radarItem in this) {
       final rawName = radarItem.item.productName.trim();
@@ -98,9 +98,7 @@ extension PendingRadarItemBarGrouping on List<PendingRadarItem> {
         final first = tItems.first;
         final totalQty = tItems.fold<int>(0, (sum, i) => sum + i.item.quantity);
         final itemIds = tItems.map((i) => i.item.id).toList();
-        final oldest = tItems
-            .map((i) => i.item.orderedAt)
-            .reduce((a, b) => a.isBefore(b) ? a : b);
+        final oldest = tItems.map((i) => i.item.orderedAt).reduce((a, b) => a.isBefore(b) ? a : b);
 
         return RadarBarSubBatch(
           tableSessionId: entry.key,
@@ -113,11 +111,9 @@ extension PendingRadarItemBarGrouping on List<PendingRadarItem> {
       }).toList()
         ..sort((a, b) => a.oldestOrderedAt.compareTo(b.oldestOrderedAt));
 
-      final batchTotalQty =
-          tableDestinations.fold<int>(0, (sum, td) => sum + td.quantity);
-      final batchOldest = tableDestinations
-          .map((td) => td.oldestOrderedAt)
-          .reduce((a, b) => a.isBefore(b) ? a : b);
+      final batchTotalQty = tableDestinations.fold<int>(0, (sum, td) => sum + td.quantity);
+      final batchOldest =
+          tableDestinations.map((td) => td.oldestOrderedAt).reduce((a, b) => a.isBefore(b) ? a : b);
 
       return RadarBarBatch(
         productName: group.productName,

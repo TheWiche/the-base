@@ -39,9 +39,7 @@ final class PendingRadarItem {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is PendingRadarItem &&
-          runtimeType == other.runtimeType &&
-          item.id == other.item.id;
+      other is PendingRadarItem && runtimeType == other.runtimeType && item.id == other.item.id;
 
   @override
   int get hashCode => item.id.hashCode;
@@ -74,8 +72,7 @@ final class RadarTableGroup {
 
   /// The oldest item's timestamp — used to sort groups themselves
   /// so the most urgent table appears first.
-  DateTime get oldestOrderedAt =>
-      items.isEmpty ? DateTime.now() : items.first.item.orderedAt;
+  DateTime get oldestOrderedAt => items.isEmpty ? DateTime.now() : items.first.item.orderedAt;
 }
 
 // ── Extension: group a flat PendingRadarItem list ─────────────────────────────
@@ -89,8 +86,7 @@ extension PendingRadarItemGrouping on List<PendingRadarItem> {
     }
 
     return grouped.entries.map((entry) {
-      final items = entry.value
-        ..sort((a, b) => a.item.orderedAt.compareTo(b.item.orderedAt));
+      final items = entry.value..sort((a, b) => a.item.orderedAt.compareTo(b.item.orderedAt));
       final first = items.first;
       return RadarTableGroup(
         tableSessionId: entry.key,

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 enum AppToastType { success, error, info }
 
@@ -61,12 +61,9 @@ abstract final class AppToast {
     String? actionLabel,
     VoidCallback? onAction,
   }) =>
-      show(context, m,
-          type: AppToastType.success, actionLabel: actionLabel, onAction: onAction);
-  static void error(BuildContext context, String m) =>
-      show(context, m, type: AppToastType.error);
-  static void info(BuildContext context, String m) =>
-      show(context, m, type: AppToastType.info);
+      show(context, m, type: AppToastType.success, actionLabel: actionLabel, onAction: onAction);
+  static void error(BuildContext context, String m) => show(context, m, type: AppToastType.error);
+  static void info(BuildContext context, String m) => show(context, m, type: AppToastType.info);
 
   static void successOn(OverlayState? overlay, String m) =>
       showOn(overlay, m, type: AppToastType.success);
@@ -93,14 +90,12 @@ class _ToastWidget extends StatefulWidget {
   State<_ToastWidget> createState() => _ToastWidgetState();
 }
 
-class _ToastWidgetState extends State<_ToastWidget>
-    with SingleTickerProviderStateMixin {
+class _ToastWidgetState extends State<_ToastWidget> with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 280),
   );
-  late final Animation<double> _anim =
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic);
+  late final Animation<double> _anim = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic);
 
   @override
   void initState() {
@@ -179,14 +174,13 @@ class _ToastWidgetState extends State<_ToastWidget>
               child: Material(
                 color: Colors.transparent,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
                     color: s.bg,
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.25),
+                        color: Colors.black.withValues(alpha: 0.25),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),

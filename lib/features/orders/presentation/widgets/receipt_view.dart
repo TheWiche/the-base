@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/constants/product_categories.dart';
 import '../../../../core/extensions/int_extensions.dart';
@@ -7,7 +8,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
 import '../../domain/entities/order_item_entity.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 // ── Helpers de agrupación ──────────────────────────────────────────────────────
 
@@ -53,13 +53,15 @@ class ReceiptHeader extends StatelessWidget {
       children: [
         Text(
           barName.toUpperCase(),
-          style: AppTextStyles.receiptTitle.copyWith(color: Theme.of(context).colorScheme.onSurface),
+          style:
+              AppTextStyles.receiptTitle.copyWith(color: Theme.of(context).colorScheme.onSurface),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 4),
         Text(
           sub,
-          style: AppTextStyles.receiptSmall.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          style: AppTextStyles.receiptSmall
+              .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           textAlign: TextAlign.center,
         ),
       ],
@@ -109,7 +111,7 @@ class ReceiptItemLine extends StatelessWidget {
               ],
               Expanded(
                 child: Text(
-                  '${quantity}× $name',
+                  '$quantity× $name',
                   style: AppTextStyles.receiptBody
                       .copyWith(color: Theme.of(context).colorScheme.onSurface),
                 ),
@@ -175,7 +177,8 @@ class ReceiptChronological extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Text(
           'Mesa vacía — agrega el primer ítem.',
-          style: AppTextStyles.receiptBody.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          style: AppTextStyles.receiptBody
+              .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           textAlign: TextAlign.center,
         ),
       );
@@ -200,9 +203,7 @@ class ReceiptChronological extends StatelessWidget {
               total: it.lineTotal,
               note: it.note,
               statusColor: _statusColor(context, it),
-              onLongPress: onLongPressItem == null
-                  ? null
-                  : () => onLongPressItem!(it),
+              onLongPress: onLongPressItem == null ? null : () => onLongPressItem!(it),
             ),
           const SizedBox(height: 6),
         ],
@@ -257,7 +258,8 @@ class ReceiptGrouped extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Text(
           'Mesa vacía.',
-          style: AppTextStyles.receiptBody.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          style: AppTextStyles.receiptBody
+              .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           textAlign: TextAlign.center,
         ),
       );
@@ -360,7 +362,8 @@ class ReceiptCategoryHeader extends StatelessWidget {
         children: [
           Text(
             '${label.toUpperCase()} ($count)',
-            style: AppTextStyles.receiptBodyBold.copyWith(color: Theme.of(context).colorScheme.onSurface),
+            style: AppTextStyles.receiptBodyBold
+                .copyWith(color: Theme.of(context).colorScheme.onSurface),
           ),
           const SizedBox(width: 8),
           const Expanded(
@@ -369,7 +372,8 @@ class ReceiptCategoryHeader extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             subtotal.toCop,
-            style: AppTextStyles.receiptBodyBold.copyWith(color: Theme.of(context).colorScheme.onSurface),
+            style: AppTextStyles.receiptBodyBold
+                .copyWith(color: Theme.of(context).colorScheme.onSurface),
           ),
           if (collapsed != null) ...[
             const SizedBox(width: 4),
@@ -431,7 +435,8 @@ class ReceiptFooter extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             '¡gracias por venir!',
-            style: AppTextStyles.receiptSmall.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: AppTextStyles.receiptSmall
+                .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             textAlign: TextAlign.center,
           ),
         ],
@@ -455,8 +460,8 @@ class _FooterRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = (bold ? AppTextStyles.receiptTotal : AppTextStyles.receiptBody)
-        .copyWith(color: color);
+    final style =
+        (bold ? AppTextStyles.receiptTotal : AppTextStyles.receiptBody).copyWith(color: color);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
@@ -473,9 +478,9 @@ class _FooterRow extends StatelessWidget {
 // ── Utilidad de estado ─────────────────────────────────────────────────────────
 
 Color? _statusColor(BuildContext context, OrderItemEntity it) {
-  if (it.isPaid) return AppColors.secondary;      // pagado
+  if (it.isPaid) return AppColors.secondary; // pagado
   if (it.isActive) return AppColors.statusOrange; // pendiente en cocina
-  return AppColors.statusBlue;                     // entregado sin pagar
+  return AppColors.statusBlue; // entregado sin pagar
 }
 
 /// Construye el texto plano del tiquete para compartir.
@@ -491,7 +496,8 @@ String buildReceiptText({
   final consumed = consumedItems(items);
   b.writeln(barName.toUpperCase());
   final opened = DateFormat('HH:mm', 'es_CO').format(openedAt);
-  b.writeln('Mesa $tableNumber${apodo != null && apodo.isNotEmpty ? ' "$apodo"' : ''} · abierta $opened');
+  b.writeln(
+      'Mesa $tableNumber${apodo != null && apodo.isNotEmpty ? ' "$apodo"' : ''} · abierta $opened');
   b.writeln('------------------------------');
 
   if (grouped) {
@@ -557,5 +563,3 @@ String buildReceiptText({
   }
   return b.toString();
 }
-
-

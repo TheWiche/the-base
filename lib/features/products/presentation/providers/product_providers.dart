@@ -25,8 +25,7 @@ final productsProvider = Provider<AsyncValue<List<ProductEntity>>>((ref) {
   final order = ref.watch(categoryOrderProvider.notifier);
   ref.watch(categoryOrderProvider); // rebuild al reordenar
   return ref.watch(_rawProductsProvider).whenData((list) {
-    final sorted = [...list]
-      ..sort((a, b) {
+    final sorted = [...list]..sort((a, b) {
         final ci = order.indexOf(a.category).compareTo(order.indexOf(b.category));
         if (ci != 0) return ci;
         final si = (a.subcategory ?? '').compareTo(b.subcategory ?? '');
@@ -47,16 +46,14 @@ final productCategoriesProvider = Provider<List<String>>((ref) {
 });
 
 /// Products filtered by a specific category name.
-final productsByCategoryProvider =
-    Provider.family<List<ProductEntity>, String>((ref, category) {
+final productsByCategoryProvider = Provider.family<List<ProductEntity>, String>((ref, category) {
   final products = ref.watch(productsProvider).valueOrNull ?? [];
   return products.where((p) => p.category == category).toList();
 });
 
 /// Distinct non-empty subcategories within a category (sorted). Empty when the
 /// category has no subcategories assigned.
-final subcategoriesProvider =
-    Provider.family<List<String>, String>((ref, category) {
+final subcategoriesProvider = Provider.family<List<String>, String>((ref, category) {
   final products = ref.watch(productsProvider).valueOrNull ?? [];
   final subs = <String>{};
   for (final p in products.where((p) => p.category == category)) {

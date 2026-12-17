@@ -35,12 +35,10 @@ enum TablesViewMode {
   final String label;
   final IconData icon;
 
-  TablesViewMode get next =>
-      TablesViewMode.values[(index + 1) % TablesViewMode.values.length];
+  TablesViewMode get next => TablesViewMode.values[(index + 1) % TablesViewMode.values.length];
 }
 
-final tablesViewModeProvider =
-    StateNotifierProvider<TablesViewModeNotifier, TablesViewMode>((ref) {
+final tablesViewModeProvider = StateNotifierProvider<TablesViewModeNotifier, TablesViewMode>((ref) {
   return TablesViewModeNotifier(ref.watch(sharedPreferencesProvider));
 });
 
@@ -148,8 +146,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
   List<TableSessionEntity> _applyFilter(List<TableSessionEntity> sessions) {
     return switch (_filter) {
       _TableFilter.all => sessions,
-      _TableFilter.open =>
-        sessions.where((s) => s.status == TableStatus.open).toList(),
+      _TableFilter.open => sessions.where((s) => s.status == TableStatus.open).toList(),
       _TableFilter.partiallyPaid =>
         sessions.where((s) => s.status == TableStatus.partiallyPaid).toList(),
     };
@@ -271,8 +268,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: Text('Cancelar',
-                      style: _nunito(size: 16, weight: FontWeight.w700)),
+                  child: Text('Cancelar', style: _nunito(size: 16, weight: FontWeight.w700)),
                 ),
               ),
               const SizedBox(width: 12),
@@ -287,8 +283,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: Text('ELIMINAR',
-                      style: _nunito(size: 16, weight: FontWeight.w800)),
+                  child: Text('ELIMINAR', style: _nunito(size: 16, weight: FontWeight.w800)),
                 ),
               ),
             ],
@@ -299,8 +294,7 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
 
     if (confirmed != true || !mounted) return;
 
-    final result =
-        await ref.read(orderRepositoryProvider).deleteSession(session.id);
+    final result = await ref.read(orderRepositoryProvider).deleteSession(session.id);
 
     if (!mounted) return;
 
@@ -410,8 +404,7 @@ class _MenuButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(LucideIcons.utensilsCrossed,
-                    size: 16, color: AppColors.primary),
+                const Icon(LucideIcons.utensilsCrossed, size: 16, color: AppColors.primary),
                 const SizedBox(width: 6),
                 Text(
                   'Menú',
@@ -452,8 +445,7 @@ class _NewTableButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(LucideIcons.utensilsCrossed,
-                    size: 18, color: Colors.white),
+                const Icon(LucideIcons.utensilsCrossed, size: 18, color: Colors.white),
                 const SizedBox(width: 8),
                 Text(
                   'Nueva Mesa',
@@ -497,10 +489,8 @@ class _Content extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final totalPending = ref.watch(totalPendingInTablesProvider);
-    final openCount =
-        sessions.where((s) => s.status == TableStatus.open).length;
-    final partialCount =
-        sessions.where((s) => s.status == TableStatus.partiallyPaid).length;
+    final openCount = sessions.where((s) => s.status == TableStatus.open).length;
+    final partialCount = sessions.where((s) => s.status == TableStatus.partiallyPaid).length;
 
     Widget cardFor(TableSessionEntity s) => _TableCard(
           key: ValueKey(s.id),
@@ -671,9 +661,7 @@ class _FilterChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: selected
-              ? AppColors.primary.withValues(alpha: 0.12)
-              : Colors.transparent,
+          color: selected ? AppColors.primary.withValues(alpha: 0.12) : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: selected ? color : scheme.outline),
         ),
@@ -724,14 +712,11 @@ class _TableCard extends ConsumerWidget {
     final statusLabel = _statusLabel(session.status);
     final apodo = session.cleanApodo;
     final name = session.title;
-    final itemsText = itemCount == 0
-        ? 'sin pedidos'
-        : '$itemCount ítem${itemCount == 1 ? '' : 's'}';
+    final itemsText =
+        itemCount == 0 ? 'sin pedidos' : '$itemCount ítem${itemCount == 1 ? '' : 's'}';
     final totalColor = total > 0 ? AppColors.primary : AppColors.statusGreen;
     final canDelete = itemCount == 0;
-    final badgeBg = (Theme.of(context).brightness == Brightness.dark
-            ? Colors.white
-            : Colors.black)
+    final badgeBg = (Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black)
         .withValues(alpha: 0.07);
 
     Widget deleteButton({
@@ -756,8 +741,7 @@ class _TableCard extends ConsumerWidget {
                   child: SizedBox(
                     width: size,
                     height: size,
-                    child: Icon(LucideIcons.trash2,
-                        size: icon, color: AppColors.statusRed),
+                    child: Icon(LucideIcons.trash2, size: icon, color: AppColors.statusRed),
                   ),
                 ),
               ),

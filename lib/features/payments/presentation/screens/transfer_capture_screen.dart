@@ -28,12 +28,10 @@ class TransferCaptureScreen extends ConsumerStatefulWidget {
   final PaymentNavigationArgs args;
 
   @override
-  ConsumerState<TransferCaptureScreen> createState() =>
-      _TransferCaptureScreenState();
+  ConsumerState<TransferCaptureScreen> createState() => _TransferCaptureScreenState();
 }
 
-TextStyle _txt(double size, FontWeight w, Color color,
-        {double? height, double? spacing}) =>
+TextStyle _txt(double size, FontWeight w, Color color, {double? height, double? spacing}) =>
     TextStyle(
       fontFamily: 'Nunito',
       fontSize: size,
@@ -166,8 +164,7 @@ class _TransferCaptureScreenState extends ConsumerState<TransferCaptureScreen> {
                     subtotal: _subtotal,
                     rotationTurns: _rotationTurns,
                     recording: _recording,
-                    onRotate: () =>
-                        setState(() => _rotationTurns = (_rotationTurns + 1) % 4),
+                    onRotate: () => setState(() => _rotationTurns = (_rotationTurns + 1) % 4),
                     onRetake: () => setState(() => _photo = null),
                     onRegister: _recordPayment,
                   )
@@ -247,8 +244,7 @@ class _InitialBody extends StatelessWidget {
                 children: [
                   const Padding(
                     padding: EdgeInsets.only(top: 2),
-                    child: Icon(LucideIcons.info,
-                        size: 20, color: AppColors.primary),
+                    child: Icon(LucideIcons.info, size: 20, color: AppColors.primary),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -257,8 +253,7 @@ class _InitialBody extends StatelessWidget {
                           ? 'No se detectó el monto a cobrar. Vuelve a la pantalla de cobro para seleccionar la cuenta.'
                           : 'Toma una foto clara del comprobante. Se guarda en '
                               '"Bonanza_Transferencias" y podrás verla en Comprobantes.',
-                      style: _txt(14, FontWeight.w400, scheme.onSurfaceVariant,
-                          height: 1.5),
+                      style: _txt(14, FontWeight.w400, scheme.onSurfaceVariant, height: 1.5),
                     ),
                   ),
                 ],
@@ -272,8 +267,7 @@ class _InitialBody extends StatelessWidget {
                     color: AppColors.primary,
                     height: 54,
                     onTap: onBackToBilling,
-                    child: Text('Volver a Cobrar',
-                        style: _txt(15, FontWeight.w800, Colors.white)),
+                    child: Text('Volver a Cobrar', style: _txt(15, FontWeight.w800, Colors.white)),
                   )
                 : Row(
                     children: [
@@ -302,15 +296,13 @@ class _InitialBody extends StatelessWidget {
                               height: 54,
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                    color: scheme.outline, width: 1.5),
+                                border: Border.all(color: scheme.outline, width: 1.5),
                               ),
                               child: _IconLabel(
                                 icon: LucideIcons.image,
                                 iconSize: 18,
                                 label: 'GALERÍA',
-                                style:
-                                    _txt(14, FontWeight.w800, scheme.onSurface),
+                                style: _txt(14, FontWeight.w800, scheme.onSurface),
                               ),
                             ),
                           ),
@@ -378,8 +370,7 @@ class _PreviewBody extends StatelessWidget {
                         customBorder: const CircleBorder(),
                         child: const Padding(
                           padding: EdgeInsets.all(12),
-                          child: Icon(LucideIcons.rotateCw,
-                              size: 20, color: Colors.white),
+                          child: Icon(LucideIcons.rotateCw, size: 20, color: Colors.white),
                         ),
                       ),
                     ),
@@ -472,8 +463,7 @@ class _IconLabel extends StatelessWidget {
         Icon(icon, size: iconSize, color: style.color),
         SizedBox(width: gap),
         Flexible(
-          child: Text(label,
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
         ),
       ],
     );

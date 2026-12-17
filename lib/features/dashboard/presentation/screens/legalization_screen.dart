@@ -38,17 +38,14 @@ class _LegalizationScreenState extends ConsumerState<LegalizationScreen> {
 
   Future<void> _onLegalizar(PaymentReceiptEntity receipt) async {
     HapticFeedback.mediumImpact();
-    final failure = await ref
-        .read(legalizationProvider.notifier)
-        .legalizeTransfer(receipt.id);
+    final failure = await ref.read(legalizationProvider.notifier).legalizeTransfer(receipt.id);
 
     if (!mounted) return;
     if (failure != null) {
       AppToast.error(context, failure.message);
       return;
     }
-    AppToast.success(
-        context, 'Transferencia de ${receipt.amountPaid.toCop} legalizada.');
+    AppToast.success(context, 'Transferencia de ${receipt.amountPaid.toCop} legalizada.');
   }
 
   void _zoom(String path) {
@@ -75,14 +72,12 @@ class _LegalizationScreenState extends ConsumerState<LegalizationScreen> {
             style: OutlinedButton.styleFrom(
               foregroundColor: Theme.of(ctx).colorScheme.onSurface,
               side: BorderSide(color: Theme.of(ctx).colorScheme.outline),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             icon: const Icon(LucideIcons.download, size: 17),
             label: const Text(
               'Descargar foto',
-              style: TextStyle(
-                  fontFamily: 'Nunito', fontWeight: FontWeight.w700, fontSize: 14),
+              style: TextStyle(fontFamily: 'Nunito', fontWeight: FontWeight.w700, fontSize: 14),
             ),
           ),
         ),
@@ -172,9 +167,7 @@ class _TabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected
-        ? AppColors.primary
-        : Theme.of(context).colorScheme.onSurfaceVariant;
+    final color = selected ? AppColors.primary : Theme.of(context).colorScheme.onSurfaceVariant;
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -258,8 +251,7 @@ class _TransferCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(method?.displayIcon ?? LucideIcons.smartphone,
-                    size: 14, color: methodColor),
+                Icon(method?.displayIcon ?? LucideIcons.smartphone, size: 14, color: methodColor),
                 const SizedBox(width: 4),
                 Text(
                   (method?.displayLabel ?? 'Transferencia').toUpperCase(),
@@ -273,13 +265,10 @@ class _TransferCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    receipt.tableSessionId == 0
-                        ? 'Cobro Suelto'
-                        : 'Mesa ${receipt.tableSessionId}',
+                    receipt.tableSessionId == 0 ? 'Cobro Suelto' : 'Mesa ${receipt.tableSessionId}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontFamily: 'SpaceMono', fontSize: 11.5, color: soft),
+                    style: TextStyle(fontFamily: 'SpaceMono', fontSize: 11.5, color: soft),
                   ),
                 ),
                 Text(
@@ -306,12 +295,10 @@ class _TransferCard extends StatelessWidget {
                       height: 80,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: Theme.of(context).colorScheme.outline),
+                        border: Border.all(color: Theme.of(context).colorScheme.outline),
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: FileImageOrFallback(
-                          file: File(photoPath), cacheWidth: 160),
+                      child: FileImageOrFallback(file: File(photoPath), cacheWidth: 160),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -322,8 +309,7 @@ class _TransferCard extends StatelessWidget {
                     children: [
                       Text(
                         'MONTO TRANSFERIDO',
-                        style: TextStyle(
-                            fontFamily: 'SpaceMono', fontSize: 11, color: soft),
+                        style: TextStyle(fontFamily: 'SpaceMono', fontSize: 11, color: soft),
                       ),
                       FittedBox(
                         fit: BoxFit.scaleDown,
@@ -351,10 +337,7 @@ class _TransferCard extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
                           formatDateShort(receipt.paidAt),
-                          style: TextStyle(
-                              fontFamily: 'SpaceMono',
-                              fontSize: 11.5,
-                              color: soft),
+                          style: TextStyle(fontFamily: 'SpaceMono', fontSize: 11.5, color: soft),
                         ),
                       ),
                     ],
@@ -366,12 +349,10 @@ class _TransferCard extends StatelessWidget {
               const DashedDivider(),
               Row(
                 children: [
-                  const Icon(LucideIcons.keyRound,
-                      size: 15, color: AppColors.primaryDark),
+                  const Icon(LucideIcons.keyRound, size: 15, color: AppColors.primaryDark),
                   const SizedBox(width: 8),
                   Text('Código:',
-                      style: TextStyle(
-                          fontFamily: 'SpaceMono', fontSize: 13, color: soft)),
+                      style: TextStyle(fontFamily: 'SpaceMono', fontSize: 13, color: soft)),
                   const SizedBox(width: 8),
                   Text(
                     code,
@@ -407,8 +388,7 @@ class _TransferCard extends StatelessWidget {
                       backgroundColor: AppColors.statusGreen,
                       foregroundColor: Colors.white,
                       elevation: 0,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     icon: const Icon(LucideIcons.circleCheck, size: 18),
                     label: const Text(
@@ -452,9 +432,7 @@ class _EmptyTab extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              pending
-                  ? 'Sin transferencias pendientes'
-                  : 'Sin transferencias legalizadas',
+              pending ? 'Sin transferencias pendientes' : 'Sin transferencias legalizadas',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Nunito',

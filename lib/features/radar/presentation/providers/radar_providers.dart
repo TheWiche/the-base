@@ -4,8 +4,8 @@ import '../../../../core/errors/failures.dart';
 import '../../../../core/errors/result.dart';
 import '../../../orders/domain/entities/order_item_entity.dart';
 import '../../../orders/domain/entities/pending_radar_item.dart';
-import '../../../orders/presentation/providers/order_providers.dart';
 import '../../../orders/domain/usecases/mark_item_delivered_usecase.dart';
+import '../../../orders/presentation/providers/order_providers.dart';
 import '../../domain/entities/radar_bar_batch.dart';
 
 // ── Modos de visualización de El Radar ────────────────────────────────────────
@@ -21,8 +21,7 @@ enum RadarViewMode {
   barra,
 }
 
-final radarViewModeProvider =
-    StateProvider<RadarViewMode>((ref) => RadarViewMode.barra);
+final radarViewModeProvider = StateProvider<RadarViewMode>((ref) => RadarViewMode.barra);
 
 // ── Clock ticker for live elapsed-time display ────────────────────────────────
 //
@@ -56,8 +55,7 @@ final radarBarBatchesProvider = Provider.autoDispose<List<RadarBarBatch>>((ref) 
 });
 
 /// Flat list of items sorted chronologically (Modo Cronológico).
-final radarChronologicalProvider =
-    Provider.autoDispose<List<PendingRadarItem>>((ref) {
+final radarChronologicalProvider = Provider.autoDispose<List<PendingRadarItem>>((ref) {
   return ref.watch(pendingRadarItemsProvider).maybeWhen(
         data: (items) => items,
         orElse: () => [],
@@ -68,8 +66,7 @@ final radarChronologicalProvider =
 
 /// Exposes the [MarkItemDeliveredUseCase] as a callable that returns [Failure?].
 /// Used by single-item delivery actions.
-final deliverItemProvider =
-    Provider.autoDispose<Future<Failure?> Function(int itemId)>((ref) {
+final deliverItemProvider = Provider.autoDispose<Future<Failure?> Function(int itemId)>((ref) {
   final useCase = ref.read(markItemDeliveredUseCaseProvider);
   return (itemId) async {
     final result = await useCase.call(itemId);
@@ -94,8 +91,7 @@ final deliverItemsBatchProvider =
 });
 
 /// Entrega TODOS los pendientes de una mesa a la vez (botón "Entregar todo").
-final deliverTableProvider =
-    Provider.autoDispose<Future<Failure?> Function(int sessionId)>((ref) {
+final deliverTableProvider = Provider.autoDispose<Future<Failure?> Function(int sessionId)>((ref) {
   final repo = ref.read(orderRepositoryProvider);
   return (sessionId) async {
     final result = await repo.markTableDelivered(sessionId);

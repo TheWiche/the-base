@@ -49,8 +49,7 @@ final class ShiftReportTable {
     return (a == null || a.isEmpty) ? 'Mesa $tableNumber' : '$a · M$tableNumber';
   }
 
-  ShiftReportTable copyWith({int? units, int? total, int? cash, int? transfer}) =>
-      ShiftReportTable(
+  ShiftReportTable copyWith({int? units, int? total, int? cash, int? transfer}) => ShiftReportTable(
         tableNumber: tableNumber,
         apodo: apodo,
         openedAt: openedAt,
@@ -77,10 +76,8 @@ final class ShiftReportTable {
     return ShiftReportTable(
       tableNumber: (json['tableNumber'] as num?)?.toInt() ?? 0,
       apodo: json['apodo'] as String?,
-      openedAt: DateTime.fromMillisecondsSinceEpoch(
-          (json['openedAt'] as num?)?.toInt() ?? 0),
-      closedAt:
-          closed == null ? null : DateTime.fromMillisecondsSinceEpoch(closed),
+      openedAt: DateTime.fromMillisecondsSinceEpoch((json['openedAt'] as num?)?.toInt() ?? 0),
+      closedAt: closed == null ? null : DateTime.fromMillisecondsSinceEpoch(closed),
       units: (json['units'] as num?)?.toInt() ?? 0,
       total: (json['total'] as num?)?.toInt() ?? 0,
       cash: (json['cash'] as num?)?.toInt() ?? 0,
@@ -158,10 +155,8 @@ final class ShiftReport {
         ];
     final started = (json['startedAt'] as num?)?.toInt();
     return ShiftReport(
-      startedAt:
-          started == null ? null : DateTime.fromMillisecondsSinceEpoch(started),
-      endedAt: DateTime.fromMillisecondsSinceEpoch(
-          (json['endedAt'] as num?)?.toInt() ?? 0),
+      startedAt: started == null ? null : DateTime.fromMillisecondsSinceEpoch(started),
+      endedAt: DateTime.fromMillisecondsSinceEpoch((json['endedAt'] as num?)?.toInt() ?? 0),
       tablesCount: (json['tablesCount'] as num?)?.toInt() ?? 0,
       unitsSold: (json['unitsSold'] as num?)?.toInt() ?? 0,
       grossSales: (json['grossSales'] as num?)?.toInt() ?? 0,

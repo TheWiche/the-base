@@ -89,10 +89,8 @@ class ComprobantesScreen extends ConsumerWidget {
       actions: (ctx) {
         final scheme = Theme.of(ctx).colorScheme;
         final outline = BorderSide(color: scheme.outline);
-        final shape =
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
-        const label = TextStyle(
-            fontFamily: 'Nunito', fontWeight: FontWeight.w700, fontSize: 13);
+        final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+        const label = TextStyle(fontFamily: 'Nunito', fontWeight: FontWeight.w700, fontSize: 13);
         return [
           Row(
             children: [
@@ -120,8 +118,7 @@ class ComprobantesScreen extends ConsumerWidget {
                     onPressed: () async {
                       final saved = await GallerySaver.saveImage(
                         sourcePath: file.path,
-                        fileName:
-                            'comprobante_${DateTime.now().millisecondsSinceEpoch}.jpg',
+                        fileName: 'comprobante_${DateTime.now().millisecondsSinceEpoch}.jpg',
                       );
                       if (!context.mounted) return;
                       if (saved != null) {
@@ -210,8 +207,7 @@ class _PhotoTile extends StatelessWidget {
                   color: Colors.black.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(4),
                 ),
-                child: const Icon(LucideIcons.receiptText,
-                    size: 14, color: AppColors.primary),
+                child: const Icon(LucideIcons.receiptText, size: 14, color: AppColors.primary),
               ),
             ),
             Positioned(
@@ -258,8 +254,7 @@ class _Empty extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.image,
-                size: 64, color: AppColors.primary.withValues(alpha: 0.4)),
+            Icon(LucideIcons.image, size: 64, color: AppColors.primary.withValues(alpha: 0.4)),
             const SizedBox(height: 12),
             Text(
               'Sin comprobantes',

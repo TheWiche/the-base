@@ -79,8 +79,7 @@ void main() {
 
   List<Override> baseOverrides(CierreValidationResult validation) => [
         cierreValidationProvider.overrideWithValue(validation),
-        enrichedWalletSummaryProvider
-            .overrideWithValue(const AsyncData(dummyWallet)),
+        enrichedWalletSummaryProvider.overrideWithValue(const AsyncData(dummyWallet)),
         shiftReportProvider.overrideWith((ref) => Stream.value(dummyReport)),
         closedSessionsProvider.overrideWith((ref) async => []),
       ];
@@ -109,8 +108,7 @@ void main() {
     );
   }
 
-  testWidgets(
-      'CierreScreen shows BLOQUEADO and disables Finalizar Jornada when blockers exist',
+  testWidgets('CierreScreen shows BLOQUEADO and disables Finalizar Jornada when blockers exist',
       (tester) async {
     tallScreen(tester);
     final openSession = TableSessionEntity(
@@ -132,19 +130,18 @@ void main() {
 
     expect(find.text('BLOQUEADO'), findsOneWidget);
     expect(find.text('Cierre Bloqueado (Cierre Blindado)'), findsOneWidget);
-    expect(find.text('2 condiciones deben resolverse antes de finalizar la jornada.'),
-        findsOneWidget);
+    expect(
+        find.text('2 condiciones deben resolverse antes de finalizar la jornada.'), findsOneWidget);
 
     expect(find.text('Mesas con Saldo Pendiente'), findsOneWidget);
     expect(find.textContaining('1 mesa abierta: Terraza · M3.'), findsOneWidget);
     expect(find.text('Pedidos Pendientes en el Radar'), findsOneWidget);
     expect(find.textContaining('2 ítems pendientes sin entregar'), findsOneWidget);
 
-    final button = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'FINALIZAR JORNADA'));
+    final button =
+        tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'FINALIZAR JORNADA'));
     expect(button.onPressed, isNull);
-    expect(find.text('Resuelve los bloqueos antes de finalizar la jornada'),
-        findsOneWidget);
+    expect(find.text('Resuelve los bloqueos antes de finalizar la jornada'), findsOneWidget);
 
     // Blocked: the sales report is not shown yet.
     expect(find.text('VENTAS DEL MESERO'), findsNothing);
@@ -154,8 +151,7 @@ void main() {
   testWidgets('CierreScreen shows the shift report and an enabled button when free',
       (tester) async {
     tallScreen(tester);
-    await tester.pumpWidget(
-        app(baseOverrides(const CierreValidationResult(blockers: []))));
+    await tester.pumpWidget(app(baseOverrides(const CierreValidationResult(blockers: []))));
     await tester.pumpAndSettle();
 
     expect(find.text('LIBRE'), findsOneWidget);
@@ -175,8 +171,8 @@ void main() {
     expect(find.text('Deuda Total con Caja'), findsOneWidget);
     expect(find.text('Efectivo Esperado en Mano'), findsOneWidget);
 
-    final button = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'FINALIZAR JORNADA'));
+    final button =
+        tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'FINALIZAR JORNADA'));
     expect(button.onPressed, isNotNull);
     expect(find.byType(TextField), findsNothing);
   });
@@ -194,8 +190,7 @@ void main() {
     expect(find.text('FINALIZAR JORNADA'), findsNothing);
   });
 
-  testWidgets('a rapid double tap on confirm closes the shift only once',
-      (tester) async {
+  testWidgets('a rapid double tap on confirm closes the shift only once', (tester) async {
     tallScreen(tester);
     final fake = _FakeCierreRepository();
     await tester.pumpWidget(app([
@@ -226,8 +221,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5)); // let the toast expire
   });
 
-  testWidgets('a rejected closing shows the reason and stays on Cierre',
-      (tester) async {
+  testWidgets('a rejected closing shows the reason and stays on Cierre', (tester) async {
     tallScreen(tester);
     final fake = _FakeCierreRepository();
     await tester.pumpWidget(app([

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/settings/bar_settings_provider.dart';
@@ -9,13 +10,12 @@ import '../../../../core/settings/category_order_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/widgets/pwa_sheet.dart';
 import '../../../products/domain/entities/product_entity.dart';
 import '../../../products/presentation/providers/product_providers.dart';
-import '../../../../core/widgets/pwa_sheet.dart';
+import '../../domain/entities/order_item_entity.dart';
 import '../providers/order_providers.dart';
 import 'add_item_sub_sheets.dart';
-import '../../domain/entities/order_item_entity.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Modal "Agregar a la Mesa" — diseño tipo dashboard:
 /// header con mesa/bar, buscador, chips de categoría CON ícono (todas
@@ -51,8 +51,7 @@ class AddItemBottomSheet extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<AddItemBottomSheet> createState() =>
-      _AddItemBottomSheetState();
+  ConsumerState<AddItemBottomSheet> createState() => _AddItemBottomSheetState();
 }
 
 class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
@@ -78,8 +77,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
   void initState() {
     super.initState();
     // Lectura síncrona: el modo recordado se ve desde el primer cuadro.
-    _catsExpanded =
-        ref.read(sharedPreferencesProvider).getBool(_catsExpandedKey) ?? false;
+    _catsExpanded = ref.read(sharedPreferencesProvider).getBool(_catsExpandedKey) ?? false;
   }
 
   void _toggleCatsExpanded() {
@@ -168,10 +166,8 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
       _pickComposableBase(p);
       return;
     }
-    _addToCart(p.name, p.price,
-        p.isLiquor ? ProductCategory.liquor : ProductCategory.standard,
-        menuCategory: p.category,
-        subcategory: p.subcategory);
+    _addToCart(p.name, p.price, p.isLiquor ? ProductCategory.liquor : ProductCategory.standard,
+        menuCategory: p.category, subcategory: p.subcategory);
     if (p.defaultNotes.isNotEmpty) {
       setState(() => _lastAddedProduct = p);
     }
@@ -222,9 +218,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
             subcategory: item.subcategory,
           );
         } else {
-          item.note = (item.note == null || item.note!.isEmpty)
-              ? note
-              : '${item.note}, $note';
+          item.note = (item.note == null || item.note!.isEmpty) ? note : '${item.note}, $note';
         }
       }
       _lastAddedProduct = null;
@@ -322,16 +316,14 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
   Future<String?> _promptNote(CartEntry entry) {
     return showPwaSheet<String>(
       context: context,
-      builder: (_) =>
-          EditCartNoteContent(name: entry.name, initial: entry.note ?? ''),
+      builder: (_) => EditCartNoteContent(name: entry.name, initial: entry.note ?? ''),
     );
   }
 
   // ── Navegación entre categorías ───────────────────────────────────────────
 
   void _selectCategory(String cat, List<String> categories) {
-    final from =
-        _selectedMenuCat == null ? -1 : categories.indexOf(_selectedMenuCat!);
+    final from = _selectedMenuCat == null ? -1 : categories.indexOf(_selectedMenuCat!);
     HapticFeedback.lightImpact();
     _srchCtrl.clear();
     setState(() {
@@ -363,9 +355,8 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (_listCtrl.hasClients) _listCtrl.jumpTo(0);
-      final ctx = (centerCat == null || _catsExpanded)
-          ? null
-          : _chipKeys[centerCat]?.currentContext;
+      final ctx =
+          (centerCat == null || _catsExpanded) ? null : _chipKeys[centerCat]?.currentContext;
       if (ctx != null) {
         Scrollable.ensureVisible(
           ctx,
@@ -429,15 +420,13 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
     final subcats = searching || _selectedMenuCat == null
         ? const <String>[]
         : (available
-            .where((p) =>
-                p.category == _selectedMenuCat && p.subcategory != null)
+            .where((p) => p.category == _selectedMenuCat && p.subcategory != null)
             .map((p) => p.subcategory!)
             .toSet()
             .toList()
           ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())));
 
-    final uniformPrice = shown.length > 1 &&
-            shown.every((p) => p.price == shown.first.price)
+    final uniformPrice = shown.length > 1 && shown.every((p) => p.price == shown.first.price)
         ? shown.first.price
         : null;
 
@@ -453,21 +442,17 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
         }
       }
     }
-    final categoryTotal =
-        _selectedMenuCat == null ? 0 : (catCounts[_selectedMenuCat!] ?? 0);
+    final categoryTotal = _selectedMenuCat == null ? 0 : (catCounts[_selectedMenuCat!] ?? 0);
     final cartByCat = <String, int>{};
     for (final e in _cart) {
       final c = e.menuCategory;
       if (c != null) cartByCat[c] = (cartByCat[c] ?? 0) + e.quantity;
     }
-    final gridKey = searching
-        ? 'q:$_searchQuery'
-        : '$_selectedMenuCat|${_selectedSubcat ?? ''}';
+    final gridKey = searching ? 'q:$_searchQuery' : '$_selectedMenuCat|${_selectedSubcat ?? ''}';
 
     final mq = MediaQuery.of(context);
     final keyboard = mq.viewInsets.bottom;
-    final height = (mq.size.height * 0.92)
-        .clamp(0.0, mq.size.height - mq.padding.top - keyboard);
+    final height = (mq.size.height * 0.92).clamp(0.0, mq.size.height - mq.padding.top - keyboard);
 
     return Padding(
       padding: EdgeInsets.only(bottom: keyboard),
@@ -503,8 +488,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                       color: AppColors.primary.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(LucideIcons.shoppingBag,
-                        color: AppColors.primary, size: 22),
+                    child: const Icon(LucideIcons.shoppingBag, color: AppColors.primary, size: 22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -512,16 +496,12 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Agregar a la Mesa',
-                            style: _sheetText(18, FontWeight.w700,
-                                scheme.onSurface, height: 1.4)),
+                            style: _sheetText(18, FontWeight.w700, scheme.onSurface, height: 1.4)),
                         Text(
-                          session == null
-                              ? barName
-                              : '${session.inline}  ·  $barName',
+                          session == null ? barName : '${session.inline}  ·  $barName',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: _sheetText(13, FontWeight.w700,
-                              AppColors.primary, height: 1.4),
+                          style: _sheetText(13, FontWeight.w700, AppColors.primary, height: 1.4),
                         ),
                       ],
                     ),
@@ -531,8 +511,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                     borderRadius: BorderRadius.circular(12),
                     child: Padding(
                       padding: const EdgeInsets.all(8),
-                      child: Icon(LucideIcons.x,
-                          size: 20, color: scheme.onSurface),
+                      child: Icon(LucideIcons.x, size: 20, color: scheme.onSurface),
                     ),
                   ),
                 ],
@@ -552,14 +531,12 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                 ),
                 child: Row(
                   children: [
-                    Icon(LucideIcons.search,
-                        size: 18, color: scheme.onSurfaceVariant),
+                    Icon(LucideIcons.search, size: 18, color: scheme.onSurfaceVariant),
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
                         controller: _srchCtrl,
-                        style:
-                            _sheetText(14, FontWeight.w600, scheme.onSurface),
+                        style: _sheetText(14, FontWeight.w600, scheme.onSurface),
                         cursorColor: AppColors.primary,
                         decoration: InputDecoration(
                           isCollapsed: true,
@@ -569,9 +546,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                           filled: false,
                           hintText: 'Buscar producto...',
                           hintStyle: _sheetText(
-                              14,
-                              FontWeight.w600,
-                              scheme.onSurfaceVariant.withValues(alpha: 0.6)),
+                              14, FontWeight.w600, scheme.onSurfaceVariant.withValues(alpha: 0.6)),
                         ),
                         onChanged: (v) {
                           final was = _searchQuery.trim().isNotEmpty;
@@ -592,8 +567,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                         },
                         child: Padding(
                           padding: const EdgeInsets.all(4),
-                          child: Icon(LucideIcons.x,
-                              size: 16, color: scheme.onSurface),
+                          child: Icon(LucideIcons.x, size: 16, color: scheme.onSurface),
                         ),
                       ),
                   ],
@@ -676,8 +650,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
             ),
 
             // ── Banner de modificador rápido ────────────────────────
-            if (_lastAddedProduct != null &&
-                _lastAddedProduct!.defaultNotes.isNotEmpty)
+            if (_lastAddedProduct != null && _lastAddedProduct!.defaultNotes.isNotEmpty)
               _QuickNotesBanner(
                 product: _lastAddedProduct!,
                 onNoteTap: _applyNoteToLastAdded,
@@ -710,9 +683,7 @@ TextStyle _sheetText(double size, FontWeight weight, Color? color,
 
 /// `var(--card)` de la PWA.
 Color _cardColor(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppColors.darkCard
-        : AppColors.lightCard;
+    Theme.of(context).brightness == Brightness.dark ? AppColors.darkCard : AppColors.lightCard;
 
 // ── Tira de categorías ────────────────────────────────────────────────────────
 
@@ -844,7 +815,7 @@ class _CategoryStrip extends StatelessWidget {
     final isSel = !searching && cat == selected;
     final fg = isSel ? const Color(0xFF241A05) : scheme.onSurface;
     final inCart = cartByCat[cat] ?? 0;
-    final key = chipKeys.putIfAbsent(cat, () => GlobalKey());
+    final key = chipKeys.putIfAbsent(cat, GlobalKey.new);
     return Opacity(
       opacity: searching ? 0.55 : 1,
       child: GestureDetector(
@@ -879,8 +850,7 @@ class _CategoryStrip extends StatelessWidget {
               if (inCart > 0) ...[
                 const SizedBox(width: 6),
                 Container(
-                  constraints:
-                      const BoxConstraints(minWidth: 18, minHeight: 18),
+                  constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
@@ -990,8 +960,7 @@ class _FilterBar extends StatelessWidget {
           const SizedBox(width: 12),
           Text(
             '$shownCount producto${shownCount == 1 ? '' : 's'}',
-            style: _sheetText(12, FontWeight.w600, scheme.onSurfaceVariant,
-                tabular: true),
+            style: _sheetText(12, FontWeight.w600, scheme.onSurfaceVariant, tabular: true),
           ),
         ],
       ),
@@ -1010,9 +979,7 @@ class _FilterBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: active
-              ? AppColors.primary.withValues(alpha: 0.16)
-              : Colors.transparent,
+          color: active ? AppColors.primary.withValues(alpha: 0.16) : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: active ? AppColors.primary : scheme.outline,
@@ -1063,9 +1030,7 @@ class _ProductGrid extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Text(
-          searching
-              ? 'Nada coincide con "$searchQuery".'
-              : 'Sin productos disponibles aquí.',
+          searching ? 'Nada coincide con "$searchQuery".' : 'Sin productos disponibles aquí.',
           textAlign: TextAlign.center,
           style: _sheetText(14, FontWeight.w400, scheme.onSurfaceVariant),
         ),
@@ -1096,9 +1061,7 @@ class _ProductGrid extends StatelessWidget {
                 Expanded(child: card(shown[i])),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: i + 1 < shown.length
-                      ? card(shown[i + 1])
-                      : const SizedBox.shrink(),
+                  child: i + 1 < shown.length ? card(shown[i + 1]) : const SizedBox.shrink(),
                 ),
               ],
             ),
@@ -1156,22 +1119,19 @@ class _ProductCard extends StatelessWidget {
                           product.name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: _sheetText(14, FontWeight.w700, scheme.onSurface,
-                              height: 1.375),
+                          style: _sheetText(14, FontWeight.w700, scheme.onSurface, height: 1.375),
                         ),
                       ),
                       if (inCart) ...[
                         const SizedBox(width: 4),
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
                             color: AppColors.primary,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text('$inCartQty',
-                              style: _sheetText(10, FontWeight.w900,
-                                  Colors.white, height: 1.5)),
+                              style: _sheetText(10, FontWeight.w900, Colors.white, height: 1.5)),
                         ),
                       ],
                     ],
@@ -1183,9 +1143,7 @@ class _ProductCard extends StatelessWidget {
                       style: _sheetText(
                         13,
                         FontWeight.w800,
-                        product.isLiquor
-                            ? AppColors.statusPurple
-                            : AppColors.secondaryDark,
+                        product.isLiquor ? AppColors.statusPurple : AppColors.secondaryDark,
                         height: 1.4,
                       ),
                     ),
@@ -1205,8 +1163,7 @@ class _ProductCard extends StatelessWidget {
                     onTap: onQuickNote,
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: scheme.surfaceContainerLow,
                         borderRadius: BorderRadius.circular(8),
@@ -1218,16 +1175,15 @@ class _ProductCard extends StatelessWidget {
                               size: 12, color: scheme.onSurfaceVariant),
                           const SizedBox(width: 4),
                           Text('Nota',
-                              style: _sheetText(11, FontWeight.w700,
-                                  scheme.onSurfaceVariant, height: 1.45)),
+                              style: _sheetText(11, FontWeight.w700, scheme.onSurfaceVariant,
+                                  height: 1.45)),
                         ],
                       ),
                     ),
                   ),
                 )
               else
-                Text('Elegir base',
-                    style: _sheetText(11, FontWeight.w700, AppColors.primary)),
+                Text('Elegir base', style: _sheetText(11, FontWeight.w700, AppColors.primary)),
               Semantics(
                 label: 'Agregar ${product.name}',
                 button: true,
@@ -1240,8 +1196,7 @@ class _ProductCard extends StatelessWidget {
                     child: const SizedBox(
                       width: 32,
                       height: 32,
-                      child: Icon(LucideIcons.plus,
-                          size: 16, color: Colors.white),
+                      child: Icon(LucideIcons.plus, size: 16, color: Colors.white),
                     ),
                   ),
                 ),
@@ -1276,21 +1231,17 @@ class _OutOfMenuCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              const Icon(LucideIcons.sparkles,
-                  size: 20, color: AppColors.primary),
+              const Icon(LucideIcons.sparkles, size: 20, color: AppColors.primary),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('¿Algo fuera del menú?',
-                        style: _sheetText(14, FontWeight.w800, AppColors.primary,
-                            height: 1.45)),
+                        style: _sheetText(14, FontWeight.w800, AppColors.primary, height: 1.45)),
                     Text(
                       'Agrega un producto personalizado o desde acceso rápido',
-                      style: _sheetText(
-                          12, FontWeight.w400, scheme.onSurfaceVariant,
-                          height: 1.33),
+                      style: _sheetText(12, FontWeight.w400, scheme.onSurfaceVariant, height: 1.33),
                     ),
                   ],
                 ),
@@ -1333,8 +1284,7 @@ class _DashedRRectPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DashedRRectPainter old) =>
-      old.color != color || old.radius != radius;
+  bool shouldRepaint(_DashedRRectPainter old) => old.color != color || old.radius != radius;
 }
 
 // ── Barra inferior del pedido ─────────────────────────────────────────────────
@@ -1354,8 +1304,7 @@ class _CartBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: EdgeInsets.fromLTRB(
-          16, 12, 16, 12 + MediaQuery.of(context).viewPadding.bottom),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.of(context).viewPadding.bottom),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow,
         border: Border(top: BorderSide(color: scheme.outline)),
@@ -1368,8 +1317,7 @@ class _CartBar extends StatelessWidget {
               color: AppColors.primary.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(LucideIcons.shoppingBag,
-                size: 20, color: AppColors.primary),
+            child: const Icon(LucideIcons.shoppingBag, size: 20, color: AppColors.primary),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1378,8 +1326,7 @@ class _CartBar extends StatelessWidget {
               children: [
                 Text(
                   '$count producto${count == 1 ? '' : 's'}',
-                  style: _sheetText(12, FontWeight.w600, scheme.onSurfaceVariant,
-                      height: 1.33),
+                  style: _sheetText(12, FontWeight.w600, scheme.onSurfaceVariant, height: 1.33),
                 ),
                 Text.rich(
                   TextSpan(
@@ -1461,14 +1408,12 @@ class _QuickNotesBanner extends StatelessWidget {
                   'Modificar ${product.name}:',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: _sheetText(12, FontWeight.w800, AppColors.primary,
-                      height: 1.33),
+                  style: _sheetText(12, FontWeight.w800, AppColors.primary, height: 1.33),
                 ),
               ),
               InkWell(
                 onTap: onClose,
-                child: const Icon(LucideIcons.x,
-                    size: 16, color: AppColors.primary),
+                child: const Icon(LucideIcons.x, size: 16, color: AppColors.primary),
               ),
             ],
           ),
@@ -1484,8 +1429,7 @@ class _QuickNotesBanner extends StatelessWidget {
                       onTap: () => onNoteTap(note),
                       borderRadius: BorderRadius.circular(999),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: scheme.surface,
                           borderRadius: BorderRadius.circular(999),
@@ -1494,9 +1438,8 @@ class _QuickNotesBanner extends StatelessWidget {
                           ),
                         ),
                         child: Text(note,
-                            style: _sheetText(
-                                11, FontWeight.w700, AppColors.primary,
-                                height: 1.45)),
+                            style:
+                                _sheetText(11, FontWeight.w700, AppColors.primary, height: 1.45)),
                       ),
                     ),
                   ),

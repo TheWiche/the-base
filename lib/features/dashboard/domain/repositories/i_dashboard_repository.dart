@@ -27,4 +27,3 @@ abstract interface class IDashboardRepository {
 
   Stream<int> watchVerifiedLiquorPaymentsTotal();
 }
-

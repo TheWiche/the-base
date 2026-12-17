@@ -29,12 +29,10 @@ class StandaloneTransferScreen extends ConsumerStatefulWidget {
   const StandaloneTransferScreen({super.key});
 
   @override
-  ConsumerState<StandaloneTransferScreen> createState() =>
-      _StandaloneTransferScreenState();
+  ConsumerState<StandaloneTransferScreen> createState() => _StandaloneTransferScreenState();
 }
 
-class _StandaloneTransferScreenState
-    extends ConsumerState<StandaloneTransferScreen> {
+class _StandaloneTransferScreenState extends ConsumerState<StandaloneTransferScreen> {
   XFile? _photo;
   int _rotationTurns = 0;
   bool _saving = false;
@@ -75,8 +73,7 @@ class _StandaloneTransferScreenState
     final photo = _photo;
     if (photo == null || _saving) return;
 
-    final rawAmount =
-        int.tryParse(_amountController.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
+    final rawAmount = int.tryParse(_amountController.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
     if (rawAmount <= 0) {
       AppToast.error(context, 'Ingresa el monto de la transferencia.');
       return;
@@ -90,13 +87,12 @@ class _StandaloneTransferScreenState
     try {
       final effectivePath = await applyPhotoRotation(photo.path, _rotationTurns);
       final note = _noteController.text.trim();
-      final result =
-          await ref.read(paymentRepositoryProvider).recordStandaloneTransfer(
-                amount: rawAmount,
-                photoSourcePath: effectivePath,
-                transferMethod: TransferMethod.other,
-                note: note.isNotEmpty ? note : 'Transferencia independiente',
-              );
+      final result = await ref.read(paymentRepositoryProvider).recordStandaloneTransfer(
+            amount: rawAmount,
+            photoSourcePath: effectivePath,
+            transferMethod: TransferMethod.other,
+            note: note.isNotEmpty ? note : 'Transferencia independiente',
+          );
 
       if (result case Err(:final failure)) {
         AppToast.errorOn(toastOverlay, failure.message);
@@ -142,8 +138,7 @@ class _StandaloneTransferScreenState
                     amountController: _amountController,
                     noteController: _noteController,
                     saving: _saving,
-                    onRotate: () =>
-                        setState(() => _rotationTurns = (_rotationTurns + 1) % 4),
+                    onRotate: () => setState(() => _rotationTurns = (_rotationTurns + 1) % 4),
                     onRetake: () => setState(() {
                       _photo = null;
                       _rotationTurns = 0;
@@ -243,16 +238,13 @@ class _InitialBody extends StatelessWidget {
                         backgroundColor: _orange,
                         foregroundColor: Colors.white,
                         elevation: 0,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                       icon: const Icon(LucideIcons.camera, size: 19),
                       label: const Text(
                         'TOMAR FOTO',
                         style: TextStyle(
-                            fontFamily: 'Nunito',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800),
+                            fontFamily: 'Nunito', fontSize: 14, fontWeight: FontWeight.w800),
                       ),
                     ),
                   ),
@@ -266,17 +258,14 @@ class _InitialBody extends StatelessWidget {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: scheme.onSurface,
                         side: BorderSide(color: scheme.outline, width: 1.5),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                       ),
                       icon: const Icon(LucideIcons.image, size: 18),
                       label: const Text(
                         'GALERÍA',
                         style: TextStyle(
-                            fontFamily: 'Nunito',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700),
+                            fontFamily: 'Nunito', fontSize: 13, fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
@@ -354,13 +343,11 @@ class _PreviewBody extends StatelessWidget {
                       onTap: onRetake,
                       borderRadius: BorderRadius.circular(8),
                       child: const Padding(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(LucideIcons.refreshCw,
-                                size: 14, color: Colors.white),
+                            Icon(LucideIcons.refreshCw, size: 14, color: Colors.white),
                             SizedBox(width: 4),
                             Text(
                               'Cambiar',
@@ -388,8 +375,7 @@ class _PreviewBody extends StatelessWidget {
                       customBorder: const CircleBorder(),
                       child: const Padding(
                         padding: EdgeInsets.all(10),
-                        child: Icon(LucideIcons.rotateCw,
-                            size: 18, color: Colors.white),
+                        child: Icon(LucideIcons.rotateCw, size: 18, color: Colors.white),
                       ),
                     ),
                   ),
@@ -419,8 +405,7 @@ class _PreviewBody extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: fieldBg,
                       borderRadius: BorderRadius.circular(12),
-                      border:
-                          Border.all(color: _orange.withValues(alpha: 0.5)),
+                      border: Border.all(color: _orange.withValues(alpha: 0.5)),
                     ),
                     child: Row(
                       children: [
@@ -474,12 +459,9 @@ class _PreviewBody extends StatelessWidget {
                           onTap: () => amountController.text = '$q',
                           borderRadius: BorderRadius.circular(999),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                             decoration: BoxDecoration(
-                              color: dark
-                                  ? AppColors.darkCard
-                                  : AppColors.lightCard,
+                              color: dark ? AppColors.darkCard : AppColors.lightCard,
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(color: scheme.outline),
                             ),
@@ -527,8 +509,7 @@ class _PreviewBody extends StatelessWidget {
                         ),
                         border: InputBorder.none,
                         isCollapsed: true,
-                        contentPadding:
-                            const EdgeInsets.symmetric(vertical: 13),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 13),
                       ),
                     ),
                   ),
@@ -545,8 +526,7 @@ class _PreviewBody extends StatelessWidget {
                           foregroundColor: Colors.white,
                           disabledForegroundColor: Colors.white,
                           elevation: 0,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         icon: const Icon(LucideIcons.circleCheck, size: 18),
                         label: Text(

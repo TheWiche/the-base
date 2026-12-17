@@ -79,8 +79,7 @@ class _ConfirmCierreContentState extends State<_ConfirmCierreContent> {
       color: scheme.onSurfaceVariant,
     );
 
-    Widget row(String label, String value,
-        {Color? color, bool bold = false, TextStyle? style}) {
+    Widget row(String label, String value, {Color? color, bool bold = false, TextStyle? style}) {
       final base = style ??
           TextStyle(
             fontFamily: 'Nunito',
@@ -152,8 +151,7 @@ class _ConfirmCierreContentState extends State<_ConfirmCierreContent> {
                 if (summary.cashPaymentsTotal > 0)
                   row(' · Efectivo', summary.cashPaymentsTotal.toCop, style: muted),
                 if (summary.verifiedTransfersTotal > 0)
-                  row(' · Transferencias', summary.verifiedTransfersTotal.toCop,
-                      style: muted),
+                  row(' · Transferencias', summary.verifiedTransfersTotal.toCop, style: muted),
               ],
             ),
           ),

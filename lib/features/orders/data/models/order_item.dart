@@ -1,8 +1,8 @@
 import 'package:isar/isar.dart';
 
+import '../../../tables/data/models/table_session.dart';
 // Enums are defined in the DOMAIN layer — data → domain import is correct.
 import '../../domain/entities/order_item_entity.dart';
-import '../../../tables/data/models/table_session.dart';
 
 part 'order_item.g.dart';
 

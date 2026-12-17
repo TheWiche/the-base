@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../orders/presentation/providers/order_providers.dart';
 import '../../domain/entities/table_session_entity.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Read-only list of closed [TableSession]s, newest first.
 /// Tapping a row opens [TableHistoryDetailScreen] for full item detail.
@@ -47,8 +47,7 @@ class TableHistoryScreen extends ConsumerWidget {
             itemBuilder: (_, i) => _HistoryStub(
               session: sessions[i],
               dateFormat: _dateFormat,
-              onTap: () =>
-                  context.push('/tables/historial/${sessions[i].id}'),
+              onTap: () => context.push('/tables/historial/${sessions[i].id}'),
             ),
           );
         },
@@ -86,7 +85,7 @@ class _HistoryStub extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.25 : 0.05),
+            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -113,9 +112,7 @@ class _HistoryStub extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w900,
-                              color: isDark
-                                  ? AppColors.darkOnSurface
-                                  : AppColors.lightOnSurface,
+                              color: isDark ? AppColors.darkOnSurface : AppColors.lightOnSurface,
                               letterSpacing: 0.3,
                             ),
                           ),
@@ -166,9 +163,7 @@ class _HistoryStub extends StatelessWidget {
                 ),
                 Icon(
                   LucideIcons.chevronRight,
-                  color: isDark
-                      ? AppColors.darkOnSurfaceVariant
-                      : AppColors.lightOnSurfaceVariant,
+                  color: isDark ? AppColors.darkOnSurfaceVariant : AppColors.lightOnSurfaceVariant,
                 ),
               ],
             ),
@@ -209,9 +204,7 @@ class _EmptyHistoryState extends StatelessWidget {
             Text(
               'Las mesas cerradas aparecerán aquí.',
               style: AppTextStyles.bodyLarge.copyWith(
-                color: isDark
-                    ? AppColors.darkOnSurfaceVariant
-                    : AppColors.lightOnSurfaceVariant,
+                color: isDark ? AppColors.darkOnSurfaceVariant : AppColors.lightOnSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),

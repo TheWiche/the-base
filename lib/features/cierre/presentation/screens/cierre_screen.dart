@@ -110,9 +110,8 @@ class _CierreScreenState extends ConsumerState<CierreScreen> {
                   const SizedBox(height: 24),
                   _FinalizarButton(
                     canClose: canClose,
-                    onPressed: canClose && !_finalizing
-                        ? () => _openConfirm(summary, report)
-                        : null,
+                    onPressed:
+                        canClose && !_finalizing ? () => _openConfirm(summary, report) : null,
                   ),
                   if (!canClose)
                     const Padding(
@@ -163,11 +162,9 @@ class _CierreScreenState extends ConsumerState<CierreScreen> {
 
     final today = DateTime.now();
     final startOfDay = DateTime(today.year, today.month, today.day);
-    final mesasHoy =
-        closedSessions.where((s) => !s.openedAt.isBefore(startOfDay)).length;
-    final incrementCount = summary.transactions
-        .where((t) => t.type == TransactionType.increase)
-        .length;
+    final mesasHoy = closedSessions.where((s) => !s.openedAt.isBefore(startOfDay)).length;
+    final incrementCount =
+        summary.transactions.where((t) => t.type == TransactionType.increase).length;
 
     final router = GoRouter.of(context);
 
@@ -228,8 +225,7 @@ class _StatusBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(canClose ? LucideIcons.lockOpen : LucideIcons.lock,
-              size: 12, color: color),
+          Icon(canClose ? LucideIcons.lockOpen : LucideIcons.lock, size: 12, color: color),
           const SizedBox(width: 4),
           Text(
             canClose ? 'LIBRE' : 'BLOQUEADO',

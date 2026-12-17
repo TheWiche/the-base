@@ -21,8 +21,8 @@ final class OpenTableUseCase {
     String? apodo,
   }) async {
     if (tableNumber <= 0) {
-      return Err(
-        const ValidationFailure(
+      return const Err(
+        ValidationFailure(
           message: 'El número de mesa debe ser mayor que cero.',
         ),
       );

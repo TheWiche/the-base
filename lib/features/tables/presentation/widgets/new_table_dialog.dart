@@ -56,11 +56,9 @@ class _NewTableDialogState extends State<NewTableDialog> {
       children: [
         Row(
           children: [
-            const Icon(LucideIcons.utensilsCrossed,
-                size: 28, color: AppColors.primary),
+            const Icon(LucideIcons.utensilsCrossed, size: 28, color: AppColors.primary),
             const SizedBox(width: 12),
-            Text('Nueva Mesa',
-                style: _style(18, FontWeight.w700, scheme.onSurface)),
+            Text('Nueva Mesa', style: _style(18, FontWeight.w700, scheme.onSurface)),
           ],
         ),
         const SizedBox(height: 16),
@@ -76,21 +74,18 @@ class _NewTableDialogState extends State<NewTableDialog> {
             children: [
               Text(
                 '${widget.tableNumber}',
-                style: _style(46, FontWeight.w800, AppColors.primary)
-                    .copyWith(height: 1),
+                style: _style(46, FontWeight.w800, AppColors.primary).copyWith(height: 1),
               ),
               const SizedBox(height: 4),
               Text(
                 'Mesa asignada automáticamente',
-                style: _style(12, FontWeight.w600,
-                    AppColors.primary.withValues(alpha: 0.85)),
+                style: _style(12, FontWeight.w600, AppColors.primary.withValues(alpha: 0.85)),
               ),
             ],
           ),
         ),
         const SizedBox(height: 16),
-        Text('Apodo (opcional)',
-            style: _style(12, FontWeight.w700, scheme.onSurfaceVariant)),
+        Text('Apodo (opcional)', style: _style(12, FontWeight.w700, scheme.onSurfaceVariant)),
         const SizedBox(height: 4),
         Container(
           height: 50,
@@ -120,8 +115,8 @@ class _NewTableDialogState extends State<NewTableDialog> {
                     filled: false,
                     counterText: '',
                     hintText: 'Ej: Los cumpleañeros',
-                    hintStyle: _style(15, FontWeight.w600,
-                        scheme.onSurfaceVariant.withValues(alpha: 0.6)),
+                    hintStyle:
+                        _style(15, FontWeight.w600, scheme.onSurfaceVariant.withValues(alpha: 0.6)),
                   ),
                   onSubmitted: (_) => _submit(),
                 ),

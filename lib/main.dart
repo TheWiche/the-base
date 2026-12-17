@@ -11,13 +11,13 @@ import 'core/database/isar_service.dart';
 import 'core/notifications/notification_service.dart';
 import 'core/router/app_router.dart';
 import 'core/services/table_counter_service.dart';
-import 'features/tables/data/models/table_session.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'features/orders/data/models/order_item.dart';
 import 'features/orders/presentation/providers/order_providers.dart';
 import 'features/products/data/repositories/product_repository_impl.dart';
+import 'features/tables/data/models/table_session.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -99,8 +99,8 @@ Future<void> _migrateTableCounter() async {
   final allSessions = await IsarService.db.tableSessions.where().anyId().findAll();
   if (allSessions.isEmpty) return;
   final maxNumber = allSessions.map((s) => s.tableNumber).reduce(
-    (a, b) => a > b ? a : b,
-  );
+        (a, b) => a > b ? a : b,
+      );
   await TableCounterService().ensureMinimum(maxNumber);
 }
 
@@ -115,20 +115,17 @@ class TheBaseApp extends ConsumerWidget {
     // Sincronizar barra de sistema Android con el modo activo.
     final isDark = themeMode == ThemeMode.dark ||
         (themeMode == ThemeMode.system &&
-            WidgetsBinding.instance.platformDispatcher.platformBrightness ==
-                Brightness.dark);
+            WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark);
     SystemChrome.setSystemUIOverlayStyle(
       SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness:
-            isDark ? Brightness.light : Brightness.dark,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
         // La barra de navegación está oculta (modo pantalla completa), así que
         // su color es transparente; la franja inferior la pinta la barra de
         // pestañas de Flutter.
         systemNavigationBarColor: Colors.transparent,
         systemNavigationBarDividerColor: Colors.transparent,
-        systemNavigationBarIconBrightness:
-            isDark ? Brightness.light : Brightness.dark,
+        systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
       ),
     );
 
@@ -166,8 +163,7 @@ class _NoStretchScrollBehavior extends MaterialScrollBehavior {
   }
 
   @override
-  ScrollPhysics getScrollPhysics(BuildContext context) =>
-      const ClampingScrollPhysics();
+  ScrollPhysics getScrollPhysics(BuildContext context) => const ClampingScrollPhysics();
 }
 
 // ── Notification listener ──────────────────────────────────────────────────────
@@ -180,12 +176,10 @@ class _NotificationListenerWidget extends ConsumerStatefulWidget {
   final Widget child;
 
   @override
-  ConsumerState<_NotificationListenerWidget> createState() =>
-      _NotificationListenerState();
+  ConsumerState<_NotificationListenerWidget> createState() => _NotificationListenerState();
 }
 
-class _NotificationListenerState
-    extends ConsumerState<_NotificationListenerWidget> {
+class _NotificationListenerState extends ConsumerState<_NotificationListenerWidget> {
   Timer? _periodicTimer;
 
   @override

@@ -6,6 +6,5 @@ final class ToggleAvailabilityUseCase {
 
   final IProductRepository _repository;
 
-  Future<Result<void>> call(int productId) =>
-      _repository.toggleAvailability(productId);
+  Future<Result<void>> call(int productId) => _repository.toggleAvailability(productId);
 }

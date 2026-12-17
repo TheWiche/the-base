@@ -35,7 +35,6 @@ class CatalogNotifier extends AsyncNotifier<List<CatalogProduct>> {
   }
 }
 
-final catalogProvider =
-    AsyncNotifierProvider<CatalogNotifier, List<CatalogProduct>>(
+final catalogProvider = AsyncNotifierProvider<CatalogNotifier, List<CatalogProduct>>(
   CatalogNotifier.new,
 );

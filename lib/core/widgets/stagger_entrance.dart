@@ -56,7 +56,7 @@ mixin StaggerEntranceMixin<T extends StatefulWidget>
   late AnimationController _staggerController;
   int _staggerCount = 8;
 
-  static const int _itemMs  = 320;
+  static const int _itemMs = 320;
   static const int _delayMs = 58;
 
   void initStagger({int itemCount = 8}) {
@@ -72,11 +72,10 @@ mixin StaggerEntranceMixin<T extends StatefulWidget>
   Animation<double> itemAnim(int index) {
     final total = _staggerController.duration!.inMilliseconds.toDouble();
     final start = (index * _delayMs) / total;
-    final end   = (index * _delayMs + _itemMs) / total;
+    final end = (index * _delayMs + _itemMs) / total;
     return CurvedAnimation(
       parent: _staggerController,
-      curve: Interval(start.clamp(0.0, 1.0), end.clamp(0.0, 1.0),
-          curve: Curves.easeOutCubic),
+      curve: Interval(start.clamp(0.0, 1.0), end.clamp(0.0, 1.0), curve: Curves.easeOutCubic),
     );
   }
 
@@ -92,16 +91,15 @@ List<Animation<double>> buildStaggerAnimations({
   required AnimationController controller,
   required int itemCount,
   int itemDurationMs = 320,
-  int itemDelayMs    = 58,
+  int itemDelayMs = 58,
 }) {
   final total = controller.duration!.inMilliseconds.toDouble();
   return List.generate(itemCount, (i) {
     final start = (i * itemDelayMs) / total;
-    final end   = (i * itemDelayMs + itemDurationMs) / total;
+    final end = (i * itemDelayMs + itemDurationMs) / total;
     return CurvedAnimation(
       parent: controller,
-      curve: Interval(start.clamp(0.0, 1.0), end.clamp(0.0, 1.0),
-          curve: Curves.easeOutCubic),
+      curve: Interval(start.clamp(0.0, 1.0), end.clamp(0.0, 1.0), curve: Curves.easeOutCubic),
     );
   });
 }
@@ -112,7 +110,7 @@ AnimationController createStaggerController({
   required TickerProvider vsync,
   required int itemCount,
   int itemDurationMs = 320,
-  int itemDelayMs    = 58,
+  int itemDelayMs = 58,
 }) {
   final totalMs = itemDurationMs + itemDelayMs * (itemCount - 1).clamp(0, 999);
   return AnimationController(

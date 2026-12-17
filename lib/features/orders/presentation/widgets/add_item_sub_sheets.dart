@@ -51,8 +51,7 @@ String baseGroupTitle(String category) {
   return category.toUpperCase();
 }
 
-TextStyle _t(double size, FontWeight w, Color? c, {double? height}) =>
-    TextStyle(
+TextStyle _t(double size, FontWeight w, Color? c, {double? height}) => TextStyle(
       fontFamily: 'Nunito',
       fontSize: size,
       fontWeight: w,
@@ -61,9 +60,7 @@ TextStyle _t(double size, FontWeight w, Color? c, {double? height}) =>
     );
 
 Color _card(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? AppColors.darkCard
-        : AppColors.lightCard;
+    Theme.of(context).brightness == Brightness.dark ? AppColors.darkCard : AppColors.lightCard;
 
 /// Etiqueta de sección: 11 black, tracking ancho, color primario.
 class _SectionLabel extends StatelessWidget {
@@ -76,8 +73,7 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = Text(
       text,
-      style: _t(11, FontWeight.w900, AppColors.primary, height: 1.45)
-          .copyWith(letterSpacing: 0.55),
+      style: _t(11, FontWeight.w900, AppColors.primary, height: 1.45).copyWith(letterSpacing: 0.55),
     );
     if (icon == null) return label;
     return Row(
@@ -118,8 +114,7 @@ class _NoteChip extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: _t(12, FontWeight.w700,
-              selected ? Colors.white : scheme.onSurface, height: 1.45),
+          style: _t(12, FontWeight.w700, selected ? Colors.white : scheme.onSurface, height: 1.45),
         ),
       ),
     );
@@ -138,8 +133,7 @@ class _CloseButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: Padding(
         padding: EdgeInsets.all(padding),
-        child: Icon(LucideIcons.x,
-            size: 20, color: Theme.of(context).colorScheme.onSurface),
+        child: Icon(LucideIcons.x, size: 20, color: Theme.of(context).colorScheme.onSurface),
       ),
     );
   }
@@ -178,16 +172,14 @@ class _QtyStepper extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        round(LucideIcons.minus, qty > 1 ? () => onChanged(qty - 1) : null,
-            scheme.outline, scheme.onSurface),
+        round(LucideIcons.minus, qty > 1 ? () => onChanged(qty - 1) : null, scheme.outline,
+            scheme.onSurface),
         SizedBox(
           width: 24,
           child: Text('$qty',
-              textAlign: TextAlign.center,
-              style: _t(18, FontWeight.w800, scheme.onSurface)),
+              textAlign: TextAlign.center, style: _t(18, FontWeight.w800, scheme.onSurface)),
         ),
-        round(LucideIcons.plus, () => onChanged(qty + 1), AppColors.primary,
-            AppColors.primary),
+        round(LucideIcons.plus, () => onChanged(qty + 1), AppColors.primary, AppColors.primary),
       ],
     );
   }
@@ -258,8 +250,7 @@ class ComposableBaseContent extends StatefulWidget {
   final List<ProductEntity> available;
 
   /// Se llama con la base elegida, su categoría y el modificador (si hay).
-  final void Function(ProductEntity base, String baseCategory, String? note)
-      onPick;
+  final void Function(ProductEntity base, String baseCategory, String? note) onPick;
 
   @override
   State<ComposableBaseContent> createState() => _ComposableBaseContentState();
@@ -292,20 +283,16 @@ class _ComposableBaseContentState extends State<ComposableBaseContent> {
                   color: AppColors.primary.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(LucideIcons.beer,
-                    size: 22, color: AppColors.primary),
+                child: const Icon(LucideIcons.beer, size: 22, color: AppColors.primary),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p.name,
-                        style: _t(18, FontWeight.w700, scheme.onSurface,
-                            height: 1.4)),
+                    Text(p.name, style: _t(18, FontWeight.w700, scheme.onSurface, height: 1.4)),
                     Text('Elige la base · ${p.price.toCop}',
-                        style: _t(13, FontWeight.w700, AppColors.primary,
-                            height: 1.4)),
+                        style: _t(13, FontWeight.w700, AppColors.primary, height: 1.4)),
                   ],
                 ),
               ),
@@ -331,13 +318,10 @@ class _ComposableBaseContentState extends State<ComposableBaseContent> {
           ],
           for (final baseCat in p.baseCategories) ...[
             const SizedBox(height: 16),
-            _SectionLabel(baseGroupTitle(baseCat),
-                icon: groupIcon(baseGroupTitle(baseCat))),
+            _SectionLabel(baseGroupTitle(baseCat), icon: groupIcon(baseGroupTitle(baseCat))),
             const SizedBox(height: 8),
             _BaseGrid(
-              options: widget.available
-                  .where((x) => x.category == baseCat)
-                  .toList(),
+              options: widget.available.where((x) => x.category == baseCat).toList(),
               onPick: (opt) {
                 Navigator.of(context).pop();
                 widget.onPick(opt, baseCat, _note);
@@ -397,9 +381,7 @@ class _BaseGrid extends StatelessWidget {
               Expanded(child: cell(options[i])),
               const SizedBox(width: 10),
               Expanded(
-                child: i + 1 < options.length
-                    ? cell(options[i + 1])
-                    : const SizedBox.shrink(),
+                child: i + 1 < options.length ? cell(options[i + 1]) : const SizedBox.shrink(),
               ),
             ],
           ),
@@ -462,12 +444,9 @@ class _QuickNoteContentState extends State<QuickNoteContent> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p.name,
-                        style: _t(18, FontWeight.w700, scheme.onSurface,
-                            height: 1.4)),
+                    Text(p.name, style: _t(18, FontWeight.w700, scheme.onSurface, height: 1.4)),
                     Text('${p.price.toCop} · Personalizar',
-                        style: _t(13, FontWeight.w700, AppColors.primary,
-                            height: 1.4)),
+                        style: _t(13, FontWeight.w700, AppColors.primary, height: 1.4)),
                   ],
                 ),
               ),
@@ -478,10 +457,8 @@ class _QuickNoteContentState extends State<QuickNoteContent> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Cantidad',
-                  style: _t(15, FontWeight.w700, scheme.onSurface)),
-              _QtyStepper(
-                  qty: _qty, onChanged: (v) => setState(() => _qty = v)),
+              Text('Cantidad', style: _t(15, FontWeight.w700, scheme.onSurface)),
+              _QtyStepper(qty: _qty, onChanged: (v) => setState(() => _qty = v)),
             ],
           ),
           if (p.defaultNotes.isNotEmpty) ...[
@@ -497,9 +474,7 @@ class _QuickNoteContentState extends State<QuickNoteContent> {
                     label: n,
                     selected: _selected.contains(n),
                     onTap: () => setState(() {
-                      _selected.contains(n)
-                          ? _selected.remove(n)
-                          : _selected.add(n);
+                      _selected.contains(n) ? _selected.remove(n) : _selected.add(n);
                     }),
                   ),
               ],
@@ -517,9 +492,7 @@ class _QuickNoteContentState extends State<QuickNoteContent> {
           const SizedBox(height: 16),
           _PrimaryButton(
             icon: LucideIcons.check,
-            label: noNotes
-                ? 'Agregar sin notas ($_qty)'
-                : 'Agregar con nota ($_qty)',
+            label: noNotes ? 'Agregar sin notas ($_qty)' : 'Agregar con nota ($_qty)',
             onTap: _submit,
           ),
         ],
@@ -537,8 +510,7 @@ class CustomItemContent extends ConsumerStatefulWidget {
     required this.onPickCatalog,
   });
 
-  final void Function(
-      String name, int price, int qty, String? note, bool isLiquor) onAdd;
+  final void Function(String name, int price, int qty, String? note, bool isLiquor) onAdd;
   final void Function(CatalogProduct) onPickCatalog;
 
   @override
@@ -572,8 +544,7 @@ class _CustomItemContentState extends ConsumerState<CustomItemContent> {
           id: DateTime.now().millisecondsSinceEpoch.toString(),
           name: name,
           price: _parsedPrice,
-          category:
-              _isLiquor ? ProductCategory.liquor : ProductCategory.standard,
+          category: _isLiquor ? ProductCategory.liquor : ProductCategory.standard,
         ));
     if (mounted) AppToast.success(context, '"$name" guardado en acceso rápido.');
   }
@@ -603,8 +574,7 @@ class _CustomItemContentState extends ConsumerState<CustomItemContent> {
             children: [
               Expanded(
                 child: Text('Fuera del menú',
-                    style: _t(18, FontWeight.w700, scheme.onSurface,
-                        height: 1.4)),
+                    style: _t(18, FontWeight.w700, scheme.onSurface, height: 1.4)),
               ),
               const _CloseButton(padding: 4),
             ],
@@ -648,8 +618,7 @@ class _CustomItemContentState extends ConsumerState<CustomItemContent> {
                 ),
               ),
               const SizedBox(width: 8),
-              _QtyStepper(
-                  qty: _qty, onChanged: (v) => setState(() => _qty = v)),
+              _QtyStepper(qty: _qty, onChanged: (v) => setState(() => _qty = v)),
             ],
           ),
           const SizedBox(height: 12),
@@ -696,11 +665,9 @@ class _CustomItemContentState extends ConsumerState<CustomItemContent> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(LucideIcons.bookmarkPlus,
-                            size: 16, color: AppColors.primary),
+                        const Icon(LucideIcons.bookmarkPlus, size: 16, color: AppColors.primary),
                         const SizedBox(width: 6),
-                        Text('Guardar',
-                            style: _t(13, FontWeight.w700, AppColors.primary)),
+                        Text('Guardar', style: _t(13, FontWeight.w700, AppColors.primary)),
                       ],
                     ),
                   ),
@@ -775,8 +742,7 @@ class CartReviewContent extends StatelessWidget {
             children: [
               Expanded(
                 child: Text('Tu pedido',
-                    style: _t(18, FontWeight.w700, scheme.onSurface,
-                        height: 1.4)),
+                    style: _t(18, FontWeight.w700, scheme.onSurface, height: 1.4)),
               ),
               const _CloseButton(padding: 4),
             ],
@@ -786,8 +752,7 @@ class CartReviewContent extends StatelessWidget {
             child: ListView.separated(
               shrinkWrap: true,
               itemCount: cart.length,
-              separatorBuilder: (_, __) =>
-                  Divider(height: 1, thickness: 1, color: scheme.outline),
+              separatorBuilder: (_, __) => Divider(height: 1, thickness: 1, color: scheme.outline),
               itemBuilder: (_, i) {
                 final e = cart[i];
                 return Padding(
@@ -801,16 +766,13 @@ class CartReviewContent extends StatelessWidget {
                             Text(e.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: _t(14, FontWeight.w700, scheme.onSurface,
-                                    height: 1.45)),
+                                style: _t(14, FontWeight.w700, scheme.onSurface, height: 1.45)),
                             Text((e.price * e.quantity).toCop,
-                                style: _t(12, FontWeight.w600,
-                                    scheme.onSurfaceVariant,
-                                    height: 1.33)),
+                                style:
+                                    _t(12, FontWeight.w600, scheme.onSurfaceVariant, height: 1.33)),
                             if (e.note != null)
                               Text('↳ ${e.note}',
-                                  style: _t(12, FontWeight.w400,
-                                          AppColors.primary, height: 1.33)
+                                  style: _t(12, FontWeight.w400, AppColors.primary, height: 1.33)
                                       .copyWith(fontStyle: FontStyle.italic)),
                           ],
                         ),
@@ -822,8 +784,7 @@ class CartReviewContent extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                           child: Padding(
                             padding: const EdgeInsets.all(8),
-                            child: Icon(LucideIcons.penLine,
-                                size: 16, color: scheme.onSurface),
+                            child: Icon(LucideIcons.penLine, size: 16, color: scheme.onSurface),
                           ),
                         ),
                       ),
@@ -845,17 +806,14 @@ class CartReviewContent extends StatelessWidget {
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.only(top: 12),
-            decoration:
-                BoxDecoration(border: Border(top: BorderSide(color: scheme.outline))),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: scheme.outline))),
             child: Column(
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Total',
-                        style: _t(15, FontWeight.w700, scheme.onSurface)),
-                    Text(total.toCop,
-                        style: _t(18, FontWeight.w800, AppColors.secondaryDark)),
+                    Text('Total', style: _t(15, FontWeight.w700, scheme.onSurface)),
+                    Text(total.toCop, style: _t(18, FontWeight.w800, AppColors.secondaryDark)),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -891,8 +849,7 @@ class EditCartNoteContent extends StatefulWidget {
 }
 
 class _EditCartNoteContentState extends State<EditCartNoteContent> {
-  late final TextEditingController _ctrl =
-      TextEditingController(text: widget.initial);
+  late final TextEditingController _ctrl = TextEditingController(text: widget.initial);
 
   @override
   void dispose() {
@@ -908,8 +865,7 @@ class _EditCartNoteContentState extends State<EditCartNoteContent> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(widget.name,
-              style: _t(15, FontWeight.w700, scheme.onSurface, height: 1.5)),
+          Text(widget.name, style: _t(15, FontWeight.w700, scheme.onSurface, height: 1.5)),
           const SizedBox(height: 12),
           PwaTextField(
             controller: _ctrl,
@@ -925,8 +881,7 @@ class _EditCartNoteContentState extends State<EditCartNoteContent> {
                 onPressed: () => Navigator.of(context).pop(),
                 style: TextButton.styleFrom(
                   foregroundColor: scheme.onSurfaceVariant,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 ),
                 child: Text('Cancelar', style: _t(14, FontWeight.w700, null)),
               ),
@@ -936,14 +891,12 @@ class _EditCartNoteContentState extends State<EditCartNoteContent> {
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: Text('Guardar',
-                    style: _t(14, FontWeight.w800, Colors.white)),
+                child: Text('Guardar', style: _t(14, FontWeight.w800, Colors.white)),
               ),
             ],
           ),

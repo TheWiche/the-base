@@ -42,8 +42,7 @@ class _GroupedTableViewState extends ConsumerState<GroupedTableView> {
       for (final radarItem in group.items) {
         final id = radarItem.item.id;
         presentIds.add(id);
-        if (radarItem.item.urgency == RadarUrgency.critical &&
-            _alertedIds.add(id)) {
+        if (radarItem.item.urgency == RadarUrgency.critical && _alertedIds.add(id)) {
           hasNewCritical = true;
         }
       }
@@ -91,14 +90,11 @@ class _TableGroupCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final sessionId = group.tableSessionId;
-    final oldest = group.items
-        .map((i) => i.item.elapsedMinutes)
-        .fold(0, (a, b) => a > b ? a : b);
+    final oldest = group.items.map((i) => i.item.elapsedMinutes).fold(0, (a, b) => a > b ? a : b);
     final apodo = group.tableApodo?.trim();
     final hasApodo = apodo != null && apodo.isNotEmpty;
 
-    Widget mesaBadge(double fontSize, EdgeInsets padding, double radius) =>
-        Container(
+    Widget mesaBadge(double fontSize, EdgeInsets padding, double radius) => Container(
           padding: padding,
           decoration: BoxDecoration(
             color: AppColors.primary.withValues(alpha: 0.12),
@@ -146,20 +142,13 @@ class _TableGroupCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  mesaBadge(
-                      11,
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      8),
+                  mesaBadge(11, const EdgeInsets.symmetric(horizontal: 8, vertical: 2), 8),
                 ] else
-                  mesaBadge(
-                      13,
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      8),
+                  mesaBadge(13, const EdgeInsets.symmetric(horizontal: 10, vertical: 4), 8),
                 const Spacer(),
                 Text(
                   'Hace ${oldest}m',
-                  style: radarText(
-                      12, FontWeight.w900, radarMinutesColor(oldest)),
+                  style: radarText(12, FontWeight.w900, radarMinutesColor(oldest)),
                 ),
               ],
             ),
@@ -220,8 +209,7 @@ class _GroupLine extends StatelessWidget {
                 if (item.note != null && item.note!.isNotEmpty)
                   Text(
                     '↳ ${item.note}',
-                    style: radarText(12, FontWeight.w400, AppColors.primary,
-                        italic: true),
+                    style: radarText(12, FontWeight.w400, AppColors.primary, italic: true),
                   ),
               ],
             ),

@@ -95,8 +95,7 @@ class _RadarScreenState extends ConsumerState<RadarScreen> {
     final deliverTable = ref.read(deliverTableProvider);
 
     final visible = radarAsync.maybeWhen(
-      data: (items) =>
-          items.where((ri) => !_hiddenIds.contains(ri.item.id)).toList(),
+      data: (items) => items.where((ri) => !_hiddenIds.contains(ri.item.id)).toList(),
       orElse: () => const <PendingRadarItem>[],
     );
 
@@ -129,15 +128,12 @@ class _RadarScreenState extends ConsumerState<RadarScreen> {
                 return switch (viewMode) {
                   RadarViewMode.barra => BarModeView(
                       batches: visible.toBarBatches(),
-                      onDeliverBatch: (ids) =>
-                          _runDelivery(ids, () => deliverMany(ids)),
-                      onDeliverSubBatch: (ids) =>
-                          _runDelivery(ids, () => deliverMany(ids)),
+                      onDeliverBatch: (ids) => _runDelivery(ids, () => deliverMany(ids)),
+                      onDeliverSubBatch: (ids) => _runDelivery(ids, () => deliverMany(ids)),
                     ),
                   RadarViewMode.mesas => GroupedTableView(
                       groups: visible.toTableGroups(),
-                      onDelivered: (id) =>
-                          _runDelivery([id], () => deliverOne(id)),
+                      onDelivered: (id) => _runDelivery([id], () => deliverOne(id)),
                       onDeliverAll: (sessionId) => _runDelivery(
                         [
                           for (final ri in visible)
@@ -148,8 +144,7 @@ class _RadarScreenState extends ConsumerState<RadarScreen> {
                     ),
                   RadarViewMode.cronologico => ChronologicalRadarView(
                       items: visible,
-                      onDelivered: (id) =>
-                          _runDelivery([id], () => deliverOne(id)),
+                      onDelivered: (id) => _runDelivery([id], () => deliverOne(id)),
                     ),
                 };
               },
@@ -181,8 +176,7 @@ class _RadarHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(LucideIcons.clipboardList,
-              size: 26, color: AppColors.primary),
+          const Icon(LucideIcons.clipboardList, size: 26, color: AppColors.primary),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -233,14 +227,11 @@ class _RadarViewSelector extends StatelessWidget {
         ),
         child: Row(
           children: [
-            _segment(context, RadarViewMode.cronologico, 'Cronológico',
-                LucideIcons.clock),
+            _segment(context, RadarViewMode.cronologico, 'Cronológico', LucideIcons.clock),
             const SizedBox(width: 4),
-            _segment(context, RadarViewMode.mesas, 'Por Mesas',
-                LucideIcons.receiptText),
+            _segment(context, RadarViewMode.mesas, 'Por Mesas', LucideIcons.receiptText),
             const SizedBox(width: 4),
-            _segment(
-                context, RadarViewMode.barra, 'Modo Barra', LucideIcons.wine),
+            _segment(context, RadarViewMode.barra, 'Modo Barra', LucideIcons.wine),
           ],
         ),
       ),
@@ -254,9 +245,7 @@ class _RadarViewSelector extends StatelessWidget {
     IconData icon,
   ) {
     final active = currentMode == mode;
-    final fg = active
-        ? Colors.white
-        : Theme.of(context).colorScheme.onSurfaceVariant;
+    final fg = active ? Colors.white : Theme.of(context).colorScheme.onSurfaceVariant;
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -316,8 +305,7 @@ class _EmptyRadarBody extends StatelessWidget {
             Text(
               'Todo entregado. Estás al día.',
               textAlign: TextAlign.center,
-              style: radarText(15, FontWeight.w400,
-                  Theme.of(context).colorScheme.onSurfaceVariant),
+              style: radarText(15, FontWeight.w400, Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -339,8 +327,7 @@ class _RadarErrorBody extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(LucideIcons.circleAlert,
-                color: AppColors.statusRed, size: 48),
+            const Icon(LucideIcons.circleAlert, color: AppColors.statusRed, size: 48),
             const SizedBox(height: 12),
             Text(
               'Error al cargar el radar',
@@ -350,8 +337,7 @@ class _RadarErrorBody extends StatelessWidget {
             Text(
               error.toString(),
               textAlign: TextAlign.center,
-              style: radarText(12, FontWeight.w400,
-                  Theme.of(context).colorScheme.onSurfaceVariant),
+              style: radarText(12, FontWeight.w400, Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ],
         ),

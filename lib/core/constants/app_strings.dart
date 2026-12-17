@@ -75,12 +75,9 @@ abstract final class AppStrings {
   // ── Cierre Blindado ────────────────────────────────────────────────
   static const String cierreTitle = 'Cierre del Día';
   static const String cierreBlocked = 'No se puede generar el cierre';
-  static const String cierreBlockedRadar =
-      'Hay pedidos pendientes en El Radar.';
-  static const String cierreBlockedTables =
-      'Hay mesas con saldo pendiente.';
-  static const String cierreBlockedTransfers =
-      'Hay transferencias sin legalizar.';
+  static const String cierreBlockedRadar = 'Hay pedidos pendientes en El Radar.';
+  static const String cierreBlockedTables = 'Hay mesas con saldo pendiente.';
+  static const String cierreBlockedTransfers = 'Hay transferencias sin legalizar.';
   static const String cierreGenerate = 'Generar Cierre';
   static const String cierreReport = 'Reporte de Cierre';
 
@@ -96,11 +93,9 @@ abstract final class AppStrings {
 
   // ── Error messages ─────────────────────────────────────────────────
   static const String errorGeneric = 'Ocurrió un error inesperado.';
-  static const String errorNetwork =
-      'Sin conexión. Verifica tu red e intenta de nuevo.';
+  static const String errorNetwork = 'Sin conexión. Verifica tu red e intenta de nuevo.';
   static const String errorCamera = 'No se pudo acceder a la cámara.';
   static const String errorStorage = 'Error al guardar el archivo.';
-  static const String errorPermission =
-      'Permiso denegado. Habilítalo en Configuración.';
+  static const String errorPermission = 'Permiso denegado. Habilítalo en Configuración.';
   static const String errorNotFound = 'Recurso no encontrado.';
 }

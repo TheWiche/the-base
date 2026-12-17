@@ -46,9 +46,10 @@ abstract final class AppDimensions {
   static const double buttonHeightMd = 52.0; // Altura estándar primaria de acción
   static const double buttonHeightLg = 52.0; // Altura fija uniforme para botones de acción
   static const double buttonBorderWidth = 1.5;
-  static const double buttonRadius = 14.0;   // Border Radius idéntico en toda la app: 12px a 14px
+  static const double buttonRadius = 14.0; // Border Radius idéntico en toda la app: 12px a 14px
   static const double cardBorderRadius = 16.0; // Superficies y Tarjetas 16px
-  static const double modalRadius = 20.0;    // Modales y BottomSheets: bordes superiores redondeados 20px
+  static const double modalRadius =
+      20.0; // Modales y BottomSheets: bordes superiores redondeados 20px
 
   // ── AppBar ─────────────────────────────────────────────────────────
   static const double appBarHeight = 60.0;

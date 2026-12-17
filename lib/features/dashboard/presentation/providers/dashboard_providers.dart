@@ -18,14 +18,12 @@ final dashboardRepositoryProvider = Provider<IDashboardRepository>(
 
 /// All transfer receipts, newest first. Feeds both the legalization tabs and
 /// the wallet enrichment providers below.
-final allTransferReceiptsProvider =
-    StreamProvider<List<PaymentReceiptEntity>>((ref) {
+final allTransferReceiptsProvider = StreamProvider<List<PaymentReceiptEntity>>((ref) {
   return ref.read(dashboardRepositoryProvider).watchTransferReceipts();
 });
 
 /// Pending transfers: captured but not yet verified by the cashier.
-final pendingTransfersProvider =
-    Provider<List<PaymentReceiptEntity>>((ref) {
+final pendingTransfersProvider = Provider<List<PaymentReceiptEntity>>((ref) {
   return ref.watch(allTransferReceiptsProvider).maybeWhen(
         data: (receipts) => receipts.where((r) => !r.isLegalizedInCaja).toList(),
         orElse: () => [],
@@ -33,8 +31,7 @@ final pendingTransfersProvider =
 });
 
 /// Legalized transfers: the cashier confirmed these in the register.
-final legalizedTransfersProvider =
-    Provider<List<PaymentReceiptEntity>>((ref) {
+final legalizedTransfersProvider = Provider<List<PaymentReceiptEntity>>((ref) {
   return ref.watch(allTransferReceiptsProvider).maybeWhen(
         data: (receipts) => receipts.where((r) => r.isLegalizedInCaja).toList(),
         orElse: () => [],
@@ -59,9 +56,8 @@ final verifiedTransfersTotalProvider = Provider<int>((ref) {
 /// Feeds [WalletSummary.transferTipsTotal] for Net Profit.
 final transferTipsTotalProvider = Provider<int>((ref) {
   return ref.watch(allTransferReceiptsProvider).maybeWhen(
-        data: (receipts) => receipts
-            .where((r) => r.tableSessionId != 0)
-            .fold(0, (sum, r) => sum + r.tipAmount),
+        data: (receipts) =>
+            receipts.where((r) => r.tableSessionId != 0).fold(0, (sum, r) => sum + r.tipAmount),
         orElse: () => 0,
       );
 });
@@ -70,9 +66,8 @@ final transferTipsTotalProvider = Provider<int>((ref) {
 /// Strictly for information and audit — NEVER enters Available Balance or Waiter Debt.
 final standaloneTransfersTotalProvider = Provider<int>((ref) {
   return ref.watch(allTransferReceiptsProvider).maybeWhen(
-        data: (receipts) => receipts
-            .where((r) => r.tableSessionId == 0)
-            .fold(0, (sum, r) => sum + r.amountPaid),
+        data: (receipts) =>
+            receipts.where((r) => r.tableSessionId == 0).fold(0, (sum, r) => sum + r.amountPaid),
         orElse: () => 0,
       );
 });
@@ -118,8 +113,7 @@ final verifiedLiquorPaymentsTotalProvider = StreamProvider<int>((ref) {
 ///   legalizeTransfer() → Isar write → [allTransferReceiptsProvider] re-emits →
 ///   [verifiedTransfersTotalProvider] recomputes → this provider recomputes →
 ///   [BaseWalletScreen] shows updated Available Balance.
-final enrichedWalletSummaryProvider =
-    Provider<AsyncValue<WalletSummary>>((ref) {
+final enrichedWalletSummaryProvider = Provider<AsyncValue<WalletSummary>>((ref) {
   final baseAsync = ref.watch(baseWalletProvider);
   final verifiedTotal = ref.watch(verifiedTransfersTotalProvider);
   final tipsTotal = ref.watch(transferTipsTotalProvider);
@@ -155,9 +149,7 @@ class LegalizationNotifier extends AsyncNotifier<void> {
 
   Future<Failure?> legalizeTransfer(int receiptId) async {
     state = const AsyncLoading();
-    final result = await ref
-        .read(dashboardRepositoryProvider)
-        .legalizeTransfer(receiptId);
+    final result = await ref.read(dashboardRepositoryProvider).legalizeTransfer(receiptId);
     state = const AsyncData(null);
     return switch (result) {
       Ok() => null,
@@ -166,7 +158,6 @@ class LegalizationNotifier extends AsyncNotifier<void> {
   }
 }
 
-final legalizationProvider =
-    AsyncNotifierProvider<LegalizationNotifier, void>(
+final legalizationProvider = AsyncNotifierProvider<LegalizationNotifier, void>(
   LegalizationNotifier.new,
 );

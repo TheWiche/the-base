@@ -17,15 +17,13 @@ final class NotificationService {
 
   static const _channelId = 'thebase_alerts';
   static const _channelName = 'Alertas The Base';
-  static const _channelDesc =
-      'Recordatorios de pedidos pendientes y transferencias por legalizar';
+  static const _channelDesc = 'Recordatorios de pedidos pendientes y transferencias por legalizar';
 
   static const _idRadar = 1;
   static const _idTransfer = 2;
 
   static Future<void> initialize() async {
-    const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
     const settings = InitializationSettings(android: androidSettings);
     await _plugin.initialize(settings);
 
@@ -37,8 +35,7 @@ final class NotificationService {
       importance: Importance.high,
     );
     await _plugin
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
         ?.createNotificationChannel(channel);
 
     // Request POST_NOTIFICATIONS permission (Android 13+).

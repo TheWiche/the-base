@@ -98,9 +98,7 @@ class HistoryEmptyCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(icon,
-              size: iconSize,
-              color: scheme.onSurfaceVariant.withValues(alpha: 0.4)),
+          Icon(icon, size: iconSize, color: scheme.onSurfaceVariant.withValues(alpha: 0.4)),
           const SizedBox(height: 12),
           Text(
             title,
@@ -143,10 +141,7 @@ class HistoryLoading extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Nunito',
               fontSize: 14,
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.6),
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
             ),
           ),
         ),

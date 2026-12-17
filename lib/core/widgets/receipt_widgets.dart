@@ -29,7 +29,8 @@ class DashedDivider extends StatelessWidget {
         height: thickness,
         width: double.infinity,
         child: CustomPaint(
-          painter: _DashedLinePainter(color: color ?? Theme.of(context).dividerColor,
+          painter: _DashedLinePainter(
+            color: color ?? Theme.of(context).dividerColor,
             dashWidth: dashWidth,
             dashGap: dashGap,
             thickness: thickness,
@@ -102,7 +103,8 @@ class ReceiptRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Text(label, style: style, maxLines: labelMaxLines, overflow: TextOverflow.ellipsis),
+          child:
+              Text(label, style: style, maxLines: labelMaxLines, overflow: TextOverflow.ellipsis),
         ),
         const SizedBox(width: 8),
         Text(value, style: style),
@@ -177,8 +179,3 @@ class PillToggle extends StatelessWidget {
     );
   }
 }
-
-
-
-
-

@@ -35,8 +35,7 @@ class ReportsScreen extends ConsumerWidget {
           Expanded(
             child: historyAsync.when(
               loading: () => const HistoryLoading('Calculando reportes...'),
-              error: (_, __) =>
-                  const HistoryLoading('Error al cargar el historial.'),
+              error: (_, __) => const HistoryLoading('Error al cargar el historial.'),
               data: (snapshots) {
                 final stats = ShiftStats.compute(snapshots);
                 return ListView(
@@ -94,19 +93,15 @@ class ReportsScreen extends ConsumerWidget {
                 style: TextStyle(fontFamily: 'SpaceMono', fontSize: 11, color: soft),
               ),
               const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
-              ReceiptRow(
-                  label: 'Total vendido', value: stats.totalRevenue.toCop, bold: true),
-              ReceiptRow(
-                  label: 'Vendido promedio por turno',
-                  value: stats.avgRevenue.toCop),
+              ReceiptRow(label: 'Total vendido', value: stats.totalRevenue.toCop, bold: true),
+              ReceiptRow(label: 'Vendido promedio por turno', value: stats.avgRevenue.toCop),
               if (stats.legacyShifts > 0)
                 ReceiptRow(
                   label: 'Turnos antiguos sin detalle de ventas',
                   value: '${stats.legacyShifts} (no incluidos)',
                 ),
               if (stats.totalTables > 0)
-                ReceiptRow(
-                    label: 'Mesas atendidas', value: '${stats.totalTables}'),
+                ReceiptRow(label: 'Mesas atendidas', value: '${stats.totalTables}'),
               ReceiptRow(
                 label: 'Ganancia total',
                 value: stats.totalProfit.toSignedCop,
@@ -132,11 +127,9 @@ class ReportsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const TicketSectionTitle(
-                    'PRODUCTOS MÁS VENDIDOS (TODOS LOS TURNOS)'),
+                const TicketSectionTitle('PRODUCTOS MÁS VENDIDOS (TODOS LOS TURNOS)'),
                 for (final p in stats.topProducts)
-                  ReceiptRow(
-                      label: '${p.units}× ${p.name}', value: p.total.toCop),
+                  ReceiptRow(label: '${p.units}× ${p.name}', value: p.total.toCop),
               ],
             ),
           ),
@@ -241,8 +234,7 @@ class _ChartBar extends StatelessWidget {
     final pos = snapshot.netProfit >= 0;
     final pct = ((snapshot.netProfit.abs() / maxAbs) * 100).round().clamp(8, 100);
     return Tooltip(
-      message:
-          '${formatDayMonth(snapshot.snapshotAt)}: ${snapshot.netProfit.toSignedCop}',
+      message: '${formatDayMonth(snapshot.snapshotAt)}: ${snapshot.netProfit.toSignedCop}',
       child: InkWell(
         onTap: () => context.push('/cierre/historial/${snapshot.id}'),
         child: Column(
@@ -257,8 +249,7 @@ class _ChartBar extends StatelessWidget {
                     constraints: const BoxConstraints(maxWidth: 22),
                     decoration: BoxDecoration(
                       color: pos ? AppColors.statusGreen : AppColors.statusRed,
-                      borderRadius:
-                          const BorderRadius.vertical(top: Radius.circular(6)),
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
                     ),
                   ),
                 ),

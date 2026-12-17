@@ -160,9 +160,7 @@ class AppSecondaryButton extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(borderRadius),
             side: BorderSide(
-              color: canTap
-                  ? resolvedBorderColor
-                  : resolvedBorderColor.withValues(alpha: 0.5),
+              color: canTap ? resolvedBorderColor : resolvedBorderColor.withValues(alpha: 0.5),
               width: 1.5,
             ),
           ),
@@ -252,10 +250,8 @@ class AppActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveBorderColor = borderColor ??
-        (isSelected
-            ? selectedColor
-            : AppColors.paperBorder);
+    final effectiveBorderColor =
+        borderColor ?? (isSelected ? selectedColor : AppColors.paperBorder);
 
     return SizedBox(
       height: height,

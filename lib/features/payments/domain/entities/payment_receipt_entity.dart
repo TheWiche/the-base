@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/theme/app_colors.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 // ── Enums (defined in DOMAIN — data model imports from here) ──────────────────
 
@@ -33,7 +33,7 @@ enum TransferMethod {
       };
 
   Color get displayColor => switch (this) {
-        TransferMethod.nequi => const Color(0xFFDA1884),    // Nequi pink
+        TransferMethod.nequi => const Color(0xFFDA1884), // Nequi pink
         TransferMethod.daviplata => const Color(0xFFE31837), // Daviplata red
         TransferMethod.other => AppColors.statusBlue,
       };
@@ -126,16 +126,11 @@ final class RecordPaymentParams {
     this.photoSourcePath,
     this.tipAmount = 0,
     this.isGeneralAdvance = false,
-    @Deprecated('Mixed payments are no longer supported. Do not set to true.')
-    this.isMixed = false,
-    @Deprecated('Mixed payments are no longer supported.')
-    this.cashAmount,
-    @Deprecated('Mixed payments are no longer supported.')
-    this.transferAmount,
-    @Deprecated('Mixed payments are no longer supported.')
-    this.mixedTransferMethod,
-    @Deprecated('Mixed payments are no longer supported.')
-    this.mixedPhotoSourcePath,
+    @Deprecated('Mixed payments are no longer supported. Do not set to true.') this.isMixed = false,
+    @Deprecated('Mixed payments are no longer supported.') this.cashAmount,
+    @Deprecated('Mixed payments are no longer supported.') this.transferAmount,
+    @Deprecated('Mixed payments are no longer supported.') this.mixedTransferMethod,
+    @Deprecated('Mixed payments are no longer supported.') this.mixedPhotoSourcePath,
     this.note,
   })  : assert(
           isMixed || paymentMethod != PaymentMethod.transfer || photoSourcePath != null,
@@ -146,7 +141,11 @@ final class RecordPaymentParams {
           'Transfer payments require a transferMethod.',
         ),
         assert(
-          !isMixed || (cashAmount != null && transferAmount != null && mixedPhotoSourcePath != null && mixedTransferMethod != null),
+          !isMixed ||
+              (cashAmount != null &&
+                  transferAmount != null &&
+                  mixedPhotoSourcePath != null &&
+                  mixedTransferMethod != null),
           'Mixed payments require cashAmount, transferAmount, mixedTransferMethod, and mixedPhotoSourcePath.',
         );
 

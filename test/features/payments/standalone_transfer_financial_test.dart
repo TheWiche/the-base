@@ -7,7 +7,9 @@ import 'package:the_base/features/payments/domain/entities/payment_receipt_entit
 
 void main() {
   group('Standalone Transfer Financial Integrity Rules', () {
-    test('WalletSummary strictly ignores standalone transfers in balance and debt, but includes them in totalSold', () {
+    test(
+        'WalletSummary strictly ignores standalone transfers in balance and debt, but includes them in totalSold',
+        () {
       const summary = WalletSummary(
         transactions: [],
         initialBase: 100000,
@@ -34,7 +36,9 @@ void main() {
       expect(summary.totalSold, 130000);
     });
 
-    test('verifiedTransfersTotalProvider excludes tableSessionId == 0 and standaloneTransfersTotalProvider aggregates them', () async {
+    test(
+        'verifiedTransfersTotalProvider excludes tableSessionId == 0 and standaloneTransfersTotalProvider aggregates them',
+        () async {
       final now = DateTime.now();
       final receipts = [
         // Legalized table transfer -> counts in verifiedTransfersTotal

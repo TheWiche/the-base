@@ -29,24 +29,21 @@ final recordPaymentUseCaseProvider = Provider<RecordPaymentUseCase>(
 /// Scoped per session via the family modifier so that navigating back and forth
 /// between tables does not bleed selection state. [autoDispose] clears the
 /// selection when the [BillingScreen] leaves the widget tree.
-class BillingSelectionNotifier
-    extends StateNotifier<BillingSelection> {
+class BillingSelectionNotifier extends StateNotifier<BillingSelection> {
   BillingSelectionNotifier() : super(const BillingSelection());
 
   /// Toggle a whole line in (at [maxQty] units) or out.
-  void toggle(int itemId, int maxQty) =>
-      state = state.toggle(itemId, maxQty);
+  void toggle(int itemId, int maxQty) => state = state.toggle(itemId, maxQty);
 
   /// Set how many units of [itemId] to pay now.
-  void setQuantity(int itemId, int qty) =>
-      state = state.setQuantity(itemId, qty);
+  void setQuantity(int itemId, int qty) => state = state.setQuantity(itemId, qty);
 
   void selectAll(Map<int, int> idToQty) => state = state.selectAll(idToQty);
   void clearAll() => state = state.clearAll();
 }
 
-final billingSelectionProvider = StateNotifierProvider.family
-    .autoDispose<BillingSelectionNotifier, BillingSelection, int>(
+final billingSelectionProvider =
+    StateNotifierProvider.family.autoDispose<BillingSelectionNotifier, BillingSelection, int>(
   (ref, sessionId) => BillingSelectionNotifier(),
 );
 
@@ -63,8 +60,7 @@ class PaymentNotifier extends AsyncNotifier<PaymentReceiptEntity?> {
 
   Future<Failure?> recordPayment(RecordPaymentParams params) async {
     state = const AsyncLoading();
-    final result =
-        await ref.read(recordPaymentUseCaseProvider).call(params);
+    final result = await ref.read(recordPaymentUseCaseProvider).call(params);
     return switch (result) {
       Ok(:final value) => _setSuccess(value),
       Err(:final failure) => _setError(failure),
@@ -82,8 +78,7 @@ class PaymentNotifier extends AsyncNotifier<PaymentReceiptEntity?> {
   }
 }
 
-final paymentNotifierProvider =
-    AsyncNotifierProvider<PaymentNotifier, PaymentReceiptEntity?>(
+final paymentNotifierProvider = AsyncNotifierProvider<PaymentNotifier, PaymentReceiptEntity?>(
   PaymentNotifier.new,
 );
 
@@ -115,9 +110,7 @@ final class PaymentNavigationArgs {
 final sessionPaymentsProvider =
     StreamProvider.family<List<PaymentReceiptEntity>, int>((ref, sessionId) {
   final isar = IsarService.db;
-  return isar.paymentReceipts
-      .watchLazy(fireImmediately: true)
-      .asyncMap((_) async {
+  return isar.paymentReceipts.watchLazy(fireImmediately: true).asyncMap((_) async {
     final models = await isar.paymentReceipts
         .filter()
         .tableSessionIdEqualTo(sessionId)
@@ -162,8 +155,7 @@ class TableFinancialSummary {
 
 /// Computes the complete financial snapshot for a table session:
 /// total consumed, total paid/advance received, and net pending balance.
-final tableFinancialSummaryProvider =
-    Provider.family<TableFinancialSummary, int>((ref, sessionId) {
+final tableFinancialSummaryProvider = Provider.family<TableFinancialSummary, int>((ref, sessionId) {
   final itemsAsync = ref.watch(tableOrderProvider(sessionId));
   final paymentsAsync = ref.watch(sessionPaymentsProvider(sessionId));
 
@@ -174,8 +166,7 @@ final tableFinancialSummaryProvider =
   final payments = paymentsAsync.valueOrNull ?? [];
   final totalPaid = payments.fold<int>(0, (s, p) => s + p.netReceived);
 
-  final pendingBalance =
-      (totalAccount - totalPaid).clamp(0, double.maxFinite.toInt());
+  final pendingBalance = (totalAccount - totalPaid).clamp(0, double.maxFinite.toInt());
   final isFullyPaid = totalAccount > 0 && totalPaid >= totalAccount;
 
   return TableFinancialSummary(
@@ -193,8 +184,7 @@ final tableFinancialSummaryProvider =
 /// Re-evaluates whenever any session's items or payments change. Derived
 /// purely from already-watched streams — no extra Isar queries.
 final totalPendingInTablesProvider = Provider<int>((ref) {
-  final sessions =
-      ref.watch(activeSessionsProvider).valueOrNull ?? [];
+  final sessions = ref.watch(activeSessionsProvider).valueOrNull ?? [];
   return sessions.fold<int>(0, (sum, session) {
     final summary = ref.watch(tableFinancialSummaryProvider(session.id));
     return sum + summary.pendingBalance;

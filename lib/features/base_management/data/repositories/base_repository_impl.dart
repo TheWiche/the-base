@@ -57,10 +57,8 @@ final class BaseRepositoryImpl implements IBaseRepository {
 
   @override
   Future<bool> hasInitialBase() async {
-    final count = await _db.waiterBaseTransactions
-        .filter()
-        .typeEqualTo(TransactionType.initial)
-        .count();
+    final count =
+        await _db.waiterBaseTransactions.filter().typeEqualTo(TransactionType.initial).count();
     return count > 0;
   }
 
@@ -209,10 +207,7 @@ final class BaseRepositoryImpl implements IBaseRepository {
   // ── Private helpers ────────────────────────────────────────────────────────
 
   Future<List<BaseTransactionEntity>> _fetchAllSorted() async {
-    final models = await _db.waiterBaseTransactions
-        .where()
-        .sortByTimestamp()
-        .findAll();
+    final models = await _db.waiterBaseTransactions.where().sortByTimestamp().findAll();
     return models.map((m) => m.toEntity()).toList();
   }
 }

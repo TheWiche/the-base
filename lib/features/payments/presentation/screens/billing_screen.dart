@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -102,8 +102,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     int pending,
   ) {
     final valid = _validSelection(unpaid, selection);
-    final selectedSubtotal = unpaid.fold<int>(
-        0, (s, i) => s + i.price * (valid[i.id] ?? 0));
+    final selectedSubtotal = unpaid.fold<int>(0, (s, i) => s + i.price * (valid[i.id] ?? 0));
     if (selectedSubtotal > 0) {
       return _PaymentTarget(
         quantities: valid,
@@ -147,9 +146,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       body: Column(
         children: [
           PwaPageHeader(
-            onBack: () => context.canPop()
-                ? context.pop()
-                : context.go('/tables/$sessionId/orders'),
+            onBack: () =>
+                context.canPop() ? context.pop() : context.go('/tables/$sessionId/orders'),
             title: session == null ? 'Cobrar' : 'Cobrar — ${session.title}',
             subtitle: session?.subtitle,
             actions: [
@@ -174,9 +172,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => _ErrorBody(error: e),
               data: (items) {
-                final unpaid = items
-                    .where((i) => !i.isCancelled && !i.isPaid)
-                    .toList()
+                final unpaid = items.where((i) => !i.isCancelled && !i.isPaid).toList()
                   ..sort((a, b) => a.orderedAt.compareTo(b.orderedAt));
 
                 return _BillingReceipt(
@@ -205,13 +201,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       ),
       bottomNavigationBar: itemsAsync.maybeWhen(
         data: (items) {
-          final unpaid =
-              items.where((i) => !i.isCancelled && !i.isPaid).toList();
-          final target =
-              _targetFor(unpaid, selection, finSummary.pendingBalance);
+          final unpaid = items.where((i) => !i.isCancelled && !i.isPaid).toList();
+          final target = _targetFor(unpaid, selection, finSummary.pendingBalance);
           final selectedCount = _validSelection(unpaid, selection).length;
-          final targetAmount =
-              selectedCount > 0 ? target.amount : finSummary.pendingBalance;
+          final targetAmount = selectedCount > 0 ? target.amount : finSummary.pendingBalance;
 
           return _BottomBar(
             selectedCount: selectedCount,
@@ -221,9 +214,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             onSelectAll: () => ref
                 .read(billingSelectionProvider(sessionId).notifier)
                 .selectAll({for (final i in unpaid) i.id: i.quantity}),
-            onClearAll: () => ref
-                .read(billingSelectionProvider(sessionId).notifier)
-                .clearAll(),
+            onClearAll: () => ref.read(billingSelectionProvider(sessionId).notifier).clearAll(),
             onCharge: () => _showPaymentMethodSheet(
               target: target,
               selectedCount: selectedCount,
@@ -274,9 +265,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       billSubtotal: target.amount,
       isGeneralAdvance: target.isGeneralAdvance,
     );
-    final path = method == PaymentMethod.cash
-        ? '/billing/$sessionId/cash'
-        : '/billing/$sessionId/transfer';
+    final path =
+        method == PaymentMethod.cash ? '/billing/$sessionId/cash' : '/billing/$sessionId/transfer';
     context.push(path, extra: args);
   }
 
@@ -288,18 +278,17 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     final toastOverlay = Overlay.of(context, rootOverlay: true);
     final amount = target.amount;
     try {
-      final failure =
-          await ref.read(paymentNotifierProvider.notifier).recordPayment(
-                RecordPaymentParams(
-                  tableSessionId: sessionId,
-                  selectedItemIds: target.itemIds,
-                  selectedQuantities: target.quantities,
-                  amountPaid: amount,
-                  billSubtotal: amount,
-                  paymentMethod: PaymentMethod.cash,
-                  isGeneralAdvance: target.isGeneralAdvance,
-                ),
-              );
+      final failure = await ref.read(paymentNotifierProvider.notifier).recordPayment(
+            RecordPaymentParams(
+              tableSessionId: sessionId,
+              selectedItemIds: target.itemIds,
+              selectedQuantities: target.quantities,
+              amountPaid: amount,
+              billSubtotal: amount,
+              paymentMethod: PaymentMethod.cash,
+              isGeneralAdvance: target.isGeneralAdvance,
+            ),
+          );
       if (failure != null) {
         AppToast.errorOn(toastOverlay, failure.message);
         return;
@@ -329,9 +318,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         onConfirm: (qty) {
           HapticFeedback.mediumImpact();
           Navigator.of(ctx).pop();
-          ref
-              .read(billingSelectionProvider(sessionId).notifier)
-              .setQuantity(item.id, qty);
+          ref.read(billingSelectionProvider(sessionId).notifier).setQuantity(item.id, qty);
         },
       ),
     );
@@ -407,11 +394,10 @@ class _BillingReceipt extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text('Total Consumos',
-                            style: AppTextStyles.receiptSmall
-                                .copyWith(color: scheme.onSurface)),
+                            style: AppTextStyles.receiptSmall.copyWith(color: scheme.onSurface)),
                         Text(finSummary.totalAccount.toCop,
-                            style: AppTextStyles.receiptSmallBold
-                                .copyWith(color: scheme.onSurface)),
+                            style:
+                                AppTextStyles.receiptSmallBold.copyWith(color: scheme.onSurface)),
                       ],
                     ),
                     const SizedBox(height: 2),
@@ -433,8 +419,8 @@ class _BillingReceipt extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text('Saldo Pendiente',
-                              style: AppTextStyles.receiptBodyBold
-                                  .copyWith(color: scheme.onSurface)),
+                              style:
+                                  AppTextStyles.receiptBodyBold.copyWith(color: scheme.onSurface)),
                           Text(finSummary.pendingBalance.toCop,
                               style: AppTextStyles.receiptBodyBold
                                   .copyWith(color: AppColors.statusOrange)),
@@ -451,8 +437,7 @@ class _BillingReceipt extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                 'TOCA PARA SELECCIONAR ÍTEMS',
-                style: AppTextStyles.receiptSmall
-                    .copyWith(color: scheme.onSurfaceVariant),
+                style: AppTextStyles.receiptSmall.copyWith(color: scheme.onSurfaceVariant),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -463,8 +448,7 @@ class _BillingReceipt extends StatelessWidget {
                   finSummary.pendingBalance == 0
                       ? 'Cuenta saldada en su totalidad.'
                       : 'Todos los ítems están saldados.',
-                  style: AppTextStyles.receiptBody
-                      .copyWith(color: scheme.onSurfaceVariant),
+                  style: AppTextStyles.receiptBody.copyWith(color: scheme.onSurfaceVariant),
                   textAlign: TextAlign.center,
                 ),
               )
@@ -500,8 +484,7 @@ class _BillingReceipt extends StatelessWidget {
       byCat.putIfAbsent(it.menuCategoryOrOther, () => []).add(it);
     }
     final cats = byCat.keys.toList()
-      ..sort((a, b) =>
-          categoryOrder.indexOf(a).compareTo(categoryOrder.indexOf(b)));
+      ..sort((a, b) => categoryOrder.indexOf(a).compareTo(categoryOrder.indexOf(b)));
     return [
       for (final cat in cats) ...[
         ReceiptCategoryHeader(
@@ -564,9 +547,7 @@ class _SelectableLine extends StatelessWidget {
                 : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: _isPartial
-              ? partialColor.withValues(alpha: 0.5)
-              : Colors.transparent,
+          color: _isPartial ? partialColor.withValues(alpha: 0.5) : Colors.transparent,
         ),
       ),
       child: Row(
@@ -600,8 +581,7 @@ class _SelectableLine extends StatelessWidget {
                           _isPartial
                               ? '$selectedQty/${item.quantity}× ${item.productName}'
                               : '${item.quantity}× ${item.productName}',
-                          style: AppTextStyles.receiptBody
-                              .copyWith(color: scheme.onSurface),
+                          style: AppTextStyles.receiptBody.copyWith(color: scheme.onSurface),
                         ),
                         if (item.note != null && item.note!.trim().isNotEmpty)
                           Text(
@@ -617,8 +597,7 @@ class _SelectableLine extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    (_isPartial ? item.price * selectedQty : item.lineTotal)
-                        .toCop,
+                    (_isPartial ? item.price * selectedQty : item.lineTotal).toCop,
                     style: AppTextStyles.receiptBodyBold.copyWith(
                       color: scheme.onSurface,
                       fontFeatures: const [FontFeature.tabularFigures()],
@@ -641,8 +620,7 @@ class _SelectableLine extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(color: scheme.outline),
                   ),
-                  child: const Icon(LucideIcons.pointer,
-                      size: 14, color: AppColors.primary),
+                  child: const Icon(LucideIcons.pointer, size: 14, color: AppColors.primary),
                 ),
               ),
             ),
@@ -669,8 +647,7 @@ class _SelectedTotalRow extends StatelessWidget {
             style: AppTextStyles.receiptTotal
                 .copyWith(color: Theme.of(context).colorScheme.onSurface)),
         Text(total.toCop,
-            style: AppTextStyles.receiptTotal
-                .copyWith(color: AppColors.secondaryDark)),
+            style: AppTextStyles.receiptTotal.copyWith(color: AppColors.secondaryDark)),
       ],
     );
   }
@@ -727,12 +704,10 @@ class _UnitStepperContentState extends State<_UnitStepperContent> {
               Column(
                 children: [
                   Text('$_qty',
-                      style: _sheetStyle(32, FontWeight.w900, AppColors.primary,
-                          height: 1)),
+                      style: _sheetStyle(32, FontWeight.w900, AppColors.primary, height: 1)),
                   const SizedBox(height: 4),
                   Text('de ${item.quantity}',
-                      style: _sheetStyle(
-                          12, FontWeight.w400, scheme.onSurfaceVariant)),
+                      style: _sheetStyle(12, FontWeight.w400, scheme.onSurfaceVariant)),
                 ],
               ),
               const SizedBox(width: 24),
@@ -755,16 +730,14 @@ class _UnitStepperContentState extends State<_UnitStepperContent> {
               children: [
                 Text('Subtotal seleccionado',
                     style: _sheetStyle(14, FontWeight.w700, scheme.onSurface)),
-                Text(subtotal.toCop,
-                    style: _sheetStyle(18, FontWeight.w800, AppColors.primary)),
+                Text(subtotal.toCop, style: _sheetStyle(18, FontWeight.w800, AppColors.primary)),
               ],
             ),
           ),
           const SizedBox(height: 20),
           _GreenButton(
             icon: LucideIcons.check,
-            label:
-                'Cobrar $_qty ${_qty == 1 ? 'unidad' : 'unidades'} · ${subtotal.toCop}',
+            label: 'Cobrar $_qty ${_qty == 1 ? 'unidad' : 'unidades'} · ${subtotal.toCop}',
             onTap: () => widget.onConfirm(_qty),
           ),
         ],
@@ -832,8 +805,7 @@ class _BottomBar extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             child: Text(label,
-                style: _sheetStyle(13, FontWeight.w700, scheme.onSurfaceVariant,
-                    height: 1.5)),
+                style: _sheetStyle(13, FontWeight.w700, scheme.onSurfaceVariant, height: 1.5)),
           ),
         );
 
@@ -1053,8 +1025,8 @@ class _MethodTile extends StatelessWidget {
                   Text(label, style: _sheetStyle(15, FontWeight.w900, color)),
                   Text(
                     description,
-                    style: _sheetStyle(12.5, FontWeight.w400,
-                        Theme.of(context).colorScheme.onSurfaceVariant),
+                    style: _sheetStyle(
+                        12.5, FontWeight.w400, Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -1066,9 +1038,7 @@ class _MethodTile extends StatelessWidget {
   }
 }
 
-TextStyle _sheetStyle(double size, FontWeight w, Color color,
-        {double? height}) =>
-    TextStyle(
+TextStyle _sheetStyle(double size, FontWeight w, Color color, {double? height}) => TextStyle(
       fontFamily: 'Nunito',
       fontSize: size,
       fontWeight: w,

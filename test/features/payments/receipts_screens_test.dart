@@ -84,13 +84,11 @@ void main() {
       _FakeDashboardRepository? repo,
     ]) =>
         [
-          allTransferReceiptsProvider
-              .overrideWith((ref) => Stream.value(receipts)),
+          allTransferReceiptsProvider.overrideWith((ref) => Stream.value(receipts)),
           if (repo != null) dashboardRepositoryProvider.overrideWithValue(repo),
         ];
 
-    testWidgets('lists pending transfers with counters in both tabs',
-        (tester) async {
+    testWidgets('lists pending transfers with counters in both tabs', (tester) async {
       tallScreen(tester);
       await tester.pumpWidget(app(
         const LegalizationScreen(),
@@ -108,8 +106,7 @@ void main() {
       expect(find.text('48213907'), findsNWidgets(2));
     });
 
-    testWidgets('legalized tab shows no COBRADO EN CAJA button',
-        (tester) async {
+    testWidgets('legalized tab shows no COBRADO EN CAJA button', (tester) async {
       tallScreen(tester);
       await tester.pumpWidget(app(
         const LegalizationScreen(),
@@ -125,8 +122,7 @@ void main() {
       expect(find.text('COBRADO EN CAJA'), findsNothing);
     });
 
-    testWidgets('standalone receipt reads Cobro Suelto and tip is shown',
-        (tester) async {
+    testWidgets('standalone receipt reads Cobro Suelto and tip is shown', (tester) async {
       tallScreen(tester);
       await tester.pumpWidget(app(
         const LegalizationScreen(),
@@ -145,16 +141,14 @@ void main() {
       await tester.pump();
 
       expect(find.text('Sin transferencias pendientes'), findsOneWidget);
-      expect(find.text('Todas las transferencias han sido verificadas en caja.'),
-          findsOneWidget);
+      expect(find.text('Todas las transferencias han sido verificadas en caja.'), findsOneWidget);
 
       await tester.tap(find.text('Legalizadas'));
       await tester.pump();
       expect(find.text('Sin transferencias legalizadas'), findsOneWidget);
     });
 
-    testWidgets('COBRADO EN CAJA legalizes that receipt and toasts',
-        (tester) async {
+    testWidgets('COBRADO EN CAJA legalizes that receipt and toasts', (tester) async {
       tallScreen(tester);
       final repo = _FakeDashboardRepository();
       await tester.pumpWidget(app(
@@ -203,16 +197,14 @@ void main() {
       expect(find.text('Comprobantes'), findsOneWidget);
       expect(find.text('Sin comprobantes'), findsOneWidget);
       expect(
-        find.text(
-            'Las fotos de transferencias y capturas sueltas aparecerán aquí.'),
+        find.text('Las fotos de transferencias y capturas sueltas aparecerán aquí.'),
         findsOneWidget,
       );
     });
   });
 
   group('StandaloneTransferScreen', () {
-    testWidgets('initial state shows the audit rule and both capture buttons',
-        (tester) async {
+    testWidgets('initial state shows the audit rule and both capture buttons', (tester) async {
       tallScreen(tester);
       await tester.pumpWidget(app(const StandaloneTransferScreen(), []));
       await tester.pump();

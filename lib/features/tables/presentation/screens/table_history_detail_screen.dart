@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/errors/result.dart';
 import '../../../../core/extensions/int_extensions.dart';
@@ -17,7 +18,6 @@ import '../../../orders/presentation/providers/order_providers.dart';
 import '../../../payments/domain/entities/payment_receipt_entity.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../domain/entities/table_session_entity.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 enum HistoryDetailMode {
   agrupado,
@@ -38,12 +38,10 @@ class TableHistoryDetailScreen extends ConsumerStatefulWidget {
   final int sessionId;
 
   @override
-  ConsumerState<TableHistoryDetailScreen> createState() =>
-      _TableHistoryDetailScreenState();
+  ConsumerState<TableHistoryDetailScreen> createState() => _TableHistoryDetailScreenState();
 }
 
-class _TableHistoryDetailScreenState
-    extends ConsumerState<TableHistoryDetailScreen> {
+class _TableHistoryDetailScreenState extends ConsumerState<TableHistoryDetailScreen> {
   TableSessionEntity? _session;
   HistoryDetailMode _viewMode = HistoryDetailMode.agrupado;
 
@@ -84,13 +82,11 @@ class _TableHistoryDetailScreenState
           // ── Contenido del tiquete inmutable ─────────────────────────
           Expanded(
             child: itemsAsync.when(
-              loading: () =>
-                  const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(
                 child: Text(
                   'Error al cargar el detalle.',
-                  style: AppTextStyles.bodyMedium
-                      .copyWith(color: AppColors.statusRed),
+                  style: AppTextStyles.bodyMedium.copyWith(color: AppColors.statusRed),
                 ),
               ),
               data: (items) {
@@ -109,9 +105,7 @@ class _TableHistoryDetailScreenState
                             barName: barName,
                             session: currentSession,
                           ),
-                        const DashedDivider(
-                            padding: EdgeInsets.symmetric(vertical: 10)),
-
+                        const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
                         if (_viewMode == HistoryDetailMode.agrupado)
                           _AgrupadoHistoryView(
                             session: currentSession,
@@ -198,8 +192,7 @@ class _TableHistoryDetailScreenState
                 value: 'reopen',
                 child: Row(
                   children: [
-                    Icon(LucideIcons.rotateCcw,
-                        color: AppColors.brand, size: 18),
+                    Icon(LucideIcons.rotateCcw, color: AppColors.brand, size: 18),
                     SizedBox(width: 8),
                     Text('Reabrir mesa (error de cobro)'),
                   ],
@@ -221,8 +214,7 @@ class _TableHistoryDetailScreenState
           color: AppColors.brand,
           size: AppDimensions.iconXl,
         ),
-        title: Text('¿Reabrir mesa ${session.tableNumber}?',
-            style: AppTextStyles.headlineSmall),
+        title: Text('¿Reabrir mesa ${session.tableNumber}?', style: AppTextStyles.headlineSmall),
         content: Text(
           'Use esta función solo si hubo un error en los pedidos o en el cobro. '
           'La mesa volverá a estar abierta con sus pedidos y pagos calculados.',
@@ -250,9 +242,7 @@ class _TableHistoryDetailScreenState
 
     if (confirmed != true || !mounted) return;
 
-    final result = await ref
-        .read(orderRepositoryProvider)
-        .reactivateSession(session.id);
+    final result = await ref.read(orderRepositoryProvider).reactivateSession(session.id);
 
     if (!mounted) return;
 
@@ -319,9 +309,7 @@ class _HistoryModeToggle extends StatelessWidget {
     required bool isDark,
     required VoidCallback onTap,
   }) {
-    final bg = isSelected
-        ? AppColors.primary
-        : Colors.transparent;
+    final bg = isSelected ? AppColors.primary : Colors.transparent;
     final fg = isSelected
         ? AppColors.onPrimary
         : (isDark ? AppColors.darkOnSurfaceVariant : AppColors.lightOnSurfaceVariant);
@@ -378,27 +366,29 @@ class _HistoryReceiptHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final openedStr = DateFormat('dd/MM/yyyy · HH:mm', 'es_CO').format(session.openedAt);
-    final closedStr = session.closedAt != null
-        ? DateFormat('HH:mm', 'es_CO').format(session.closedAt!)
-        : '—';
+    final closedStr =
+        session.closedAt != null ? DateFormat('HH:mm', 'es_CO').format(session.closedAt!) : '—';
 
     return Column(
       children: [
         Text(
           barName.toUpperCase(),
-          style: AppTextStyles.receiptTitle.copyWith(color: Theme.of(context).colorScheme.onSurface),
+          style:
+              AppTextStyles.receiptTitle.copyWith(color: Theme.of(context).colorScheme.onSurface),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 4),
         Text(
           'MESA ${session.tableNumber}${session.apodo != null ? ' · "${session.apodo}"' : ''}',
-          style: AppTextStyles.receiptBodyBold.copyWith(color: Theme.of(context).colorScheme.onSurface),
+          style: AppTextStyles.receiptBodyBold
+              .copyWith(color: Theme.of(context).colorScheme.onSurface),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 2),
         Text(
           'Apertura: $openedStr  |  Cierre: $closedStr',
-          style: AppTextStyles.receiptSmall.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          style: AppTextStyles.receiptSmall
+              .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           textAlign: TextAlign.center,
         ),
         if (session.verificationCode != null && session.verificationCode!.isNotEmpty) ...[
@@ -446,7 +436,8 @@ class _AgrupadoHistoryView extends StatelessWidget {
     final totalBill = activeItems.fold<int>(0, (s, i) => s + i.lineTotal);
 
     // Consolidación de productos idénticos
-    final Map<String, ({String name, String? note, int quantity, int lineTotal, int unitPrice})> consolidated = {};
+    final Map<String, ({String name, String? note, int quantity, int lineTotal, int unitPrice})>
+        consolidated = {};
     for (final it in activeItems) {
       final key = '${it.productName}|||${it.note ?? ""}';
       if (!consolidated.containsKey(key)) {
@@ -474,11 +465,9 @@ class _AgrupadoHistoryView extends StatelessWidget {
         .where((p) => p.paymentMethod == PaymentMethod.cash)
         .fold<int>(0, (s, p) => s + p.netReceived);
 
-    final transferPayments = payments
-        .where((p) => p.paymentMethod == PaymentMethod.transfer)
-        .toList();
-    final transferTotal =
-        transferPayments.fold<int>(0, (s, p) => s + p.netReceived);
+    final transferPayments =
+        payments.where((p) => p.paymentMethod == PaymentMethod.transfer).toList();
+    final transferTotal = transferPayments.fold<int>(0, (s, p) => s + p.netReceived);
 
     final totalPaid = payments.fold<int>(0, (s, p) => s + p.netReceived);
 
@@ -617,8 +606,7 @@ class _AgrupadoHistoryView extends StatelessWidget {
                     style: AppTextStyles.receiptBody
                         .copyWith(color: Theme.of(context).colorScheme.onSurface)),
                 Text(cashTotal.toCop,
-                    style: AppTextStyles.receiptBodyBold
-                        .copyWith(color: AppColors.statusGreen)),
+                    style: AppTextStyles.receiptBodyBold.copyWith(color: AppColors.statusGreen)),
               ],
             ),
           ),
@@ -633,8 +621,7 @@ class _AgrupadoHistoryView extends StatelessWidget {
                     style: AppTextStyles.receiptBody
                         .copyWith(color: Theme.of(context).colorScheme.onSurface)),
                 Text(transferTotal.toCop,
-                    style: AppTextStyles.receiptBodyBold
-                        .copyWith(color: AppColors.statusBlue)),
+                    style: AppTextStyles.receiptBodyBold.copyWith(color: AppColors.statusBlue)),
               ],
             ),
           ),
@@ -677,8 +664,7 @@ class _AgrupadoHistoryView extends StatelessWidget {
                 style: AppTextStyles.receiptBodyBold
                     .copyWith(color: Theme.of(context).colorScheme.onSurface)),
             Text(totalPaid.toCop,
-                style: AppTextStyles.receiptBodyBold
-                    .copyWith(color: AppColors.statusGreen)),
+                style: AppTextStyles.receiptBodyBold.copyWith(color: AppColors.statusGreen)),
           ],
         ),
 
@@ -813,7 +799,6 @@ class _CronologicoHistoryView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-
         for (int i = 0; i < events.length; i++)
           _buildTimelineRow(context, events[i], timeFormat, isLast: i == events.length - 1),
       ],
@@ -828,7 +813,8 @@ class _CronologicoHistoryView extends StatelessWidget {
   }) {
     final timeStr = timeFormat.format(event.timestamp);
 
-    final (IconData icon, Color iconColor, String title, String? subtitle, String? amount) = switch (event) {
+    final (IconData icon, Color iconColor, String title, String? subtitle, String? amount) =
+        switch (event) {
       _AperturaEvent(:final tableNumber, :final apodo) => (
           LucideIcons.doorOpen,
           AppColors.primary,
@@ -906,9 +892,7 @@ class _CronologicoHistoryView extends StatelessWidget {
                     color: event is _ItemCancelledEvent
                         ? AppColors.statusRed
                         : Theme.of(context).colorScheme.onSurface,
-                    decoration: event is _ItemCancelledEvent
-                        ? TextDecoration.lineThrough
-                        : null,
+                    decoration: event is _ItemCancelledEvent ? TextDecoration.lineThrough : null,
                   ),
                 ),
                 if (subtitle != null)
@@ -960,4 +944,3 @@ class _EmptyBody extends StatelessWidget {
     );
   }
 }
-

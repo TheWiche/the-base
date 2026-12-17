@@ -18,8 +18,7 @@ void main() {
 
   final now = DateTime(2026, 9, 28, 14, 30);
 
-  testWidgets('TableHistoryDetailScreen renders read-only dual viewer with toggle',
-      (tester) async {
+  testWidgets('TableHistoryDetailScreen renders read-only dual viewer with toggle', (tester) async {
     final session = TableSessionEntity(
       id: 1,
       tableNumber: 5,
@@ -111,8 +110,7 @@ void main() {
   });
 }
 
-class _FakeTableOrderNotifier
-    extends AutoDisposeFamilyAsyncNotifier<List<OrderItemEntity>, int>
+class _FakeTableOrderNotifier extends AutoDisposeFamilyAsyncNotifier<List<OrderItemEntity>, int>
     implements TableOrderNotifier {
   _FakeTableOrderNotifier(this._initialItems);
   final List<OrderItemEntity> _initialItems;

@@ -28,9 +28,7 @@ final class DashboardRepositoryImpl implements IDashboardRepository {
 
   @override
   Stream<List<PaymentReceiptEntity>> watchTransferReceipts() {
-    return _db.paymentReceipts
-        .watchLazy(fireImmediately: true)
-        .asyncMap((_) async {
+    return _db.paymentReceipts.watchLazy(fireImmediately: true).asyncMap((_) async {
       final models = await _db.paymentReceipts
           .filter()
           .paymentMethodEqualTo(PaymentMethod.transfer)
@@ -42,9 +40,7 @@ final class DashboardRepositoryImpl implements IDashboardRepository {
 
   @override
   Stream<int> watchServedStandardItemsTotal() {
-    return _db.orderItems
-        .watchLazy(fireImmediately: true)
-        .asyncMap((_) async {
+    return _db.orderItems.watchLazy(fireImmediately: true).asyncMap((_) async {
       final models = await _db.orderItems
           .filter()
           .categoryEqualTo(ProductCategory.standard)
@@ -70,10 +66,8 @@ final class DashboardRepositoryImpl implements IDashboardRepository {
 
       int total = 0;
       for (final item in paidLiquorItems) {
-        final tableReceipts = await _db.paymentReceipts
-            .filter()
-            .tableSessionIdEqualTo(item.tableSessionId)
-            .findAll();
+        final tableReceipts =
+            await _db.paymentReceipts.filter().tableSessionIdEqualTo(item.tableSessionId).findAll();
 
         bool hasVerifiedPayment = false;
         for (final receipt in tableReceipts) {
@@ -108,13 +102,9 @@ final class DashboardRepositoryImpl implements IDashboardRepository {
 
   @override
   Stream<int> watchCashPaymentsTotal() {
-    return _db.paymentReceipts
-        .watchLazy(fireImmediately: true)
-        .asyncMap((_) async {
-      final models = await _db.paymentReceipts
-          .filter()
-          .paymentMethodEqualTo(PaymentMethod.cash)
-          .findAll();
+    return _db.paymentReceipts.watchLazy(fireImmediately: true).asyncMap((_) async {
+      final models =
+          await _db.paymentReceipts.filter().paymentMethodEqualTo(PaymentMethod.cash).findAll();
       return models.fold<int>(
         0,
         (sum, m) => sum + m.amountPaid - m.changeGiven,
@@ -157,9 +147,8 @@ final class DashboardRepositoryImpl implements IDashboardRepository {
         changeGiven: m.changeGiven,
         tipAmount: m.tipAmount,
         paymentMethod: m.paymentMethod,
-        transferMethod: m.transferMethodIndex != null
-            ? TransferMethod.values[m.transferMethodIndex!]
-            : null,
+        transferMethod:
+            m.transferMethodIndex != null ? TransferMethod.values[m.transferMethodIndex!] : null,
         photoPath: m.photoPath,
         isLegalizedInCaja: m.isLegalizedInCaja,
         verificationCode: m.verificationCode,
@@ -169,5 +158,3 @@ final class DashboardRepositoryImpl implements IDashboardRepository {
         paidAt: m.paidAt,
       );
 }
-
-

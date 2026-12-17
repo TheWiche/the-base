@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/theme/app_colors.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Pure domain entity for a single product line on a table order.
 /// Mapped from [OrderItem] (Isar model) by the order repository.
@@ -185,8 +185,8 @@ enum OrderItemStatus {
 
 /// Urgency level for El Radar color-coding.
 enum RadarUrgency {
-  normal,   // < 5 min  → neutral
-  warning,  // 5–9 min  → orange
+  normal, // < 5 min  → neutral
+  warning, // 5–9 min  → orange
   critical, // 10+ min  → red
 }
 
@@ -204,8 +204,8 @@ final class AddItemParams {
     this.note,
     this.menuCategory,
     this.subcategory,
-  }) : assert(price > 0, 'price must be positive'),
-       assert(quantity >= 1, 'quantity must be at least 1');
+  })  : assert(price > 0, 'price must be positive'),
+        assert(quantity >= 1, 'quantity must be at least 1');
 
   final int tableSessionId;
   final String productName;

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/failures.dart';
 import '../../../../core/errors/result.dart';
+import '../../../tables/domain/entities/table_session_entity.dart';
 import '../../data/repositories/order_repository_impl.dart';
 import '../../domain/entities/order_item_entity.dart';
 import '../../domain/entities/pending_radar_item.dart';
@@ -12,7 +13,6 @@ import '../../domain/usecases/mark_item_delivered_usecase.dart';
 import '../../domain/usecases/open_table_usecase.dart';
 import '../../domain/usecases/watch_pending_radar_items_usecase.dart';
 import '../../domain/usecases/watch_table_orders_usecase.dart';
-import '../../../tables/domain/entities/table_session_entity.dart';
 
 // ── Dependency injection ───────────────────────────────────────────────────────
 
@@ -36,8 +36,7 @@ final markItemDeliveredUseCaseProvider = Provider<MarkItemDeliveredUseCase>(
   (ref) => MarkItemDeliveredUseCase(ref.read(orderRepositoryProvider)),
 );
 
-final watchPendingRadarItemsUseCaseProvider =
-    Provider<WatchPendingRadarItemsUseCase>(
+final watchPendingRadarItemsUseCaseProvider = Provider<WatchPendingRadarItemsUseCase>(
   (ref) => WatchPendingRadarItemsUseCase(ref.read(orderRepositoryProvider)),
 );
 
@@ -62,21 +61,20 @@ final activeSessionsProvider = StreamProvider<List<TableSessionEntity>>((ref) {
 /// table closes — a real leak once the grid started watching this provider
 /// per card for live totals. autoDispose lets Riverpod tear it down the
 /// moment nothing watches it, and cheaply re-subscribe if watched again.
-class TableOrderNotifier
-    extends AutoDisposeFamilyAsyncNotifier<List<OrderItemEntity>, int> {
+class TableOrderNotifier extends AutoDisposeFamilyAsyncNotifier<List<OrderItemEntity>, int> {
   int get sessionId => arg;
 
   @override
   Future<List<OrderItemEntity>> build(int arg) async {
     final useCase = ref.read(watchTableOrdersUseCaseProvider);
     final sub = useCase.call(arg).listen(
-          (items) {
-            if (!state.isLoading) state = AsyncData(items);
-          },
-          onError: (Object error, StackTrace st) {
-            state = AsyncError(error, st);
-          },
-        );
+      (items) {
+        if (!state.isLoading) state = AsyncData(items);
+      },
+      onError: (Object error, StackTrace st) {
+        state = AsyncError(error, st);
+      },
+    );
     ref.onDispose(sub.cancel);
     return useCase.call(arg).first;
   }
@@ -84,22 +82,19 @@ class TableOrderNotifier
   // ── Actions ────────────────────────────────────────────────────────────────
 
   Future<Failure?> addItem(AddItemParams params) async {
-    final result =
-        await ref.read(addOrderItemUseCaseProvider).call(params);
+    final result = await ref.read(addOrderItemUseCaseProvider).call(params);
     return _failure(result);
   }
 
   /// Re-adds a batch of items as new pending lines ("repetir ronda" / "repetir
   /// ítem"). Written atomically by the repository.
   Future<Failure?> repeatItems(List<AddItemParams> items) async {
-    final result =
-        await ref.read(orderRepositoryProvider).repeatItems(sessionId, items);
+    final result = await ref.read(orderRepositoryProvider).repeatItems(sessionId, items);
     return _failure(result);
   }
 
   Future<Failure?> cancelItem(int itemId) async {
-    final result =
-        await ref.read(cancelOrderItemUseCaseProvider).call(itemId);
+    final result = await ref.read(cancelOrderItemUseCaseProvider).call(itemId);
     return _failure(result);
   }
 
@@ -110,42 +105,34 @@ class TableOrderNotifier
   }
 
   Future<Failure?> markDelivered(int itemId) async {
-    final result =
-        await ref.read(markItemDeliveredUseCaseProvider).call(itemId);
+    final result = await ref.read(markItemDeliveredUseCaseProvider).call(itemId);
     return _failure(result);
   }
 
   Future<Failure?> renameApodo(String? newApodo) async {
-    final result = await ref
-        .read(orderRepositoryProvider)
-        .renameApodo(sessionId, newApodo);
+    final result = await ref.read(orderRepositoryProvider).renameApodo(sessionId, newApodo);
     return _failure(result);
   }
 
   Future<Failure?> deleteItem(int itemId) async {
-    final result =
-        await ref.read(orderRepositoryProvider).deleteItem(itemId);
+    final result = await ref.read(orderRepositoryProvider).deleteItem(itemId);
     return _failure(result);
   }
 
   /// Completa una botella de licor (pass-through): baja la deuda de licor y la
   /// saca de la cuenta, sin registrar efectivo.
   Future<Failure?> settleLiquor(int itemId) async {
-    final result =
-        await ref.read(orderRepositoryProvider).settleLiquorItem(itemId);
+    final result = await ref.read(orderRepositoryProvider).settleLiquorItem(itemId);
     return _failure(result);
   }
 
   Future<Failure?> clearCancelledItems() async {
-    final result = await ref
-        .read(orderRepositoryProvider)
-        .clearCancelledItems(sessionId);
+    final result = await ref.read(orderRepositoryProvider).clearCancelledItems(sessionId);
     return _failure(result);
   }
 
   Future<Failure?> closeSession() async {
-    final result =
-        await ref.read(orderRepositoryProvider).closeSession(sessionId);
+    final result = await ref.read(orderRepositoryProvider).closeSession(sessionId);
     return _failure(result);
   }
 
@@ -155,8 +142,8 @@ class TableOrderNotifier
       };
 }
 
-final tableOrderProvider = AsyncNotifierProvider.autoDispose
-    .family<TableOrderNotifier, List<OrderItemEntity>, int>(
+final tableOrderProvider =
+    AsyncNotifierProvider.autoDispose.family<TableOrderNotifier, List<OrderItemEntity>, int>(
   TableOrderNotifier.new,
 );
 
@@ -167,8 +154,7 @@ final unpaidLiquorItemsProvider = StreamProvider<List<OrderItemEntity>>((ref) {
 });
 
 /// Acción para saldar una botella desde cualquier pantalla (Billetera).
-final settleLiquorActionProvider =
-    Provider<Future<Failure?> Function(int itemId)>((ref) {
+final settleLiquorActionProvider = Provider<Future<Failure?> Function(int itemId)>((ref) {
   final repo = ref.read(orderRepositoryProvider);
   return (itemId) async {
     final result = await repo.settleLiquorItem(itemId);
@@ -181,8 +167,7 @@ final settleLiquorActionProvider =
 
 // ── Pending radar items (all tables) ──────────────────────────────────────────
 
-final pendingRadarItemsProvider =
-    StreamProvider<List<PendingRadarItem>>((ref) {
+final pendingRadarItemsProvider = StreamProvider<List<PendingRadarItem>>((ref) {
   return ref.read(watchPendingRadarItemsUseCaseProvider).call();
 });
 
@@ -208,11 +193,9 @@ final tableSessionByIdProvider =
 });
 
 /// One-shot fetch of any session by ID (active OR closed).
-final sessionByIdProvider =
-    FutureProvider.family.autoDispose<TableSessionEntity?, int>(
+final sessionByIdProvider = FutureProvider.family.autoDispose<TableSessionEntity?, int>(
   (ref, sessionId) async {
-    final result =
-        await ref.read(orderRepositoryProvider).getSession(sessionId);
+    final result = await ref.read(orderRepositoryProvider).getSession(sessionId);
     return switch (result) {
       Ok(:final value) => value,
       Err() => null,
@@ -221,11 +204,9 @@ final sessionByIdProvider =
 );
 
 /// All closed sessions, newest-first. Re-fetched on each mount (autoDispose).
-final closedSessionsProvider =
-    FutureProvider.autoDispose<List<TableSessionEntity>>(
+final closedSessionsProvider = FutureProvider.autoDispose<List<TableSessionEntity>>(
   (ref) async {
-    final result =
-        await ref.read(orderRepositoryProvider).getClosedSessions();
+    final result = await ref.read(orderRepositoryProvider).getClosedSessions();
     return switch (result) {
       Ok(:final value) => value,
       Err() => [],

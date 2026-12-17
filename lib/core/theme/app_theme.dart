@@ -460,8 +460,7 @@ abstract final class AppTheme {
 
       // ── Icons ─────────────────────────────────────────────────────────────────
       iconTheme: IconThemeData(color: onSurface, size: AppDimensions.iconMd),
-      primaryIconTheme:
-          IconThemeData(color: scheme.primary, size: AppDimensions.iconMd),
+      primaryIconTheme: IconThemeData(color: scheme.primary, size: AppDimensions.iconMd),
 
       // ── TabBar ───────────────────────────────────────────────────────────────
       tabBarTheme: TabBarThemeData(

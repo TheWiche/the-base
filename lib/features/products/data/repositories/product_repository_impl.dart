@@ -20,92 +20,157 @@ final class ProductRepositoryImpl implements IProductRepository {
   //   not subtracted from active balance).
   static const _kSeed = <Map<String, Object>>[
     // ── GRANIZADOS — $12,000 — Standard ──────────────────────────────────
-    {'name': 'Granizado Curacao',           'price': 12000, 'category': 'Granizados',       'isLiquor': false},
-    {'name': 'Granizado Sandía Vodka',      'price': 12000, 'category': 'Granizados',       'isLiquor': false},
-    {'name': 'Granizado Chingona Tequila',  'price': 12000, 'category': 'Granizados',       'isLiquor': false},
-    {'name': 'Granizado Martini Manzana',   'price': 12000, 'category': 'Granizados',       'isLiquor': false},
-    {'name': 'Granizado Smirnoff Ice',      'price': 12000, 'category': 'Granizados',       'isLiquor': false},
-    {'name': 'Granizado Smirnoff Manzana',  'price': 12000, 'category': 'Granizados',       'isLiquor': false},
-    {'name': 'Granizado Smirnoff Lulo',     'price': 12000, 'category': 'Granizados',       'isLiquor': false},
-    {'name': 'Granizado Bellini',           'price': 12000, 'category': 'Granizados',       'isLiquor': false},
-    {'name': 'Granizado Margarita',         'price': 12000, 'category': 'Granizados',       'isLiquor': false},
+    {'name': 'Granizado Curacao', 'price': 12000, 'category': 'Granizados', 'isLiquor': false},
+    {'name': 'Granizado Sandía Vodka', 'price': 12000, 'category': 'Granizados', 'isLiquor': false},
+    {
+      'name': 'Granizado Chingona Tequila',
+      'price': 12000,
+      'category': 'Granizados',
+      'isLiquor': false
+    },
+    {
+      'name': 'Granizado Martini Manzana',
+      'price': 12000,
+      'category': 'Granizados',
+      'isLiquor': false
+    },
+    {'name': 'Granizado Smirnoff Ice', 'price': 12000, 'category': 'Granizados', 'isLiquor': false},
+    {
+      'name': 'Granizado Smirnoff Manzana',
+      'price': 12000,
+      'category': 'Granizados',
+      'isLiquor': false
+    },
+    {
+      'name': 'Granizado Smirnoff Lulo',
+      'price': 12000,
+      'category': 'Granizados',
+      'isLiquor': false
+    },
+    {'name': 'Granizado Bellini', 'price': 12000, 'category': 'Granizados', 'isLiquor': false},
+    {'name': 'Granizado Margarita', 'price': 12000, 'category': 'Granizados', 'isLiquor': false},
 
     // ── FRÍA'S / CERVEZAS — $6,000 — Standard ────────────────────────────
-    {'name': 'Cerveza Club Colombia',       'price': 6000,  'category': "Fría's",           'isLiquor': false},
-    {'name': 'Cerveza Águila Original',     'price': 6000,  'category': "Fría's",           'isLiquor': false},
-    {'name': 'Cerveza Poker',               'price': 6000,  'category': "Fría's",           'isLiquor': false},
-    {'name': 'Cerveza Águila Light',        'price': 6000,  'category': "Fría's",           'isLiquor': false},
-    {'name': 'Cerveza Coronita',            'price': 6000,  'category': "Fría's",           'isLiquor': false},
+    {'name': 'Cerveza Club Colombia', 'price': 6000, 'category': "Fría's", 'isLiquor': false},
+    {'name': 'Cerveza Águila Original', 'price': 6000, 'category': "Fría's", 'isLiquor': false},
+    {'name': 'Cerveza Poker', 'price': 6000, 'category': "Fría's", 'isLiquor': false},
+    {'name': 'Cerveza Águila Light', 'price': 6000, 'category': "Fría's", 'isLiquor': false},
+    {'name': 'Cerveza Coronita', 'price': 6000, 'category': "Fría's", 'isLiquor': false},
 
     // ── MICHELADAS & SODAS — $8,000 — Standard ───────────────────────────
-    {'name': "Michelada Fría's",            'price': 8000,  'category': 'Micheladas',       'isLiquor': false},
-    {'name': 'Hatsu Frambuesa',             'price': 8000,  'category': 'Micheladas',       'isLiquor': false},
-    {'name': 'Hatsu Sandía',               'price': 8000,  'category': 'Micheladas',       'isLiquor': false},
-    {'name': 'Soda Bretaña',               'price': 8000,  'category': 'Micheladas',       'isLiquor': false},
-    {'name': 'Soda Ginger',                'price': 8000,  'category': 'Micheladas',       'isLiquor': false},
+    {'name': "Michelada Fría's", 'price': 8000, 'category': 'Micheladas', 'isLiquor': false},
+    {'name': 'Hatsu Frambuesa', 'price': 8000, 'category': 'Micheladas', 'isLiquor': false},
+    {'name': 'Hatsu Sandía', 'price': 8000, 'category': 'Micheladas', 'isLiquor': false},
+    {'name': 'Soda Bretaña', 'price': 8000, 'category': 'Micheladas', 'isLiquor': false},
+    {'name': 'Soda Ginger', 'price': 8000, 'category': 'Micheladas', 'isLiquor': false},
 
     // ── COCTELES EN PALETAS — $8,000 — Standard ──────────────────────────
-    {'name': 'Paleta Daiquiri Fresa',       'price': 8000,  'category': 'Cocteles Paletas', 'isLiquor': false},
-    {'name': 'Paleta Margarita',            'price': 8000,  'category': 'Cocteles Paletas', 'isLiquor': false},
-    {'name': 'Paleta Piña Colada',          'price': 8000,  'category': 'Cocteles Paletas', 'isLiquor': false},
+    {
+      'name': 'Paleta Daiquiri Fresa',
+      'price': 8000,
+      'category': 'Cocteles Paletas',
+      'isLiquor': false
+    },
+    {'name': 'Paleta Margarita', 'price': 8000, 'category': 'Cocteles Paletas', 'isLiquor': false},
+    {
+      'name': 'Paleta Piña Colada',
+      'price': 8000,
+      'category': 'Cocteles Paletas',
+      'isLiquor': false
+    },
 
     // ── MOJITOS — $15,000 — Standard ──────────────────────────────────────
-    {'name': 'Mojito Fresa',               'price': 15000, 'category': 'Mojitos',           'isLiquor': false},
-    {'name': 'Mojito Lulo',                'price': 15000, 'category': 'Mojitos',           'isLiquor': false},
-    {'name': 'Mojito Maracuyá',            'price': 15000, 'category': 'Mojitos',           'isLiquor': false},
-    {'name': 'Mojito Mango',               'price': 15000, 'category': 'Mojitos',           'isLiquor': false},
-    {'name': 'Mojito Corozo',              'price': 15000, 'category': 'Mojitos',           'isLiquor': false},
-    {'name': 'Mojito Tamarindo',           'price': 15000, 'category': 'Mojitos',           'isLiquor': false},
-    {'name': 'Mojito Durazno',             'price': 15000, 'category': 'Mojitos',           'isLiquor': false},
-    {'name': 'Mojito Piña',               'price': 15000, 'category': 'Mojitos',           'isLiquor': false},
-    {'name': 'Mojito Limón',              'price': 15000, 'category': 'Mojitos',           'isLiquor': false},
+    {'name': 'Mojito Fresa', 'price': 15000, 'category': 'Mojitos', 'isLiquor': false},
+    {'name': 'Mojito Lulo', 'price': 15000, 'category': 'Mojitos', 'isLiquor': false},
+    {'name': 'Mojito Maracuyá', 'price': 15000, 'category': 'Mojitos', 'isLiquor': false},
+    {'name': 'Mojito Mango', 'price': 15000, 'category': 'Mojitos', 'isLiquor': false},
+    {'name': 'Mojito Corozo', 'price': 15000, 'category': 'Mojitos', 'isLiquor': false},
+    {'name': 'Mojito Tamarindo', 'price': 15000, 'category': 'Mojitos', 'isLiquor': false},
+    {'name': 'Mojito Durazno', 'price': 15000, 'category': 'Mojitos', 'isLiquor': false},
+    {'name': 'Mojito Piña', 'price': 15000, 'category': 'Mojitos', 'isLiquor': false},
+    {'name': 'Mojito Limón', 'price': 15000, 'category': 'Mojitos', 'isLiquor': false},
 
     // ── SANGRÍA — $15,000 — Standard ──────────────────────────────────────
-    {'name': 'Sangría Vino Tinto',         'price': 15000, 'category': 'Sangría',           'isLiquor': false},
-    {'name': 'Sangría Vino Blanco',        'price': 15000, 'category': 'Sangría',           'isLiquor': false},
-    {'name': 'Sangría Vino Rosado',        'price': 15000, 'category': 'Sangría',           'isLiquor': false},
+    {'name': 'Sangría Vino Tinto', 'price': 15000, 'category': 'Sangría', 'isLiquor': false},
+    {'name': 'Sangría Vino Blanco', 'price': 15000, 'category': 'Sangría', 'isLiquor': false},
+    {'name': 'Sangría Vino Rosado', 'price': 15000, 'category': 'Sangría', 'isLiquor': false},
 
     // ── VINOS POR BOTELLA — Special debt logic ─────────────────────────────
-    {'name': 'Vino Estoril Dulce',                 'price': 70000,  'category': 'Vinos',   'isLiquor': true},
-    {'name': 'Vino Isabella Blanco',               'price': 70000,  'category': 'Vinos',   'isLiquor': true},
-    {'name': 'Vino Isabella Blanco Espumoso',      'price': 75000,  'category': 'Vinos',   'isLiquor': true},
-    {'name': 'Vino Isabella Tinto Espumoso',       'price': 75000,  'category': 'Vinos',   'isLiquor': true},
+    {'name': 'Vino Estoril Dulce', 'price': 70000, 'category': 'Vinos', 'isLiquor': true},
+    {'name': 'Vino Isabella Blanco', 'price': 70000, 'category': 'Vinos', 'isLiquor': true},
+    {
+      'name': 'Vino Isabella Blanco Espumoso',
+      'price': 75000,
+      'category': 'Vinos',
+      'isLiquor': true
+    },
+    {'name': 'Vino Isabella Tinto Espumoso', 'price': 75000, 'category': 'Vinos', 'isLiquor': true},
 
     // ── LICORES BOTELLAS — Special debt logic ──────────────────────────────
-    {'name': 'Botella Aguardiente',                'price': 105000, 'category': 'Licores', 'isLiquor': true},
-    {"name": "Botella Buchanan's Deluxe/Master",   'price': 260000, 'category': 'Licores', 'isLiquor': true},
-    {'name': 'Botella Tequila José Cuervo',        'price': 150000, 'category': 'Licores', 'isLiquor': true},
-    {'name': 'Botella Old Parr',                   'price': 250000, 'category': 'Licores', 'isLiquor': true},
-    {'name': 'Botella Ron Viejo de Caldas',        'price': 105000, 'category': 'Licores', 'isLiquor': true},
+    {'name': 'Botella Aguardiente', 'price': 105000, 'category': 'Licores', 'isLiquor': true},
+    {
+      'name': "Botella Buchanan's Deluxe/Master",
+      'price': 260000,
+      'category': 'Licores',
+      'isLiquor': true
+    },
+    {
+      'name': 'Botella Tequila José Cuervo',
+      'price': 150000,
+      'category': 'Licores',
+      'isLiquor': true
+    },
+    {'name': 'Botella Old Parr', 'price': 250000, 'category': 'Licores', 'isLiquor': true},
+    {
+      'name': 'Botella Ron Viejo de Caldas',
+      'price': 105000,
+      'category': 'Licores',
+      'isLiquor': true
+    },
 
     // ── DESCORCHE — Special debt logic ─────────────────────────────────────
-    {'name': 'Servicio de Descorche Completo',     'price': 60000,  'category': 'Descorche', 'isLiquor': true},
+    {
+      'name': 'Servicio de Descorche Completo',
+      'price': 60000,
+      'category': 'Descorche',
+      'isLiquor': true
+    },
 
     // ── GASEOSAS SOLAS — $5,000 — Standard ───────────────────────────────
     // Bretaña, Ginger y Hatsu servidos solos en vaso, sin mezcla de cerveza.
-    {'name': 'Bretaña Sola',           'price': 5000, 'category': 'Gaseosas Solas', 'isLiquor': false},
-    {'name': 'Ginger Sola',            'price': 5000, 'category': 'Gaseosas Solas', 'isLiquor': false},
-    {'name': 'Hatsu Frambuesa Sola',   'price': 5000, 'category': 'Gaseosas Solas', 'isLiquor': false},
-    {'name': 'Hatsu Sandía Sola',      'price': 5000, 'category': 'Gaseosas Solas', 'isLiquor': false},
+    {'name': 'Bretaña Sola', 'price': 5000, 'category': 'Gaseosas Solas', 'isLiquor': false},
+    {'name': 'Ginger Sola', 'price': 5000, 'category': 'Gaseosas Solas', 'isLiquor': false},
+    {
+      'name': 'Hatsu Frambuesa Sola',
+      'price': 5000,
+      'category': 'Gaseosas Solas',
+      'isLiquor': false
+    },
+    {'name': 'Hatsu Sandía Sola', 'price': 5000, 'category': 'Gaseosas Solas', 'isLiquor': false},
 
     // ── OTROS — Bebidas y acompañamientos ────────────────────────────────
-    {'name': 'Cocacola',               'price': 5000,  'category': 'Otros', 'isLiquor': false},
-    {'name': 'Gatorade',               'price': 7000,  'category': 'Otros', 'isLiquor': false},
-    {'name': 'Agua',                   'price': 3000,  'category': 'Otros', 'isLiquor': false},
-    {'name': 'Limón Trozos/Tajín',     'price': 3000,  'category': 'Otros', 'isLiquor': false},
-    {'name': 'Detodito',               'price': 10000, 'category': 'Otros', 'isLiquor': false},
+    {'name': 'Cocacola', 'price': 5000, 'category': 'Otros', 'isLiquor': false},
+    {'name': 'Gatorade', 'price': 7000, 'category': 'Otros', 'isLiquor': false},
+    {'name': 'Agua', 'price': 3000, 'category': 'Otros', 'isLiquor': false},
+    {'name': 'Limón Trozos/Tajín', 'price': 3000, 'category': 'Otros', 'isLiquor': false},
+    {'name': 'Detodito', 'price': 10000, 'category': 'Otros', 'isLiquor': false},
   ];
 
   // ── V2 incremental seed (for existing installations) ─────────────────────
   static const _kSeedV2 = <Map<String, Object>>[
-    {'name': 'Bretaña Sola',           'price': 5000, 'category': 'Gaseosas Solas', 'isLiquor': false},
-    {'name': 'Ginger Sola',            'price': 5000, 'category': 'Gaseosas Solas', 'isLiquor': false},
-    {'name': 'Hatsu Frambuesa Sola',   'price': 5000, 'category': 'Gaseosas Solas', 'isLiquor': false},
-    {'name': 'Hatsu Sandía Sola',      'price': 5000, 'category': 'Gaseosas Solas', 'isLiquor': false},
-    {'name': 'Cocacola',               'price': 5000, 'category': 'Especiales',    'isLiquor': false},
-    {'name': 'Gatorade',               'price': 7000, 'category': 'Especiales',    'isLiquor': false},
-    {'name': 'Agua',                   'price': 3000, 'category': 'Especiales',    'isLiquor': false},
-    {'name': 'Limón Trozos/Tajín',     'price': 3000, 'category': 'Especiales',    'isLiquor': false},
+    {'name': 'Bretaña Sola', 'price': 5000, 'category': 'Gaseosas Solas', 'isLiquor': false},
+    {'name': 'Ginger Sola', 'price': 5000, 'category': 'Gaseosas Solas', 'isLiquor': false},
+    {
+      'name': 'Hatsu Frambuesa Sola',
+      'price': 5000,
+      'category': 'Gaseosas Solas',
+      'isLiquor': false
+    },
+    {'name': 'Hatsu Sandía Sola', 'price': 5000, 'category': 'Gaseosas Solas', 'isLiquor': false},
+    {'name': 'Cocacola', 'price': 5000, 'category': 'Especiales', 'isLiquor': false},
+    {'name': 'Gatorade', 'price': 7000, 'category': 'Especiales', 'isLiquor': false},
+    {'name': 'Agua', 'price': 3000, 'category': 'Especiales', 'isLiquor': false},
+    {'name': 'Limón Trozos/Tajín', 'price': 3000, 'category': 'Especiales', 'isLiquor': false},
   ];
 
   // ── V3 incremental seed ───────────────────────────────────────────────────
@@ -195,7 +260,8 @@ final class ProductRepositoryImpl implements IProductRepository {
       await IsarService.write((isar) async {
         await isar.products.putAll(toRename);
       });
-      debugPrint('[ProductRepository] Migration v3: renamed ${toRename.length} Especiales → Otros.');
+      debugPrint(
+          '[ProductRepository] Migration v3: renamed ${toRename.length} Especiales → Otros.');
     }
 
     // Insert new V3 products (by name-deduplication).
@@ -226,13 +292,9 @@ final class ProductRepositoryImpl implements IProductRepository {
     final storedVersion = prefs.getInt(_kSeedVersionKey) ?? 1;
     if (storedVersion >= 4) return;
 
-    final micheladas = await IsarService.db.products
-        .filter()
-        .categoryEqualTo('Micheladas')
-        .findAll();
-    final toMark = micheladas
-        .where((p) => p.name.toLowerCase().startsWith('michelada'))
-        .toList();
+    final micheladas =
+        await IsarService.db.products.filter().categoryEqualTo('Micheladas').findAll();
+    final toMark = micheladas.where((p) => p.name.toLowerCase().startsWith('michelada')).toList();
     if (toMark.isNotEmpty) {
       for (final p in toMark) {
         p
@@ -264,24 +326,13 @@ final class ProductRepositoryImpl implements IProductRepository {
 
     await IsarService.write((isar) async {
       // 1. Eliminar las variantes fijas de la categoría Micheladas.
-      final micheladas = await isar.products
-          .filter()
-          .categoryEqualTo('Micheladas')
-          .findAll();
-      final toDelete = micheladas
-          .where((p) => legacy.contains(p.name))
-          .map((p) => p.id)
-          .toList();
+      final micheladas = await isar.products.filter().categoryEqualTo('Micheladas').findAll();
+      final toDelete = micheladas.where((p) => legacy.contains(p.name)).map((p) => p.id).toList();
       if (toDelete.isNotEmpty) await isar.products.deleteAll(toDelete);
 
       // 2. Asegurar la Michelada combinable única.
-      final remaining = await isar.products
-          .filter()
-          .categoryEqualTo('Micheladas')
-          .findAll();
-      final existing = remaining
-          .where((p) => p.name.toLowerCase() == 'michelada')
-          .toList();
+      final remaining = await isar.products.filter().categoryEqualTo('Micheladas').findAll();
+      final existing = remaining.where((p) => p.name.toLowerCase() == 'michelada').toList();
       if (existing.isEmpty) {
         await isar.products.put(Product()
           ..name = 'Michelada'
@@ -349,14 +400,9 @@ final class ProductRepositoryImpl implements IProductRepository {
       if (toPut.isNotEmpty) await isar.products.putAll(toPut);
 
       // 3. Micheladas: una de Cerveza (base Fría's) y una de Soda (base Sodas).
-      final micheladas = await isar.products
-          .filter()
-          .categoryEqualTo('Micheladas')
-          .findAll();
-      final oldSingle = micheladas
-          .where((p) => p.name.toLowerCase() == 'michelada')
-          .map((p) => p.id)
-          .toList();
+      final micheladas = await isar.products.filter().categoryEqualTo('Micheladas').findAll();
+      final oldSingle =
+          micheladas.where((p) => p.name.toLowerCase() == 'michelada').map((p) => p.id).toList();
       if (oldSingle.isNotEmpty) await isar.products.deleteAll(oldSingle);
 
       final names = micheladas.map((p) => p.name.toLowerCase()).toSet();
@@ -382,12 +428,9 @@ final class ProductRepositoryImpl implements IProductRepository {
       }
 
       // 4. Smirnoff Tamarindo en Granizados.
-      final granizados = await isar.products
-          .filter()
-          .categoryEqualTo('Granizados')
-          .findAll();
-      final hasTamarindo = granizados
-          .any((p) => p.name.toLowerCase().contains('smirnoff tamarindo'));
+      final granizados = await isar.products.filter().categoryEqualTo('Granizados').findAll();
+      final hasTamarindo =
+          granizados.any((p) => p.name.toLowerCase().contains('smirnoff tamarindo'));
       if (!hasTamarindo) {
         await isar.products.put(Product()
           ..name = 'Smirnoff Tamarindo'
@@ -458,20 +501,15 @@ final class ProductRepositoryImpl implements IProductRepository {
 
   @override
   Stream<List<ProductEntity>> watchAll() {
-    return IsarService.db.products
-        .where()
-        .watch(fireImmediately: true)
-        .map((list) {
-          final sorted = [...list]
-            ..sort((a, b) {
-              final ci = categorySortIndex(a.category)
-                  .compareTo(categorySortIndex(b.category));
-              if (ci != 0) return ci;
-              final si = (a.subcategory ?? '').compareTo(b.subcategory ?? '');
-              return si != 0 ? si : a.name.compareTo(b.name);
-            });
-          return sorted.map(_toEntity).toList();
+    return IsarService.db.products.where().watch(fireImmediately: true).map((list) {
+      final sorted = [...list]..sort((a, b) {
+          final ci = categorySortIndex(a.category).compareTo(categorySortIndex(b.category));
+          if (ci != 0) return ci;
+          final si = (a.subcategory ?? '').compareTo(b.subcategory ?? '');
+          return si != 0 ? si : a.name.compareTo(b.name);
         });
+      return sorted.map(_toEntity).toList();
+    });
   }
 
   @override
@@ -586,8 +624,7 @@ final class ProductRepositoryImpl implements IProductRepository {
     if (target.isEmpty || target == from) return const Ok(null);
     try {
       await IsarService.write((isar) async {
-        final affected =
-            await isar.products.filter().categoryEqualTo(from).findAll();
+        final affected = await isar.products.filter().categoryEqualTo(from).findAll();
         for (final p in affected) {
           p.category = target;
         }

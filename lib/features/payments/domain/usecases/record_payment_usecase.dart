@@ -33,8 +33,7 @@ final class RecordPaymentUseCase {
       );
     }
 
-    if (params.paymentMethod == PaymentMethod.cash &&
-        params.amountPaid < params.billSubtotal) {
+    if (params.paymentMethod == PaymentMethod.cash && params.amountPaid < params.billSubtotal) {
       return err(
         const ValidationFailure(
           message: 'El efectivo recibido es insuficiente para cubrir la cuenta. '

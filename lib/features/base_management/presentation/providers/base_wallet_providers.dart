@@ -35,8 +35,7 @@ final requestDecreaseUseCaseProvider = Provider<RequestDecreaseUseCase>(
   (ref) => RequestDecreaseUseCase(ref.read(baseRepositoryProvider)),
 );
 
-final recordLiquorSettlementUseCaseProvider =
-    Provider<RecordLiquorSettlementUseCase>(
+final recordLiquorSettlementUseCaseProvider = Provider<RecordLiquorSettlementUseCase>(
   (ref) => RecordLiquorSettlementUseCase(ref.read(baseRepositoryProvider)),
 );
 
@@ -63,14 +62,14 @@ class BaseWalletNotifier extends AsyncNotifier<WalletSummary> {
     // Subscribe to the Isar stream. Each emission invalidates this notifier,
     // causing build() to re-run and deliver the fresh summary to the UI.
     final subscription = useCase.call().listen(
-          (summary) {
-            // Only update if the notifier is still alive.
-            if (!state.isLoading) state = AsyncData(summary);
-          },
-          onError: (Object error, StackTrace st) {
-            state = AsyncError(error, st);
-          },
-        );
+      (summary) {
+        // Only update if the notifier is still alive.
+        if (!state.isLoading) state = AsyncData(summary);
+      },
+      onError: (Object error, StackTrace st) {
+        state = AsyncError(error, st);
+      },
+    );
 
     ref.onDispose(subscription.cancel);
 
@@ -85,8 +84,7 @@ class BaseWalletNotifier extends AsyncNotifier<WalletSummary> {
   /// $300.000). Returns null on success.
   Future<Failure?> initializeShift() async {
     final amount = ref.read(financialSettingsProvider).baseAmount;
-    final result =
-        await ref.read(initializeShiftUseCaseProvider).call(amount: amount);
+    final result = await ref.read(initializeShiftUseCaseProvider).call(amount: amount);
     return _handleWriteResult(result);
   }
 
@@ -94,8 +92,7 @@ class BaseWalletNotifier extends AsyncNotifier<WalletSummary> {
   /// $100.000) with the exact current timestamp. Returns null on success.
   Future<Failure?> requestIncrease() async {
     final amount = ref.read(financialSettingsProvider).incrementStep;
-    final result =
-        await ref.read(requestIncreaseUseCaseProvider).call(amount: amount);
+    final result = await ref.read(requestIncreaseUseCaseProvider).call(amount: amount);
     return _handleWriteResult(result);
   }
 
@@ -103,8 +100,7 @@ class BaseWalletNotifier extends AsyncNotifier<WalletSummary> {
   /// Returns null on success.
   Future<Failure?> requestDecrease({int? amount}) async {
     final amt = amount ?? ref.read(financialSettingsProvider).incrementStep;
-    final result =
-        await ref.read(requestDecreaseUseCaseProvider).call(amount: amt);
+    final result = await ref.read(requestDecreaseUseCaseProvider).call(amount: amt);
     return _handleWriteResult(result);
   }
 
@@ -114,9 +110,8 @@ class BaseWalletNotifier extends AsyncNotifier<WalletSummary> {
     required int amount,
     String? note,
   }) async {
-    final result = await ref
-        .read(baseRepositoryProvider)
-        .recordLiquorAdjustment(amount: amount, note: note);
+    final result =
+        await ref.read(baseRepositoryProvider).recordLiquorAdjustment(amount: amount, note: note);
     return _handleWriteResult(result);
   }
 
@@ -126,9 +121,8 @@ class BaseWalletNotifier extends AsyncNotifier<WalletSummary> {
     required int amount,
     String? note,
   }) async {
-    final result = await ref
-        .read(recordLiquorSettlementUseCaseProvider)
-        .call(amount: amount, note: note);
+    final result =
+        await ref.read(recordLiquorSettlementUseCaseProvider).call(amount: amount, note: note);
     return _handleWriteResult(result);
   }
 
@@ -142,8 +136,7 @@ class BaseWalletNotifier extends AsyncNotifier<WalletSummary> {
   }
 }
 
-final baseWalletProvider =
-    AsyncNotifierProvider<BaseWalletNotifier, WalletSummary>(
+final baseWalletProvider = AsyncNotifierProvider<BaseWalletNotifier, WalletSummary>(
   BaseWalletNotifier.new,
 );
 

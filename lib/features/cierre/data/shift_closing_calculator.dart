@@ -90,13 +90,11 @@ abstract final class ShiftClosingCalculator {
     var verifiedLiquor = 0;
     final verifiedSessions = <int>{
       for (final r in data.receipts)
-        if (r.paymentMethod == PaymentMethod.cash || r.isLegalizedInCaja)
-          r.tableSessionId,
+        if (r.paymentMethod == PaymentMethod.cash || r.isLegalizedInCaja) r.tableSessionId,
     };
     for (final item in data.items) {
       final lineTotal = item.price * item.quantity;
-      if (item.category == ProductCategory.standard &&
-          item.status == OrderItemStatus.delivered) {
+      if (item.category == ProductCategory.standard && item.status == OrderItemStatus.delivered) {
         servedStandard += lineTotal;
       }
       if (item.category == ProductCategory.liquor &&
@@ -213,16 +211,12 @@ abstract final class ShiftClosingCalculator {
     final tableList = tables.values.toList()
       ..sort((a, b) => a.tableNumber.compareTo(b.tableNumber));
 
-    final initial = data.transactions
-        .where((t) => t.type == TransactionType.initial)
-        .toList();
+    final initial = data.transactions.where((t) => t.type == TransactionType.initial).toList();
     DateTime? startedAt;
     if (initial.isNotEmpty) {
       startedAt = initial.first.timestamp;
     } else if (data.transactions.isNotEmpty) {
-      startedAt = data.transactions
-          .map((t) => t.timestamp)
-          .reduce((a, b) => a.isBefore(b) ? a : b);
+      startedAt = data.transactions.map((t) => t.timestamp).reduce((a, b) => a.isBefore(b) ? a : b);
     }
 
     return ShiftReport(
@@ -237,8 +231,7 @@ abstract final class ShiftClosingCalculator {
       transferSales: transferSales,
       standaloneTransfers: standaloneTransfers,
       tipsTotal: tipsTotal,
-      avgTicket:
-          tableList.isEmpty ? 0 : (grossSales / tableList.length).round(),
+      avgTicket: tableList.isEmpty ? 0 : (grossSales / tableList.length).round(),
       cancelledCount: cancelledCount,
       categories: categories.values.toList()..sort(byTotal),
       products: products.values.toList()..sort(byTotal),
@@ -256,9 +249,7 @@ abstract final class ShiftClosingCalculator {
       throw const ShiftClosingException('No hay un turno activo para finalizar.');
     }
 
-    final open = data.sessions
-        .where((s) => s.status != TableStatus.closed)
-        .toList()
+    final open = data.sessions.where((s) => s.status != TableStatus.closed).toList()
       ..sort((a, b) => a.tableNumber.compareTo(b.tableNumber));
     if (open.isNotEmpty) {
       throw ShiftClosingException(
@@ -266,8 +257,7 @@ abstract final class ShiftClosingCalculator {
       );
     }
 
-    final pending =
-        data.items.where((i) => i.status == OrderItemStatus.pending).length;
+    final pending = data.items.where((i) => i.status == OrderItemStatus.pending).length;
     if (pending > 0) {
       throw ShiftClosingException(
         'Aún hay $pending ${pending == 1 ? 'pedido pendiente' : 'pedidos pendientes'} en el Radar.',
@@ -275,8 +265,7 @@ abstract final class ShiftClosingCalculator {
     }
 
     final unlegalized = data.receipts
-        .where((r) =>
-            r.paymentMethod == PaymentMethod.transfer && !r.isLegalizedInCaja)
+        .where((r) => r.paymentMethod == PaymentMethod.transfer && !r.isLegalizedInCaja)
         .length;
     if (unlegalized > 0) {
       throw ShiftClosingException(

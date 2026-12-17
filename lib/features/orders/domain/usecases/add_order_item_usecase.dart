@@ -31,18 +31,18 @@ final class AddOrderItemUseCase {
   Future<Result<OrderItemEntity>> call(AddItemParams params) async {
     // ── Input validation ────────────────────────────────────────────────────
     if (params.productName.trim().isEmpty) {
-      return Err(
-        const ValidationFailure(message: 'El nombre del producto no puede estar vacío.'),
+      return const Err(
+        ValidationFailure(message: 'El nombre del producto no puede estar vacío.'),
       );
     }
     if (params.price <= 0) {
-      return Err(
-        const ValidationFailure(message: 'El precio debe ser mayor que \$0.'),
+      return const Err(
+        ValidationFailure(message: 'El precio debe ser mayor que \$0.'),
       );
     }
     if (params.quantity < 1) {
-      return Err(
-        const ValidationFailure(message: 'La cantidad debe ser al menos 1.'),
+      return const Err(
+        ValidationFailure(message: 'La cantidad debe ser al menos 1.'),
       );
     }
 

@@ -13,8 +13,7 @@ Future<String> applyPhotoRotation(String sourcePath, int quarterTurns) async {
   if (decoded == null) return sourcePath;
   final rotated = img.copyRotate(decoded, angle: (quarterTurns * 90) % 360);
   final tmpDir = await getTemporaryDirectory();
-  final outPath =
-      '${tmpDir.path}/rotated_${DateTime.now().millisecondsSinceEpoch}.jpg';
+  final outPath = '${tmpDir.path}/rotated_${DateTime.now().millisecondsSinceEpoch}.jpg';
   await File(outPath).writeAsBytes(img.encodeJpg(rotated, quality: 85));
   return outPath;
 }

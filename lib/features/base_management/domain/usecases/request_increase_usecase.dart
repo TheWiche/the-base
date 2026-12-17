@@ -26,8 +26,8 @@ final class RequestIncreaseUseCase {
     // Guard: increases require an initialized shift.
     final isInitialized = await _repository.hasInitialBase();
     if (!isInitialized) {
-      return Err(
-        const BusinessRuleFailure(
+      return const Err(
+        BusinessRuleFailure(
           message: 'Debes iniciar el turno antes de solicitar un incremento.',
         ),
       );

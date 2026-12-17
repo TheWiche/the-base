@@ -39,8 +39,7 @@ final class CatalogProduct {
         ),
       );
 
-  CatalogProduct copyWith({String? name, int? price, ProductCategory? category}) =>
-      CatalogProduct(
+  CatalogProduct copyWith({String? name, int? price, ProductCategory? category}) => CatalogProduct(
         id: id,
         name: name ?? this.name,
         price: price ?? this.price,

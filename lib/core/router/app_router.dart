@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../features/base_management/presentation/screens/base_wallet_screen.dart';
 import '../../features/cierre/presentation/screens/cierre_screen.dart';
@@ -10,42 +11,41 @@ import '../../features/dashboard/presentation/screens/legalization_screen.dart';
 import '../../features/inicio/presentation/screens/inicio_screen.dart';
 import '../../features/orders/presentation/providers/order_providers.dart';
 import '../../features/orders/presentation/screens/table_order_screen.dart';
-import '../../features/shift_history/presentation/screens/shift_history_screen.dart';
-import '../../features/tables/presentation/screens/table_history_detail_screen.dart';
-import '../../features/tables/presentation/screens/table_history_screen.dart';
 import '../../features/payments/presentation/providers/payment_providers.dart';
-import '../../features/payments/presentation/widgets/global_pending_transfers_banner.dart';
 import '../../features/payments/presentation/screens/billing_screen.dart';
 import '../../features/payments/presentation/screens/cash_payment_screen.dart';
 import '../../features/payments/presentation/screens/comprobantes_screen.dart';
 import '../../features/payments/presentation/screens/standalone_transfer_screen.dart';
 import '../../features/payments/presentation/screens/transfer_capture_screen.dart';
+import '../../features/payments/presentation/widgets/global_pending_transfers_banner.dart';
 import '../../features/products/presentation/screens/products_screen.dart';
 import '../../features/radar/presentation/screens/radar_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/shift_history/presentation/screens/reports_screen.dart';
 import '../../features/shift_history/presentation/screens/shift_history_detail_screen.dart';
+import '../../features/shift_history/presentation/screens/shift_history_screen.dart';
+import '../../features/tables/presentation/screens/table_history_detail_screen.dart';
+import '../../features/tables/presentation/screens/table_history_screen.dart';
 import '../../features/tables/presentation/screens/tables_screen.dart';
 import '../theme/app_colors.dart';
 import '../theme/theme_provider.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 // ── Route name constants ───────────────────────────────────────────────────────
 
 abstract final class AppRoutes {
-  static const String inicio      = '/inicio';
-  static const String dashboard   = '/';        // Billetera
-  static const String radar       = '/radar';
-  static const String tables      = '/tables';
+  static const String inicio = '/inicio';
+  static const String dashboard = '/'; // Billetera
+  static const String radar = '/radar';
+  static const String tables = '/tables';
   static const String tableDetail = '/tables/:tableId';
   static const String legalizacion = '/legalizacion';
-  static const String tableOrders  = '/tables/:sessionId/orders';
-  static const String products    = '/products';
-  static const String billing     = '/billing/:sessionId';
+  static const String tableOrders = '/tables/:sessionId/orders';
+  static const String products = '/products';
+  static const String billing = '/billing/:sessionId';
   static const String cashPayment = '/billing/:sessionId/cash';
   static const String transferCapture = '/billing/:sessionId/transfer';
-  static const String cierre      = '/cierre';
-  static const String settings    = '/settings';
+  static const String cierre = '/cierre';
+  static const String settings = '/settings';
 }
 
 // ── Shell destinations — order defines tab position ───────────────────────────
@@ -137,28 +137,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: AppRoutes.inicio,
-            pageBuilder: (_, __) =>
-                const NoTransitionPage(child: InicioScreen()),
+            pageBuilder: (_, __) => const NoTransitionPage(child: InicioScreen()),
           ),
           GoRoute(
             path: AppRoutes.tables,
-            pageBuilder: (_, __) =>
-                const NoTransitionPage(child: TablesScreen()),
+            pageBuilder: (_, __) => const NoTransitionPage(child: TablesScreen()),
           ),
           GoRoute(
             path: AppRoutes.radar,
-            pageBuilder: (_, __) =>
-                const NoTransitionPage(child: RadarScreen()),
+            pageBuilder: (_, __) => const NoTransitionPage(child: RadarScreen()),
           ),
           GoRoute(
             path: AppRoutes.dashboard,
-            pageBuilder: (_, __) =>
-                const NoTransitionPage(child: BaseWalletScreen()),
+            pageBuilder: (_, __) => const NoTransitionPage(child: BaseWalletScreen()),
           ),
           GoRoute(
             path: AppRoutes.cierre,
-            pageBuilder: (_, __) =>
-                const NoTransitionPage(child: CierreScreen()),
+            pageBuilder: (_, __) => const NoTransitionPage(child: CierreScreen()),
           ),
         ],
       ),
@@ -166,8 +161,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // ── Full-screen routes (slide from bottom, no bottom nav) ──────────
       GoRoute(
         path: '/tables/historial',
-        pageBuilder: (context, state) =>
-            _slidePage(state.pageKey, const TableHistoryScreen()),
+        pageBuilder: (context, state) => _slidePage(state.pageKey, const TableHistoryScreen()),
       ),
 
       GoRoute(
@@ -227,21 +221,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       GoRoute(
         path: '/comprobantes',
-        pageBuilder: (context, state) =>
-            _slidePage(state.pageKey, const ComprobantesScreen()),
+        pageBuilder: (context, state) => _slidePage(state.pageKey, const ComprobantesScreen()),
       ),
 
       GoRoute(
         path: '/cierre/historial',
-        pageBuilder: (context, state) =>
-            _slidePage(state.pageKey, const ShiftHistoryScreen()),
+        pageBuilder: (context, state) => _slidePage(state.pageKey, const ShiftHistoryScreen()),
         routes: [
           GoRoute(
             path: ':id',
             pageBuilder: (context, state) {
               final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-              return _slidePage(
-                  state.pageKey, ShiftHistoryDetailScreen(shiftId: id));
+              return _slidePage(state.pageKey, ShiftHistoryDetailScreen(shiftId: id));
             },
           ),
         ],
@@ -249,26 +240,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       GoRoute(
         path: AppRoutes.legalizacion,
-        pageBuilder: (context, state) =>
-            _slidePage(state.pageKey, const LegalizationScreen()),
+        pageBuilder: (context, state) => _slidePage(state.pageKey, const LegalizationScreen()),
       ),
 
       GoRoute(
         path: AppRoutes.products,
-        pageBuilder: (context, state) =>
-            _slidePage(state.pageKey, const ProductsScreen()),
+        pageBuilder: (context, state) => _slidePage(state.pageKey, const ProductsScreen()),
       ),
 
       GoRoute(
         path: AppRoutes.settings,
-        pageBuilder: (context, state) =>
-            _slidePage(state.pageKey, const SettingsScreen()),
+        pageBuilder: (context, state) => _slidePage(state.pageKey, const SettingsScreen()),
       ),
 
       GoRoute(
         path: '/reportes',
-        pageBuilder: (context, state) =>
-            _slidePage(state.pageKey, const ReportsScreen()),
+        pageBuilder: (context, state) => _slidePage(state.pageKey, const ReportsScreen()),
       ),
     ],
   );
@@ -283,13 +270,13 @@ class _AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final location   = GoRouterState.of(context).uri.toString();
+    final location = GoRouterState.of(context).uri.toString();
     final currentIdx = _indexFromLocation(location);
     final radarCount = ref.watch(pendingRadarCountProvider);
 
     // Derive isDark directly from Riverpod — bypasses any Theme.of(context)
     // inconsistency in the bottomNavigationBar slot on MIUI/Xiaomi devices.
-    final themeMode  = ref.watch(themeModeProvider);
+    final themeMode = ref.watch(themeModeProvider);
     final isDark = themeMode == ThemeMode.dark ||
         (themeMode == ThemeMode.system &&
             MediaQuery.of(context).platformBrightness == Brightness.dark);
@@ -301,10 +288,8 @@ class _AppShell extends ConsumerWidget {
         systemNavigationBarColor: Colors.transparent,
         systemNavigationBarDividerColor: Colors.transparent,
         systemNavigationBarContrastEnforced: false,
-        systemNavigationBarIconBrightness:
-            isDark ? Brightness.light : Brightness.dark,
-        statusBarColor:
-            hasPending ? const Color(0xFFE65100) : Colors.transparent,
+        systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        statusBarColor: hasPending ? const Color(0xFFE65100) : Colors.transparent,
         statusBarIconBrightness:
             hasPending ? Brightness.light : (isDark ? Brightness.light : Brightness.dark),
       ),
@@ -367,9 +352,7 @@ class _NavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewPadding.bottom;
     final bg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final inactiveColor = isDark
-        ? AppColors.darkOnSurfaceVariant
-        : AppColors.lightOnSurfaceVariant;
+    final inactiveColor = isDark ? AppColors.darkOnSurfaceVariant : AppColors.lightOnSurfaceVariant;
     final dividerColor = isDark ? AppColors.darkOutline : AppColors.lightOutline;
 
     return Container(
@@ -382,7 +365,7 @@ class _NavBar extends StatelessWidget {
             height: 64,
             child: Row(
               children: List.generate(_shellDests.length, (i) {
-                final dest     = _shellDests[i];
+                final dest = _shellDests[i];
                 final selected = i == currentIndex;
                 final endColor = selected ? AppColors.primary : inactiveColor;
 
@@ -452,9 +435,7 @@ class _NavBar extends StatelessWidget {
                                 color: c,
                                 fontSize: 10.5,
                                 height: 1.0,
-                                fontWeight: selected
-                                    ? FontWeight.w700
-                                    : FontWeight.w600,
+                                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                               ),
                             ),
                           ],
@@ -472,4 +453,3 @@ class _NavBar extends StatelessWidget {
     );
   }
 }
-

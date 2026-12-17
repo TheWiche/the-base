@@ -30,8 +30,7 @@ class CashPaymentScreen extends ConsumerStatefulWidget {
 /// Billetes colombianos de acceso rápido.
 const _quickBills = [10000, 20000, 50000, 100000];
 
-TextStyle _txt(double size, FontWeight w, Color color,
-        {double? height, double? spacing}) =>
+TextStyle _txt(double size, FontWeight w, Color color, {double? height, double? spacing}) =>
     TextStyle(
       fontFamily: 'Nunito',
       fontSize: size,
@@ -48,8 +47,7 @@ class _CashPaymentScreenState extends ConsumerState<CashPaymentScreen> {
 
   int get _subtotal => widget.args.billSubtotal;
 
-  int get _changeGiven =>
-      _receivedAmount > _subtotal ? _receivedAmount - _subtotal : 0;
+  int get _changeGiven => _receivedAmount > _subtotal ? _receivedAmount - _subtotal : 0;
 
   bool get _isValid => _receivedAmount >= _subtotal && _subtotal > 0;
 
@@ -98,8 +96,7 @@ class _CashPaymentScreenState extends ConsumerState<CashPaymentScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('TOTAL A COBRAR',
-                            style: _txt(11, FontWeight.w900,
-                                scheme.onSurfaceVariant,
+                            style: _txt(11, FontWeight.w900, scheme.onSurfaceVariant,
                                 spacing: 1.5, height: 1.45)),
                         const SizedBox(height: 4),
                         Text(
@@ -126,9 +123,7 @@ class _CashPaymentScreenState extends ConsumerState<CashPaymentScreen> {
                     ),
                     child: Row(
                       children: [
-                        Text('\$',
-                            style: _txt(24, FontWeight.w800,
-                                scheme.onSurfaceVariant)),
+                        Text('\$', style: _txt(24, FontWeight.w800, scheme.onSurfaceVariant)),
                         const SizedBox(width: 8),
                         Expanded(
                           child: TextField(
@@ -148,14 +143,10 @@ class _CashPaymentScreenState extends ConsumerState<CashPaymentScreen> {
                               focusedBorder: InputBorder.none,
                               filled: false,
                               hintText: '0',
-                              hintStyle: _mono(
-                                  24,
-                                  scheme.onSurfaceVariant
-                                      .withValues(alpha: 0.4)),
+                              hintStyle: _mono(24, scheme.onSurfaceVariant.withValues(alpha: 0.4)),
                             ),
                             onChanged: (raw) => setState(() {
-                              _receivedAmount =
-                                  int.tryParse(raw.replaceAll('.', '')) ?? 0;
+                              _receivedAmount = int.tryParse(raw.replaceAll('.', '')) ?? 0;
                             }),
                           ),
                         ),
@@ -181,8 +172,7 @@ class _CashPaymentScreenState extends ConsumerState<CashPaymentScreen> {
                               ),
                               child: Text(
                                 '\$${_quickBills[i] ~/ 1000}k',
-                                style: _txt(12, FontWeight.w700,
-                                    scheme.onSurface, height: 1.35),
+                                style: _txt(12, FontWeight.w700, scheme.onSurface, height: 1.35),
                               ),
                             ),
                           ),
@@ -209,17 +199,14 @@ class _CashPaymentScreenState extends ConsumerState<CashPaymentScreen> {
                       color: AppColors.statusGreen,
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
-                        onTap: (_isValid && !_isRecording)
-                            ? _confirmPayment
-                            : null,
+                        onTap: (_isValid && !_isRecording) ? _confirmPayment : null,
                         borderRadius: BorderRadius.circular(14),
                         child: SizedBox(
                           height: 54,
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(LucideIcons.circleCheck,
-                                  size: 19, color: Colors.white),
+                              const Icon(LucideIcons.circleCheck, size: 19, color: Colors.white),
                               const SizedBox(width: 8),
                               Text(
                                 _isRecording ? 'Registrando...' : 'CONFIRMAR PAGO',
@@ -333,9 +320,7 @@ class _ChangeDisplay extends StatelessWidget {
         color: received > 0 ? statusColor.withValues(alpha: 0.08) : neutralFill,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: received > 0
-              ? statusColor.withValues(alpha: 0.5)
-              : scheme.outline,
+          color: received > 0 ? statusColor.withValues(alpha: 0.5) : scheme.outline,
           width: 2,
         ),
       ),
@@ -348,8 +333,7 @@ class _ChangeDisplay extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label,
-                    style: _txt(11, FontWeight.w900, statusColor,
-                        spacing: 1.5, height: 1.45)),
+                    style: _txt(11, FontWeight.w900, statusColor, spacing: 1.5, height: 1.45)),
                 const SizedBox(height: 2),
                 Text(
                   isInsufficient
@@ -362,8 +346,7 @@ class _ChangeDisplay extends StatelessWidget {
                 if (isInsufficient)
                   Text(
                     'Faltan ${(subtotal - received).toCop} para completar la cuenta.',
-                    style: _txt(12, FontWeight.w600, AppColors.statusRed,
-                        height: 1.35),
+                    style: _txt(12, FontWeight.w600, AppColors.statusRed, height: 1.35),
                   ),
               ],
             ),

@@ -23,8 +23,8 @@ final class InitializeShiftUseCase {
     // Guard: prevent double initialization.
     final alreadyInitialized = await _repository.hasInitialBase();
     if (alreadyInitialized) {
-      return Err(
-        const BusinessRuleFailure(
+      return const Err(
+        BusinessRuleFailure(
           message: 'El turno ya fue iniciado. '
               'No se puede crear una segunda base inicial.',
         ),

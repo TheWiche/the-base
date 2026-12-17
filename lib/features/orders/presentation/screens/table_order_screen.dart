@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/errors/failures.dart';
 import '../../../../core/settings/bar_settings_provider.dart';
@@ -20,7 +21,6 @@ import '../providers/order_providers.dart';
 import '../widgets/add_item_bottom_sheet.dart';
 import '../widgets/factura_sheet.dart';
 import '../widgets/receipt_view.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Per-table order management screen — estilo tiquete de papel.
 ///
@@ -122,9 +122,8 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
       context: context,
       tableSessionId: widget.sessionId,
       onAdd: (params) async {
-        final failure = await ref
-            .read(tableOrderProvider(widget.sessionId).notifier)
-            .addItem(params);
+        final failure =
+            await ref.read(tableOrderProvider(widget.sessionId).notifier).addItem(params);
         if (failure != null && mounted) _showError(failure);
       },
     );
@@ -152,9 +151,8 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
   }
 
   Future<void> _cancelItem(OrderItemEntity item) async {
-    final failure = await ref
-        .read(tableOrderProvider(widget.sessionId).notifier)
-        .cancelItem(item.id);
+    final failure =
+        await ref.read(tableOrderProvider(widget.sessionId).notifier).cancelItem(item.id);
     if (!mounted) return;
     if (failure != null) {
       _showError(failure);
@@ -165,9 +163,8 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
       'Cancelado: ${item.productName}',
       actionLabel: 'Deshacer',
       onAction: () async {
-        final undoFailure = await ref
-            .read(tableOrderProvider(widget.sessionId).notifier)
-            .uncancelItem(item.id);
+        final undoFailure =
+            await ref.read(tableOrderProvider(widget.sessionId).notifier).uncancelItem(item.id);
         if (undoFailure != null && mounted) _showError(undoFailure);
       },
     );
@@ -186,8 +183,7 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
   }
 
   Future<void> _repeatRound() async {
-    final items =
-        ref.read(tableOrderProvider(widget.sessionId)).valueOrNull ?? [];
+    final items = ref.read(tableOrderProvider(widget.sessionId)).valueOrNull ?? [];
     final nonCancelled = items.where((i) => !i.isCancelled).toList();
 
     if (nonCancelled.isEmpty) {
@@ -196,15 +192,11 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
     }
 
     // Solo la ÚLTIMA ronda: el bloque de hora (minuto) más reciente.
-    String minuteKey(DateTime d) =>
-        '${d.year}-${d.month}-${d.day} ${d.hour}:${d.minute}';
-    final latestOrdered = nonCancelled
-        .map((i) => i.orderedAt)
-        .reduce((a, b) => a.isAfter(b) ? a : b);
+    String minuteKey(DateTime d) => '${d.year}-${d.month}-${d.day} ${d.hour}:${d.minute}';
+    final latestOrdered =
+        nonCancelled.map((i) => i.orderedAt).reduce((a, b) => a.isAfter(b) ? a : b);
     final lastKey = minuteKey(latestOrdered);
-    final repeatable = nonCancelled
-        .where((i) => minuteKey(i.orderedAt) == lastKey)
-        .toList();
+    final repeatable = nonCancelled.where((i) => minuteKey(i.orderedAt) == lastKey).toList();
 
     final confirmed = await showPwaDialog<bool>(
       context: context,
@@ -229,9 +221,8 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
   }
 
   Future<void> _deleteItem(int itemId) async {
-    final failure = await ref
-        .read(tableOrderProvider(widget.sessionId).notifier)
-        .deleteItem(itemId);
+    final failure =
+        await ref.read(tableOrderProvider(widget.sessionId).notifier).deleteItem(itemId);
     if (failure != null && mounted) _showError(failure);
   }
 
@@ -261,9 +252,7 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
       return;
     }
     setState(() => _closing = true);
-    final failure = await ref
-        .read(tableOrderProvider(widget.sessionId).notifier)
-        .closeSession();
+    final failure = await ref.read(tableOrderProvider(widget.sessionId).notifier).closeSession();
     if (!mounted) return;
     if (failure != null) {
       setState(() => _closing = false);
@@ -312,8 +301,7 @@ class _ReceiptBody extends StatelessWidget {
                   openedAt: session.openedAt,
                 ),
                 const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
-                ReceiptChronological(
-                    items: items, onLongPressItem: onLongPressItem),
+                ReceiptChronological(items: items, onLongPressItem: onLongPressItem),
                 const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
                 ReceiptFooter(items: items),
               ],
@@ -364,12 +352,10 @@ class _ActionBar extends ConsumerWidget {
     final bottomInset = MediaQuery.of(context).viewPadding.bottom;
     final finSummary = ref.watch(tableFinancialSummaryProvider(sessionId));
 
-    final unpaidTotal = items
-        .where((i) => !i.isCancelled && !i.isPaid)
-        .fold(0, (s, i) => s + i.lineTotal);
+    final unpaidTotal =
+        items.where((i) => !i.isCancelled && !i.isPaid).fold(0, (s, i) => s + i.lineTotal);
     final allPaid = finSummary.isFullyPaid ||
-        (items.isNotEmpty &&
-            items.where((i) => !i.isCancelled).every((i) => i.isPaid));
+        (items.isNotEmpty && items.where((i) => !i.isCancelled).every((i) => i.isPaid));
     final hasPending = finSummary.pendingBalance > 0 || unpaidTotal > 0;
 
     final closeMode = isClosed || allPaid;
@@ -406,9 +392,7 @@ class _ActionBar extends ConsumerWidget {
               label: secondaryLabel,
               onTap: !secondaryEnabled
                   ? null
-                  : (closeMode
-                      ? onCerrarMesa
-                      : () => context.push('/billing/$sessionId')),
+                  : (closeMode ? onCerrarMesa : () => context.push('/billing/$sessionId')),
             ),
           ),
         ],
@@ -600,12 +584,10 @@ class _ItemActionSheet extends StatelessWidget {
               ],
             ),
           ),
-          if (!item.isCancelled)
-            action(LucideIcons.repeat, 'Repetir', AppColors.primary, onRepeat),
+          if (!item.isCancelled) action(LucideIcons.repeat, 'Repetir', AppColors.primary, onRepeat),
           if (!item.isCancelled && !item.isPaid) ...[
             const SizedBox(height: 8),
-            action(LucideIcons.circleX, 'Cancelar ítem', AppColors.statusRed,
-                onCancel),
+            action(LucideIcons.circleX, 'Cancelar ítem', AppColors.statusRed, onCancel),
           ],
           if (item.isCancelled)
             action(LucideIcons.trash2, 'Eliminar', AppColors.statusRed, onDelete),
@@ -672,10 +654,8 @@ class _RepeatRoundContent extends StatelessWidget {
                   ),
                 ),
                 child: const Text('Cancelar',
-                    style: TextStyle(
-                        fontFamily: 'Nunito',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700)),
+                    style:
+                        TextStyle(fontFamily: 'Nunito', fontSize: 16, fontWeight: FontWeight.w700)),
               ),
             ),
             const SizedBox(width: 12),
@@ -691,10 +671,8 @@ class _RepeatRoundContent extends StatelessWidget {
                   ),
                 ),
                 child: const Text('Repetir',
-                    style: TextStyle(
-                        fontFamily: 'Nunito',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800)),
+                    style:
+                        TextStyle(fontFamily: 'Nunito', fontSize: 16, fontWeight: FontWeight.w800)),
               ),
             ),
           ],
@@ -716,8 +694,7 @@ class _RenameApodoContent extends StatefulWidget {
 }
 
 class _RenameApodoContentState extends State<_RenameApodoContent> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initial);
+  late final TextEditingController _controller = TextEditingController(text: widget.initial);
 
   @override
   void dispose() {
@@ -728,15 +705,14 @@ class _RenameApodoContentState extends State<_RenameApodoContent> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    TextStyle style(double size, FontWeight w, Color? c) => TextStyle(
-        fontFamily: 'Nunito', fontSize: size, fontWeight: w, color: c);
+    TextStyle style(double size, FontWeight w, Color? c) =>
+        TextStyle(fontFamily: 'Nunito', fontSize: size, fontWeight: w, color: c);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Apodo de la mesa',
-            style: style(18, FontWeight.w700, scheme.onSurface)),
+        Text('Apodo de la mesa', style: style(18, FontWeight.w700, scheme.onSurface)),
         const SizedBox(height: 16),
         Container(
           height: 48,
@@ -762,11 +738,9 @@ class _RenameApodoContentState extends State<_RenameApodoContent> {
               filled: false,
               counterText: '',
               hintText: 'ej. Los cumpleañeros',
-              hintStyle: style(15, FontWeight.w600,
-                  scheme.onSurfaceVariant.withValues(alpha: 0.6)),
+              hintStyle: style(15, FontWeight.w600, scheme.onSurfaceVariant.withValues(alpha: 0.6)),
             ),
-            onSubmitted: (_) =>
-                Navigator.of(context).pop(_controller.text.trim()),
+            onSubmitted: (_) => Navigator.of(context).pop(_controller.text.trim()),
           ),
         ),
         const SizedBox(height: 16),
@@ -777,8 +751,7 @@ class _RenameApodoContentState extends State<_RenameApodoContent> {
               onPressed: () => Navigator.of(context).pop(null),
               style: TextButton.styleFrom(
                 foregroundColor: scheme.onSurfaceVariant,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               ),
               child: Text('Cancelar', style: style(14, FontWeight.w700, null)),
             ),
@@ -788,27 +761,23 @@ class _RenameApodoContentState extends State<_RenameApodoContent> {
                 onPressed: () => Navigator.of(context).pop(''),
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.statusRed,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
                 child: Text('Quitar', style: style(14, FontWeight.w700, null)),
               ),
             ],
             const SizedBox(width: 8),
             FilledButton(
-              onPressed: () =>
-                  Navigator.of(context).pop(_controller.text.trim()),
+              onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child:
-                  Text('Guardar', style: style(14, FontWeight.w800, Colors.white)),
+              child: Text('Guardar', style: style(14, FontWeight.w800, Colors.white)),
             ),
           ],
         ),
@@ -832,15 +801,12 @@ class _OrderErrorBody extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(LucideIcons.circleAlert,
-                color: AppColors.statusRed, size: 48),
+            const Icon(LucideIcons.circleAlert, color: AppColors.statusRed, size: 48),
             const SizedBox(height: AppDimensions.space12),
             Text('Error al cargar el pedido',
-                style: AppTextStyles.headlineSmall
-                    .copyWith(color: AppColors.statusRed)),
+                style: AppTextStyles.headlineSmall.copyWith(color: AppColors.statusRed)),
             const SizedBox(height: AppDimensions.space8),
-            Text(error.toString(),
-                style: AppTextStyles.bodySmall, textAlign: TextAlign.center),
+            Text(error.toString(), style: AppTextStyles.bodySmall, textAlign: TextAlign.center),
           ],
         ),
       ),

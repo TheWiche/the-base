@@ -145,8 +145,7 @@ class ShiftReportCard extends StatelessWidget {
         if (report.tables.isNotEmpty) ...[
           const DashedDivider(padding: EdgeInsets.symmetric(vertical: 12)),
           const _SectionTitle('POR MESA', icon: LucideIcons.utensilsCrossed),
-          for (final t in report.tables)
-            ReceiptRow(label: t.inline, value: t.total.toCop),
+          for (final t in report.tables) ReceiptRow(label: t.inline, value: t.total.toCop),
         ],
       ],
     );

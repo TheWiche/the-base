@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/errors/result.dart';
 import '../../../../core/extensions/int_extensions.dart';
@@ -13,7 +14,6 @@ import '../../../../core/widgets/app_toast.dart';
 import '../../domain/entities/product_entity.dart';
 import '../providers/product_providers.dart';
 import 'category_manager_screen.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Menú — administración completa de productos.
 ///
@@ -55,9 +55,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
             Text(
               'Crea, edita y marca agotados',
               style: AppTextStyles.bodySmall.copyWith(
-                color: isDark
-                    ? AppColors.darkOnSurfaceVariant
-                    : AppColors.lightOnSurfaceVariant,
+                color: isDark ? AppColors.darkOnSurfaceVariant : AppColors.lightOnSurfaceVariant,
               ),
             ),
           ],
@@ -73,7 +71,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 ),
               ),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary.withOpacity(0.15),
+                backgroundColor: AppColors.primary.withValues(alpha: 0.15),
                 foregroundColor: AppColors.primary,
                 minimumSize: const Size(0, 38),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -114,8 +112,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
             return _selectedCat == null || p.category == _selectedCat;
           }).toList();
 
-          final agotadoCount =
-              products.where((p) => !p.isAvailable).length;
+          final agotadoCount = products.where((p) => !p.isAvailable).length;
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -131,12 +128,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                         style: AppTextStyles.bodyMedium,
                         decoration: InputDecoration(
                           hintText: 'Buscar en el menú...',
-                          prefixIcon:
-                              const Icon(LucideIcons.search, size: 20),
+                          prefixIcon: const Icon(LucideIcons.search, size: 20),
                           suffixIcon: _search.isNotEmpty
                               ? IconButton(
-                                  icon: const Icon(LucideIcons.x,
-                                      size: 18),
+                                  icon: const Icon(LucideIcons.x, size: 18),
                                   onPressed: () {
                                     _srchCtrl.clear();
                                     setState(() => _search = '');
@@ -151,17 +146,14 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                     if (agotadoCount > 0) ...[
                       const SizedBox(width: 10),
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 5),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                         decoration: BoxDecoration(
-                          color: AppColors.statusRed.withOpacity(0.14),
-                          borderRadius:
-                              BorderRadius.circular(AppDimensions.radiusFull),
+                          color: AppColors.statusRed.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
                         ),
                         child: Text(
                           '$agotadoCount',
-                          style: AppTextStyles.statusBadge
-                              .copyWith(color: AppColors.statusRed),
+                          style: AppTextStyles.statusBadge.copyWith(color: AppColors.statusRed),
                         ),
                       ),
                     ],
@@ -199,13 +191,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               // ── Grilla de productos ──────────────────────────────
               Expanded(
                 child: shown.isEmpty
-                    ? Center(
-                        child: Text('Sin resultados.',
-                            style: AppTextStyles.bodyMedium))
+                    ? Center(child: Text('Sin resultados.', style: AppTextStyles.bodyMedium))
                     : GridView.builder(
                         padding: const EdgeInsets.fromLTRB(16, 10, 16, 96),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           crossAxisSpacing: 10,
                           mainAxisSpacing: 10,
@@ -229,8 +218,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   }
 
   Future<void> _toggle(ProductEntity product) async {
-    final result =
-        await ref.read(toggleAvailabilityUseCaseProvider).call(product.id);
+    final result = await ref.read(toggleAvailabilityUseCaseProvider).call(product.id);
     if (!mounted) return;
     if (result.isErr) {
       AppToast.error(context, (result as Err).failure.message);
@@ -241,13 +229,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     final nowAvailable = !product.isAvailable;
     AppToast.success(
       context,
-      nowAvailable
-          ? '${product.name}: disponible de nuevo'
-          : '${product.name}: marcado agotado',
+      nowAvailable ? '${product.name}: disponible de nuevo' : '${product.name}: marcado agotado',
       actionLabel: 'Deshacer',
       onAction: () async {
-        final undo =
-            await ref.read(toggleAvailabilityUseCaseProvider).call(product.id);
+        final undo = await ref.read(toggleAvailabilityUseCaseProvider).call(product.id);
         if (undo.isErr && mounted) {
           AppToast.error(context, (undo as Err).failure.message);
         }
@@ -261,8 +246,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) =>
-          _ProductEditorSheet(existing: existing, allProducts: products),
+      builder: (_) => _ProductEditorSheet(existing: existing, allProducts: products),
     );
   }
 }
@@ -358,7 +342,7 @@ class _ProductCard extends StatelessWidget {
           border: Border.all(
             color: available
                 ? (isDark ? AppColors.darkOutline : AppColors.lightOutline)
-                : AppColors.statusRed.withOpacity(0.45),
+                : AppColors.statusRed.withValues(alpha: 0.45),
           ),
         ),
         child: Column(
@@ -372,8 +356,7 @@ class _ProductCard extends StatelessWidget {
                 style: AppTextStyles.bodyMedium.copyWith(
                   height: 1.25,
                   color: nameColor,
-                  decoration:
-                      available ? null : TextDecoration.lineThrough,
+                  decoration: available ? null : TextDecoration.lineThrough,
                 ),
               ),
             ),
@@ -384,48 +367,43 @@ class _ProductCard extends StatelessWidget {
                     product.price.toCop,
                     style: AppTextStyles.titleSmall.copyWith(
                       color: available
-                          ? (product.isLiquor
-                              ? AppColors.statusPurple
-                              : AppColors.secondaryDark)
-                          : (isDark
-                              ? AppColors.darkDisabled
-                              : AppColors.lightDisabled),
+                          ? (product.isLiquor ? AppColors.statusPurple : AppColors.secondaryDark)
+                          : (isDark ? AppColors.darkDisabled : AppColors.lightDisabled),
                     ),
                   ),
                 ),
                 if (product.subcategory != null)
                   Container(
                     margin: const EdgeInsets.only(right: 4),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 5, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.12),
+                      color: AppColors.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       product.subcategory!,
-                      style: AppTextStyles.statusBadge.copyWith(
-                          color: AppColors.primary, fontSize: 8.5),
+                      style: AppTextStyles.statusBadge
+                          .copyWith(color: AppColors.primary, fontSize: 8.5),
                     ),
                   ),
                 if (product.defaultNotes.isNotEmpty)
                   Container(
                     margin: const EdgeInsets.only(right: 4),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 5, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                     decoration: BoxDecoration(
-                      color: AppColors.statusOrange.withOpacity(0.14),
+                      color: AppColors.statusOrange.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(LucideIcons.slidersHorizontal, size: 9, color: AppColors.statusOrange),
+                        const Icon(LucideIcons.slidersHorizontal,
+                            size: 9, color: AppColors.statusOrange),
                         const SizedBox(width: 2),
                         Text(
                           '${product.defaultNotes.length}',
-                          style: AppTextStyles.statusBadge.copyWith(
-                              color: AppColors.statusOrange, fontSize: 8.5),
+                          style: AppTextStyles.statusBadge
+                              .copyWith(color: AppColors.statusOrange, fontSize: 8.5),
                         ),
                       ],
                     ),
@@ -438,9 +416,7 @@ class _ProductCard extends StatelessWidget {
                   available ? 'Disponible' : 'AGOTADO',
                   style: AppTextStyles.statusBadge.copyWith(
                     fontSize: 9,
-                    color: available
-                        ? AppColors.statusGreen
-                        : AppColors.statusRed,
+                    color: available ? AppColors.statusGreen : AppColors.statusRed,
                   ),
                 ),
                 const Spacer(),
@@ -451,9 +427,8 @@ class _ProductCard extends StatelessWidget {
                     child: Switch(
                       value: available,
                       onChanged: (_) => onToggle(),
-                      activeColor: AppColors.statusGreen,
-                      materialTapTargetSize:
-                          MaterialTapTargetSize.shrinkWrap,
+                      activeThumbColor: AppColors.statusGreen,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                   ),
                 ),
@@ -528,12 +503,9 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
           onSubmitted: (v) => Navigator.of(ctx).pop(v.trim()),
         ),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancelar')),
           FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
-              child: const Text('Crear')),
+              onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()), child: const Text('Crear')),
         ],
       ),
     );
@@ -550,8 +522,7 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
     ];
     final subcategories = <String>{
       for (final p in widget.allProducts)
-        if (p.category == _selectedCategory && p.subcategory != null)
-          p.subcategory!,
+        if (p.category == _selectedCategory && p.subcategory != null) p.subcategory!,
       if (_selectedSubcategory != null) _selectedSubcategory!,
     }.toList()
       ..sort();
@@ -588,16 +559,14 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(labelText: 'Nombre'),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Requerido' : null,
+                validator: (v) => (v == null || v.trim().isEmpty) ? 'Requerido' : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _price,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                    labelText: 'Precio', prefixText: '\$ '),
+                decoration: const InputDecoration(labelText: 'Precio', prefixText: '\$ '),
                 validator: (v) {
                   final n = int.tryParse(v ?? '');
                   return (n == null || n <= 0) ? 'Precio inválido' : null;
@@ -605,9 +574,7 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
               ),
               const SizedBox(height: 12),
               // ── Categoría: lista viva + crear nueva al vuelo ─────────
-              Text('Categoría',
-                  style: AppTextStyles.labelSmall
-                      .copyWith(color: AppColors.primary)),
+              Text('Categoría', style: AppTextStyles.labelSmall.copyWith(color: AppColors.primary)),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 6,
@@ -641,8 +608,7 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
 
               // ── Subcategoría (opcional): existentes + crear nueva ────
               Text('Subcategoría (opcional)',
-                  style: AppTextStyles.labelSmall
-                      .copyWith(color: AppColors.primary)),
+                  style: AppTextStyles.labelSmall.copyWith(color: AppColors.primary)),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 6,
@@ -651,15 +617,13 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
                   ChoiceChip(
                     label: Text('Ninguna', style: AppTextStyles.labelSmall),
                     selected: _selectedSubcategory == null,
-                    onSelected: (_) =>
-                        setState(() => _selectedSubcategory = null),
+                    onSelected: (_) => setState(() => _selectedSubcategory = null),
                   ),
                   for (final s in subcategories)
                     ChoiceChip(
                       label: Text(s, style: AppTextStyles.labelSmall),
                       selected: _selectedSubcategory == s,
-                      onSelected: (_) =>
-                          setState(() => _selectedSubcategory = s),
+                      onSelected: (_) => setState(() => _selectedSubcategory = s),
                     ),
                   ActionChip(
                     avatar: const Icon(LucideIcons.plus, size: 16),
@@ -677,7 +641,7 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
                 contentPadding: EdgeInsets.zero,
                 value: _isLiquor,
                 onChanged: (v) => setState(() => _isLiquor = v),
-                activeColor: AppColors.statusPurple,
+                activeThumbColor: AppColors.statusPurple,
                 title: Text('Es licor (botella)', style: AppTextStyles.bodyMedium),
                 subtitle: Text(
                   'Suma a la deuda del local, no al saldo',
@@ -690,9 +654,8 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
                 contentPadding: EdgeInsets.zero,
                 value: _isComposable,
                 onChanged: (v) => setState(() => _isComposable = v),
-                activeColor: AppColors.primary,
-                title: Text('Es combinable (elige base)',
-                    style: AppTextStyles.bodyMedium),
+                activeThumbColor: AppColors.primary,
+                title: Text('Es combinable (elige base)', style: AppTextStyles.bodyMedium),
                 subtitle: Text(
                   'Ej. Michelada: al agregar se elige cerveza o soda',
                   style: AppTextStyles.bodySmall.copyWith(
@@ -703,8 +666,7 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
               if (_isComposable) ...[
                 const SizedBox(height: 4),
                 Text('Categorías-base',
-                    style: AppTextStyles.labelSmall
-                        .copyWith(color: AppColors.primary)),
+                    style: AppTextStyles.labelSmall.copyWith(color: AppColors.primary)),
                 const SizedBox(height: 4),
                 Wrap(
                   spacing: 6,
@@ -837,9 +799,7 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
         title: const Text('Eliminar producto'),
         content: Text('¿Eliminar "${widget.existing!.name}" del menú?'),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancelar')),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.statusRed),
@@ -850,8 +810,7 @@ class _ProductEditorSheetState extends ConsumerState<_ProductEditorSheet> {
     );
     if (ok != true) return;
     setState(() => _saving = true);
-    final result =
-        await ref.read(productRepositoryProvider).deleteProduct(widget.existing!.id);
+    final result = await ref.read(productRepositoryProvider).deleteProduct(widget.existing!.id);
     if (!mounted) return;
     if (result.isErr) {
       setState(() => _saving = false);
@@ -875,11 +834,9 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(LucideIcons.bookOpen,
-              size: 64, color: AppColors.brand.withOpacity(0.3)),
+          Icon(LucideIcons.bookOpen, size: 64, color: AppColors.brand.withValues(alpha: 0.3)),
           const SizedBox(height: AppDimensions.space16),
-          Text('Menú vacío',
-              style: AppTextStyles.headlineMedium.copyWith(color: AppColors.brand)),
+          Text('Menú vacío', style: AppTextStyles.headlineMedium.copyWith(color: AppColors.brand)),
           const SizedBox(height: AppDimensions.space8),
           Text('Crea tu primer producto con el botón +.',
               style: AppTextStyles.bodyMedium, textAlign: TextAlign.center),

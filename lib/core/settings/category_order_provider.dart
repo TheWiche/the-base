@@ -63,7 +63,6 @@ class CategoryOrderNotifier extends Notifier<List<String>> {
   }
 }
 
-final categoryOrderProvider =
-    NotifierProvider<CategoryOrderNotifier, List<String>>(
+final categoryOrderProvider = NotifierProvider<CategoryOrderNotifier, List<String>>(
   CategoryOrderNotifier.new,
 );

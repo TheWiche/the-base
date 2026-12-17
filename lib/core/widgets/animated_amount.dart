@@ -12,8 +12,8 @@ class AnimatedAmount extends StatefulWidget {
     required this.amount,
     required this.style,
     this.duration = const Duration(milliseconds: 600),
-    this.curve    = Curves.easeOutCubic,
-    this.prefix   = '',
+    this.curve = Curves.easeOutCubic,
+    this.prefix = '',
   });
 
   final int amount;
@@ -37,7 +37,7 @@ class _AnimatedAmountState extends State<AnimatedAmount> {
     super.initState();
     // Skip animation on first render: both ends are the same value.
     _begin = widget.amount.toDouble();
-    _end   = widget.amount.toDouble();
+    _end = widget.amount.toDouble();
   }
 
   @override
@@ -47,7 +47,7 @@ class _AnimatedAmountState extends State<AnimatedAmount> {
       // Real data change while screen is open → animate.
       setState(() {
         _begin = oldWidget.amount.toDouble();
-        _end   = widget.amount.toDouble();
+        _end = widget.amount.toDouble();
       });
     }
   }
@@ -100,7 +100,7 @@ class AnimatedAmountCard extends StatelessWidget {
           label,
           style: labelStyle ??
               theme.textTheme.labelSmall?.copyWith(
-                color: accentColor.withOpacity(0.8),
+                color: accentColor.withValues(alpha: 0.8),
                 letterSpacing: 0.8,
               ),
         ),

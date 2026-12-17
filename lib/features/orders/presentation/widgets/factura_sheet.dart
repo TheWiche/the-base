@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -13,13 +14,11 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/master_ticket_view.dart';
-import '../../../../core/widgets/receipt_paper.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
 import '../../../tables/domain/entities/table_session_entity.dart';
 import '../../domain/entities/order_item_entity.dart';
 import '../providers/order_providers.dart';
 import 'receipt_view.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Hoja modal de "Factura": tiquete con toggle Cronológica / Agrupada y opción
 /// de compartir como imagen o texto.
@@ -115,8 +114,7 @@ class _FacturaSheetState extends ConsumerState<FacturaSheet> {
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(AppDimensions.buttonRadius),
+                        borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
                       ),
                     ),
                     icon: const Icon(LucideIcons.share2, size: 20),
@@ -170,11 +168,11 @@ class _FacturaSheetState extends ConsumerState<FacturaSheet> {
                 ),
               ),
               ListTile(
-                leading:
-                    const Icon(LucideIcons.image, color: AppColors.primary),
+                leading: const Icon(LucideIcons.image, color: AppColors.primary),
                 title: Text(
                   'Imagen',
-                  style: AppTextStyles.titleMedium.copyWith(color: Theme.of(context).colorScheme.onSurface),
+                  style: AppTextStyles.titleMedium
+                      .copyWith(color: Theme.of(context).colorScheme.onSurface),
                 ),
                 subtitle: Text(
                   'Comparte el tiquete como foto',
@@ -188,11 +186,11 @@ class _FacturaSheetState extends ConsumerState<FacturaSheet> {
                 },
               ),
               ListTile(
-                leading:
-                    const Icon(LucideIcons.fileText, color: AppColors.primary),
+                leading: const Icon(LucideIcons.fileText, color: AppColors.primary),
                 title: Text(
                   'Texto',
-                  style: AppTextStyles.titleMedium.copyWith(color: Theme.of(context).colorScheme.onSurface),
+                  style: AppTextStyles.titleMedium
+                      .copyWith(color: Theme.of(context).colorScheme.onSurface),
                 ),
                 subtitle: Text(
                   'Comparte el tiquete como texto',
@@ -216,8 +214,7 @@ class _FacturaSheetState extends ConsumerState<FacturaSheet> {
   Future<void> _shareAsImage() async {
     setState(() => _sharing = true);
     try {
-      final boundary = _boundaryKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
+      final boundary = _boundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) return;
       final image = await boundary.toImage(pixelRatio: 3.0);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -282,14 +279,10 @@ class _ReceiptContent extends StatelessWidget {
           openedAt: session.openedAt,
         ),
         const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
-        if (grouped)
-          ReceiptGrouped(items: items)
-        else
-          ReceiptChronological(items: items),
+        if (grouped) ReceiptGrouped(items: items) else ReceiptChronological(items: items),
         const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
         ReceiptFooter(items: items, showThanks: true),
       ],
     );
   }
 }
-

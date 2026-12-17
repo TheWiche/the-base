@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/errors/result.dart';
 import '../../../../core/extensions/int_extensions.dart';
@@ -9,15 +10,14 @@ import '../../../../core/services/table_counter_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/animated_amount.dart';
 import '../../../../core/theme/theme_provider.dart';
+import '../../../../core/widgets/animated_amount.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../base_management/domain/entities/wallet_summary.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../../orders/presentation/providers/order_providers.dart';
 import '../../../tables/domain/entities/table_session_entity.dart';
 import '../../../tables/presentation/widgets/new_table_dialog.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Pantalla de inicio — optimizada para uso con una sola mano (Thumb Zone).
 ///
@@ -33,8 +33,7 @@ class InicioScreen extends ConsumerStatefulWidget {
   ConsumerState<InicioScreen> createState() => _InicioScreenState();
 }
 
-class _InicioScreenState extends ConsumerState<InicioScreen>
-    with SingleTickerProviderStateMixin {
+class _InicioScreenState extends ConsumerState<InicioScreen> with SingleTickerProviderStateMixin {
   // Persists for the app session — entrance animation plays once on first visit.
   static bool _hasEntrancePlayed = false;
 
@@ -53,10 +52,10 @@ class _InicioScreenState extends ConsumerState<InicioScreen>
       vsync: this,
     );
 
-    _headerAnim    = _interval(0.00, 0.40);
+    _headerAnim = _interval(0.00, 0.40);
     _baseDeudaAnim = _interval(0.12, 0.52);
-    _statsAnim     = _interval(0.25, 0.65);
-    _actionsAnim   = _interval(0.38, 0.78);
+    _statsAnim = _interval(0.25, 0.65);
+    _actionsAnim = _interval(0.38, 0.78);
 
     if (_hasEntrancePlayed) {
       _ctrl.value = 1.0;
@@ -119,17 +118,15 @@ class _InicioScreenState extends ConsumerState<InicioScreen>
 
   @override
   Widget build(BuildContext context) {
-    final isDark        = Theme.of(context).brightness == Brightness.dark;
-    final walletAsync   = ref.watch(enrichedWalletSummaryProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final walletAsync = ref.watch(enrichedWalletSummaryProvider);
     final sessionsAsync = ref.watch(activeSessionsProvider);
-    final radarCount    = ref.watch(pendingRadarCountProvider);
+    final radarCount = ref.watch(pendingRadarCountProvider);
 
-    final summary    = walletAsync.valueOrNull;
-    final hasShift   = summary?.hasInitialBase ?? false;
-    final openTables = sessionsAsync.valueOrNull
-            ?.where((s) => s.status == TableStatus.open)
-            .length ??
-        0;
+    final summary = walletAsync.valueOrNull;
+    final hasShift = summary?.hasInitialBase ?? false;
+    final openTables =
+        sessionsAsync.valueOrNull?.where((s) => s.status == TableStatus.open).length ?? 0;
 
     return Scaffold(
       body: CustomScrollView(
@@ -228,26 +225,38 @@ class _HeroHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final now = DateTime.now();
     final weekdays = [
-      'Lunes', 'Martes', 'Miércoles', 'Jueves',
-      'Viernes', 'Sábado', 'Domingo',
+      'Lunes',
+      'Martes',
+      'Miércoles',
+      'Jueves',
+      'Viernes',
+      'Sábado',
+      'Domingo',
     ];
     final months = [
-      'ene', 'feb', 'mar', 'abr', 'may', 'jun',
-      'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+      'ene',
+      'feb',
+      'mar',
+      'abr',
+      'may',
+      'jun',
+      'jul',
+      'ago',
+      'sep',
+      'oct',
+      'nov',
+      'dic',
     ];
-    final dayLabel =
-        '${weekdays[now.weekday - 1]}, ${now.day} de ${months[now.month - 1]}';
+    final dayLabel = '${weekdays[now.weekday - 1]}, ${now.day} de ${months[now.month - 1]}';
 
     final themeMode = ref.watch(themeModeProvider);
 
     return Container(
       decoration: BoxDecoration(
-        gradient: isDark 
-          ? AppColors.darkHeaderGradient 
-          : AppColors.lightHeaderGradient,
+        gradient: isDark ? AppColors.darkHeaderGradient : AppColors.lightHeaderGradient,
         border: Border(
           bottom: BorderSide(
-            color: isDark ? AppColors.darkOutline : AppColors.lightOutline, 
+            color: isDark ? AppColors.darkOutline : AppColors.lightOutline,
             width: 1.0,
           ),
         ),
@@ -508,12 +517,10 @@ class _BaseVsDeudaCard extends StatelessWidget {
                       ],
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
                         color: AppColors.statusGreen.withValues(alpha: 0.12),
-                        borderRadius:
-                            BorderRadius.circular(AppDimensions.radiusSm),
+                        borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
                       ),
                       child: Text(
                         'TURNO ACTIVO',
@@ -553,9 +560,7 @@ class _BaseVsDeudaCard extends StatelessWidget {
                           Text(
                             'Saldo: ${balance.toCop}',
                             style: AppTextStyles.labelSmall.copyWith(
-                              color: isNegative
-                                  ? AppColors.statusRed
-                                  : AppColors.statusGreen,
+                              color: isNegative ? AppColors.statusRed : AppColors.statusGreen,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -607,20 +612,17 @@ class _BaseVsDeudaCard extends StatelessWidget {
                   const SizedBox(height: AppDimensions.space12),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: AppColors.statusRed.withValues(alpha: 0.1),
-                      borderRadius:
-                          BorderRadius.circular(AppDimensions.radiusSm),
+                      borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
                       border: Border.all(
                         color: AppColors.statusRed.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(LucideIcons.triangleAlert,
-                            color: AppColors.statusRed, size: 16),
+                        const Icon(LucideIcons.triangleAlert, color: AppColors.statusRed, size: 16),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
@@ -679,8 +681,7 @@ class _StatsRow extends StatelessWidget {
             icon: LucideIcons.clipboardList,
             label: 'Pedidos',
             value: '$radarCount',
-            accent:
-                radarCount > 0 ? AppColors.statusOrange : AppColors.statusGreen,
+            accent: radarCount > 0 ? AppColors.statusOrange : AppColors.statusGreen,
             isDark: isDark,
             onTap: () => context.go('/radar'),
           ),
@@ -801,9 +802,7 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
         Text(
           'ACCIONES PRINCIPALES (PULGAR)',
           style: AppTextStyles.statusBadge.copyWith(
-            color: isDark
-                ? AppColors.darkOnSurfaceVariant
-                : AppColors.lightOnSurfaceVariant,
+            color: isDark ? AppColors.darkOnSurfaceVariant : AppColors.lightOnSurfaceVariant,
             letterSpacing: 1.2,
           ),
         ),
@@ -866,7 +865,10 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
                 icon: LucideIcons.utensilsCrossed,
                 title: 'Mesas',
                 subtitle: '${widget.openTables} abiertas',
-                gradient: [Theme.of(context).colorScheme.surface, Theme.of(context).colorScheme.surface],
+                gradient: [
+                  Theme.of(context).colorScheme.surface,
+                  Theme.of(context).colorScheme.surface
+                ],
                 onTap: () => context.go('/tables'),
               ),
             ),
@@ -874,14 +876,16 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
             Expanded(
               child: _ActionCard(
                 icon: LucideIcons.badgeCheck,
-                title: pendingTransfers > 0
-                    ? 'Legalizar ($pendingTransfers)'
-                    : 'Legalizar',
+                title: pendingTransfers > 0 ? 'Legalizar ($pendingTransfers)' : 'Legalizar',
                 subtitle: 'Transferencias en caja',
                 gradient: pendingTransfers > 0
                     ? const [Color(0xFFE65100), Color(0xFFBF360C)]
-                    : [Theme.of(context).colorScheme.surface, Theme.of(context).colorScheme.surface],
-                textColor: pendingTransfers > 0 ? Colors.white : Theme.of(context).colorScheme.onSurface,
+                    : [
+                        Theme.of(context).colorScheme.surface,
+                        Theme.of(context).colorScheme.surface
+                      ],
+                textColor:
+                    pendingTransfers > 0 ? Colors.white : Theme.of(context).colorScheme.onSurface,
                 iconColor: pendingTransfers > 0 ? Colors.white : AppColors.primary,
                 onTap: () => context.push('/legalizacion'),
               ),
@@ -897,7 +901,10 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
                 icon: LucideIcons.utensils,
                 title: 'Menú',
                 subtitle: 'Productos y precios',
-                gradient: [Theme.of(context).colorScheme.surface, Theme.of(context).colorScheme.surface],
+                gradient: [
+                  Theme.of(context).colorScheme.surface,
+                  Theme.of(context).colorScheme.surface
+                ],
                 onTap: () => context.push('/products'),
               ),
             ),
@@ -907,7 +914,10 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
                 icon: LucideIcons.lock,
                 title: 'Cierre',
                 subtitle: 'Arqueo de turno',
-                gradient: [Theme.of(context).colorScheme.surface, Theme.of(context).colorScheme.surface],
+                gradient: [
+                  Theme.of(context).colorScheme.surface,
+                  Theme.of(context).colorScheme.surface
+                ],
                 onTap: () => context.go('/cierre'),
               ),
             ),
@@ -934,8 +944,7 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
                 AnimatedRotation(
                   turns: _showMore ? 0.5 : 0,
                   duration: const Duration(milliseconds: 200),
-                  child: const Icon(LucideIcons.chevronDown,
-                      color: AppColors.primary, size: 20),
+                  child: const Icon(LucideIcons.chevronDown, color: AppColors.primary, size: 20),
                 ),
               ],
             ),
@@ -943,8 +952,7 @@ class _ThumbZoneActionsState extends ConsumerState<_ThumbZoneActions> {
         ),
         AnimatedCrossFade(
           duration: const Duration(milliseconds: 220),
-          crossFadeState:
-              _showMore ? CrossFadeState.showFirst : CrossFadeState.showSecond,
+          crossFadeState: _showMore ? CrossFadeState.showFirst : CrossFadeState.showSecond,
           firstChild: Padding(
             padding: const EdgeInsets.only(top: AppDimensions.space8),
             child: Column(
@@ -1162,12 +1170,10 @@ class _ThumbZoneTile extends StatelessWidget {
                           if (badgeText != null) ...[
                             const SizedBox(width: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
                                 color: badgeColor ?? Colors.white24,
-                                borderRadius: BorderRadius.circular(
-                                    AppDimensions.radiusFull),
+                                borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
                               ),
                               child: Text(
                                 badgeText!,

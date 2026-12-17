@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'dart:ui' show FontFeature;
-
-import '../../../../core/utils/pwa_formatters.dart';
 
 import '../../../../core/extensions/int_extensions.dart';
+import '../../../../core/utils/pwa_formatters.dart';
 import '../../domain/entities/base_transaction_entity.dart';
 
 class TransactionLogTile extends StatelessWidget {
@@ -27,9 +25,7 @@ class TransactionLogTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        border: showDivider
-            ? Border(bottom: BorderSide(color: scheme.outline))
-            : null,
+        border: showDivider ? Border(bottom: BorderSide(color: scheme.outline)) : null,
       ),
       child: Row(
         children: [
@@ -90,5 +86,3 @@ class TransactionLogTile extends StatelessWidget {
 }
 
 // ── Private badge widget ───────────────────────────────────────────────────────
-
-

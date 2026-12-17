@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/theme/app_colors.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 /// Pure domain representation of a single financial event in the waiter's
 /// ledger. Has no Isar annotations and no Flutter dependencies except for
@@ -80,16 +80,13 @@ final class BaseTransactionEntity {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is BaseTransactionEntity &&
-          runtimeType == other.runtimeType &&
-          id == other.id;
+      other is BaseTransactionEntity && runtimeType == other.runtimeType && id == other.id;
 
   @override
   int get hashCode => id.hashCode;
 
   @override
-  String toString() =>
-      'BaseTransactionEntity(id: $id, type: $type, amount: $amount)';
+  String toString() => 'BaseTransactionEntity(id: $id, type: $type, amount: $amount)';
 }
 
 // ── TransactionType ──────────────────────────────────────────────────────────

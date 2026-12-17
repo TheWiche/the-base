@@ -39,8 +39,7 @@ class PwaPageHeader extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
                   padding: const EdgeInsets.all(8),
-                  child: Icon(LucideIcons.arrowLeft,
-                      size: 22, color: scheme.onSurface),
+                  child: Icon(LucideIcons.arrowLeft, size: 22, color: scheme.onSurface),
                 ),
               ),
             ),

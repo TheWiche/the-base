@@ -6,9 +6,9 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/constants/financial_constants.dart';
 import '../../../../core/database/isar_service.dart';
-import '../../../../core/gallery/gallery_saver.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/errors/result.dart';
+import '../../../../core/gallery/gallery_saver.dart';
 import '../../../billing/data/models/payment_receipt.dart';
 import '../../../orders/data/models/order_item.dart';
 import '../../../orders/domain/entities/order_item_entity.dart';
@@ -141,16 +141,13 @@ final class PaymentRepositoryImpl implements IPaymentRepository {
         // 2b. If selective item billing, mark items (or units) as paid ───────
         if (!params.isGeneralAdvance && params.selectedItemIds.isNotEmpty) {
           final selectedModels =
-              (await db.orderItems.getAll(params.selectedItemIds))
-                  .whereType<OrderItem>()
-                  .toList();
+              (await db.orderItems.getAll(params.selectedItemIds)).whereType<OrderItem>().toList();
 
           final splitItems = <OrderItem>[];
           for (final item in selectedModels) {
             if (item.isPaid) continue; // idempotent guard
 
-            final requested =
-                params.selectedQuantities[item.id] ?? item.quantity;
+            final requested = params.selectedQuantities[item.id] ?? item.quantity;
             final payUnits = requested.clamp(1, item.quantity);
 
             if (payUnits >= item.quantity) {
@@ -197,8 +194,7 @@ final class PaymentRepositoryImpl implements IPaymentRepository {
             .where((i) => i.status != OrderItemStatus.cancelled)
             .toList();
 
-        final totalBill =
-            allItems.fold<int>(0, (sum, i) => sum + i.price * i.quantity);
+        final totalBill = allItems.fold<int>(0, (sum, i) => sum + i.price * i.quantity);
 
         await session.payments.load();
         final totalPaid = session.payments.fold<int>(
@@ -206,10 +202,8 @@ final class PaymentRepositoryImpl implements IPaymentRepository {
           (sum, p) => sum + (p.amountPaid - p.changeGiven),
         );
 
-        final isFullyCovered =
-            allItems.isNotEmpty && totalPaid >= totalBill && totalBill > 0;
-        final allItemsPaid =
-            allItems.isNotEmpty && allItems.every((i) => i.isPaid);
+        final isFullyCovered = allItems.isNotEmpty && totalPaid >= totalBill && totalBill > 0;
+        final allItemsPaid = allItems.isNotEmpty && allItems.every((i) => i.isPaid);
 
         if (isFullyCovered || allItemsPaid) {
           // If covered by general advances, ensure all active lines are stamped paid.
@@ -263,8 +257,7 @@ final class PaymentRepositoryImpl implements IPaymentRepository {
     required DateTime paidAt,
   }) async {
     final dir = await _getBonanzaTransferDir();
-    final filename =
-        'transfer_${sessionId}_${paidAt.millisecondsSinceEpoch}.jpg';
+    final filename = 'transfer_${sessionId}_${paidAt.millisecondsSinceEpoch}.jpg';
     final destPath = '${dir.path}/$filename';
     await File(sourcePath).copy(destPath);
     return destPath;
@@ -273,8 +266,7 @@ final class PaymentRepositoryImpl implements IPaymentRepository {
   Future<Directory> _getBonanzaTransferDir() async {
     final Directory base;
     if (Platform.isAndroid) {
-      base = await getExternalStorageDirectory() ??
-          await getApplicationDocumentsDirectory();
+      base = await getExternalStorageDirectory() ?? await getApplicationDocumentsDirectory();
     } else {
       base = await getApplicationDocumentsDirectory();
     }
@@ -352,9 +344,8 @@ final class PaymentRepositoryImpl implements IPaymentRepository {
         changeGiven: m.changeGiven,
         tipAmount: m.tipAmount,
         paymentMethod: m.paymentMethod,
-        transferMethod: m.transferMethodIndex != null
-            ? TransferMethod.values[m.transferMethodIndex!]
-            : null,
+        transferMethod:
+            m.transferMethodIndex != null ? TransferMethod.values[m.transferMethodIndex!] : null,
         photoPath: m.photoPath,
         isLegalizedInCaja: m.isLegalizedInCaja,
         verificationCode: m.verificationCode,
