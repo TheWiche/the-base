@@ -7,14 +7,12 @@ import '../../../../core/settings/bar_settings_provider.dart';
 import '../../../../core/settings/category_icon_provider.dart';
 import '../../../../core/settings/category_order_provider.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_toast.dart';
-import '../../../catalog/domain/entities/catalog_product.dart';
-import '../../../catalog/presentation/providers/catalog_providers.dart';
 import '../../../products/domain/entities/product_entity.dart';
 import '../../../products/presentation/providers/product_providers.dart';
+import '../../../../core/widgets/pwa_sheet.dart';
 import '../providers/order_providers.dart';
+import 'add_item_sub_sheets.dart';
 import '../../domain/entities/order_item_entity.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
@@ -68,7 +66,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
   String? _selectedSubcat;
   String _searchQuery = '';
   bool _isSubmitting = false;
-  final _cart = <_CartEntry>[];
+  final _cart = <CartEntry>[];
   ProductEntity? _lastAddedProduct;
 
   @override
@@ -93,7 +91,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
       if (idx >= 0) {
         _cart[idx].quantity += qty;
       } else {
-        _cart.add(_CartEntry(
+        _cart.add(CartEntry(
             name: name,
             price: price,
             category: category,
@@ -105,7 +103,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
     });
   }
 
-  void _changeCartQty(_CartEntry entry, int delta) {
+  void _changeCartQty(CartEntry entry, int delta) {
     setState(() {
       final idx = _cart.indexOf(entry);
       if (idx < 0) return;
@@ -118,7 +116,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
     });
   }
 
-  void _setCartNote(_CartEntry entry, String? note) {
+  void _setCartNote(CartEntry entry, String? note) {
     setState(() {
       final clean = (note == null || note.trim().isEmpty) ? null : note.trim();
       entry.note = clean;
@@ -166,12 +164,9 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
       _pickComposableBase(p);
       return;
     }
-    showModalBottomSheet<void>(
+    showPwaSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => _QuickNoteSheet(
+      builder: (_) => QuickNoteContent(
         product: p,
         onAdd: (qty, note) {
           _addToCart(
@@ -221,201 +216,22 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
   /// Selector de base para un producto combinable (ej. Michelada → cerveza/soda).
   void _pickComposableBase(ProductEntity p) {
     final all = ref.read(productsProvider).valueOrNull ?? [];
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    IconData groupIcon(String cat) {
-      final title = _baseGroupTitle(cat);
-      if (title == 'CERVEZA') return LucideIcons.beer;
-      if (title == 'SODA') return LucideIcons.cupSoda;
-      return LucideIcons.martini;
-    }
-
-    String? selectedNote;
-
-    showModalBottomSheet<void>(
+    showPwaSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setBaseState) => SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 5,
-                    margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(
-                      color:
-                          isDark ? AppColors.darkOutline : AppColors.lightOutline,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ),
-                // ── Encabezado ─────────────────────────────────────────
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(9),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.14),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(LucideIcons.martini,
-                          color: AppColors.primary, size: 22),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(p.name, style: AppTextStyles.headlineSmall),
-                          Text(
-                            'Elige la base  ·  ${p.price.toCop}',
-                            style: AppTextStyles.labelMedium
-                                .copyWith(color: AppColors.primary),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      icon: const Icon(LucideIcons.x),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // ── Modificadores / Escarchado (opcional) ───────────────
-                if (p.defaultNotes.isNotEmpty) ...[
-                  Row(
-                    children: [
-                      const Icon(LucideIcons.slidersHorizontal,
-                          size: 15, color: AppColors.primary),
-                      const SizedBox(width: 6),
-                      Text('MODIFICADOR / ESCARCHADO (OPCIONAL)',
-                          style: AppTextStyles.statusBadge
-                              .copyWith(color: AppColors.primary)),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      for (final note in p.defaultNotes)
-                        FilterChip(
-                          label: Text(note, style: AppTextStyles.labelSmall),
-                          selected: selectedNote == note,
-                          onSelected: (sel) {
-                            setBaseState(() {
-                              selectedNote = sel ? note : null;
-                            });
-                          },
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                ],
-
-                // ── Grupos de base ─────────────────────────────────────
-                for (final baseCat in p.baseCategories) ...[
-                  Row(
-                    children: [
-                      Icon(groupIcon(baseCat),
-                          size: 16, color: AppColors.primary),
-                      const SizedBox(width: 6),
-                      Text(_baseGroupTitle(baseCat),
-                          style: AppTextStyles.statusBadge
-                              .copyWith(color: AppColors.primary)),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      mainAxisExtent: 50,
-                    ),
-                    itemCount: all
-                        .where((x) => x.category == baseCat && x.isAvailable)
-                        .length,
-                    itemBuilder: (_, i) {
-                      final opt = all
-                          .where((x) => x.category == baseCat && x.isAvailable)
-                          .elementAt(i);
-                      return InkWell(
-                        borderRadius:
-                            BorderRadius.circular(AppDimensions.radiusLg),
-                        onTap: () {
-                          Navigator.of(ctx).pop();
-                          _addToCart(
-                            '${_composedPrefix(p.name)} · ${_baseLabel(opt.name)}',
-                            p.price,
-                            ProductCategory.standard,
-                            note: selectedNote,
-                            menuCategory: p.category,
-                            subcategory: baseCat,
-                          );
-                        },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? AppColors.darkSurfaceVariant
-                              : AppColors.lightSurface,
-                          borderRadius:
-                              BorderRadius.circular(AppDimensions.radiusLg),
-                          border: Border.all(
-                            color: isDark
-                                ? AppColors.darkOutline
-                                : AppColors.lightOutline,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                _baseLabel(opt.name),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.bodyMedium.copyWith(
-                                  color: isDark
-                                      ? AppColors.darkOnSurface
-                                      : AppColors.lightOnSurface,
-                                ),
-                              ),
-                            ),
-                            const Icon(LucideIcons.plus,
-                                color: AppColors.primary, size: 18),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 14),
-              ],
-            ],
-          ),
+      builder: (_) => ComposableBaseContent(
+        product: p,
+        available: all.where((x) => x.isAvailable).toList(),
+        onPick: (opt, baseCat, note) => _addToCart(
+          '${_composedPrefix(p.name)} · ${baseLabel(opt.name)}',
+          p.price,
+          ProductCategory.standard,
+          note: note,
+          menuCategory: p.category,
+          subcategory: baseCat,
         ),
       ),
-    ),
-  );
-}
-
-  String _baseLabel(String name) => name
-      .replaceFirst(RegExp(r'^(Cerveza|Soda|Gaseosa)\s+'), '')
-      .replaceFirst(RegExp(r'\s+Sola$'), '')
-      .trim();
+    );
+  }
 
   /// Nombre compacto de la línea compuesta: "Michelada de Cerveza" → "M. Cerveza"
   /// (así "M. Cerveza · Águila Light" cabe en el tiquete).
@@ -423,21 +239,12 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
       .replaceFirst(RegExp(r'^Michelada\s+(de\s+)?', caseSensitive: false), 'M. ')
       .trim();
 
-  String _baseGroupTitle(String category) {
-    final c = category.toLowerCase();
-    if (c.contains('fría') || c.contains('cerve')) return 'CERVEZA';
-    if (c.contains('gaseosa') || c.contains('soda')) return 'SODA';
-    return category.toUpperCase();
-  }
-
   // ── Custom item ("¿Algo fuera del menú?") ─────────────────────────────────
 
   void _openCustomForm() {
-    showModalBottomSheet<void>(
+    showPwaSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => _CustomItemSheet(
+      builder: (_) => CustomItemContent(
         onAdd: (name, price, qty, note, isLiquor) {
           _addToCart(
             name,
@@ -456,10 +263,8 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
 
   void _openCart() {
     if (_cart.isEmpty) return;
-    showModalBottomSheet<void>(
+    showPwaSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
           void refresh() {
@@ -467,151 +272,39 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
             setState(() {});
           }
 
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Tu pedido', style: AppTextStyles.headlineSmall),
-                  const SizedBox(height: 10),
-                  Flexible(
-                    child: ListView(
-                      shrinkWrap: true,
-                      children: [
-                        for (final e in [..._cart])
-                          _CartLine(
-                            entry: e,
-                            onMinus: () {
-                              _changeCartQty(e, -1);
-                              refresh();
-                            },
-                            onPlus: () {
-                              _changeCartQty(e, 1);
-                              refresh();
-                            },
-                            onNote: () async {
-                              final note = await _promptNote(e);
-                              if (note != null) {
-                                _setCartNote(e, note.isEmpty ? null : note);
-                                refresh();
-                              }
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Total', style: AppTextStyles.titleMedium),
-                      Text(_cartTotal.toCop,
-                          style: AppTextStyles.headlineSmall
-                              .copyWith(color: AppColors.secondaryDark)),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: _cart.isEmpty
-                        ? null
-                        : () {
-                            Navigator.of(ctx).pop();
-                            _submitCart();
-                          },
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                    ),
-                    icon: const Icon(LucideIcons.check),
-                    label: Text('Agregar a la mesa ($_cartCount)'),
-                  ),
-                ],
-              ),
-            ),
+          return CartReviewContent(
+            cart: _cart,
+            count: _cartCount,
+            total: _cartTotal,
+            submitting: _isSubmitting,
+            onChangeQty: (e, delta) {
+              _changeCartQty(e, delta);
+              refresh();
+            },
+            onEditNote: (e) async {
+              final note = await _promptNote(e);
+              if (note != null) {
+                _setCartNote(e, note.isEmpty ? null : note);
+                refresh();
+              }
+            },
+            onSubmit: () {
+              Navigator.of(ctx).pop();
+              _submitCart();
+            },
           );
         },
       ),
-    ).then((_) => setState(() {}));
+    ).then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
-  Future<String?> _promptNote(_CartEntry entry) {
-    final ctrl = TextEditingController(text: entry.note ?? '');
-    final allProducts = ref.read(productsProvider).valueOrNull ?? [];
-    final baseName = entry.name.split(' · ').first;
-    final product = allProducts
-        .where((p) => p.name == entry.name || p.name == baseName)
-        .firstOrNull;
-    final defaultNotes = product?.defaultNotes ?? const <String>[];
-
-    return showDialog<String>(
+  Future<String?> _promptNote(CartEntry entry) {
+    return showPwaSheet<String>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(entry.name,
-              style: AppTextStyles.labelMedium,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (defaultNotes.isNotEmpty) ...[
-                  Text(
-                    'OPCIONES RÁPIDAS',
-                    style: AppTextStyles.statusBadge
-                        .copyWith(color: AppColors.primary),
-                  ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final n in defaultNotes)
-                        ActionChip(
-                          label: Text(n, style: AppTextStyles.labelSmall),
-                          onPressed: () {
-                            setDialogState(() {
-                              final current = ctrl.text.trim();
-                              if (current.isEmpty) {
-                                ctrl.text = n;
-                              } else if (!current.contains(n)) {
-                                ctrl.text = '$current, $n';
-                              }
-                            });
-                          },
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                TextField(
-                  controller: ctrl,
-                  autofocus: defaultNotes.isEmpty,
-                  textCapitalization: TextCapitalization.sentences,
-                  maxLines: 2,
-                  minLines: 1,
-                  decoration: const InputDecoration(
-                    hintText: 'Ej: sin hielo, con limón, término medio...',
-                    prefixIcon: Icon(LucideIcons.squarePen),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
-              child: const Text('Guardar'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) =>
+          EditCartNoteContent(name: entry.name, initial: entry.note ?? ''),
     );
   }
 
@@ -998,28 +691,6 @@ Color _cardColor(BuildContext context) =>
         ? AppColors.darkCard
         : AppColors.lightCard;
 
-// ── Cart entry ────────────────────────────────────────────────────────────────
-
-class _CartEntry {
-  _CartEntry({
-    required this.name,
-    required this.price,
-    required this.category,
-    this.quantity = 1,
-    this.note,
-    this.menuCategory,
-    this.subcategory,
-  });
-
-  final String name;
-  final int price;
-  final ProductCategory category;
-  int quantity;
-  String? note;
-  final String? menuCategory;
-  final String? subcategory;
-}
-
 // ── Tira de categorías ────────────────────────────────────────────────────────
 
 class _CategoryStrip extends StatelessWidget {
@@ -1290,7 +961,7 @@ class _ProductGrid extends StatelessWidget {
   });
 
   final List<ProductEntity> shown;
-  final List<_CartEntry> cart;
+  final List<CartEntry> cart;
   final bool searching;
   final String searchQuery;
   final bool hasUniformPrice;
@@ -1665,265 +1336,6 @@ class _CartBar extends StatelessWidget {
   }
 }
 
-// ── Cart line (dentro de "Ver pedido") ────────────────────────────────────────
-
-class _CartLine extends StatelessWidget {
-  const _CartLine({
-    required this.entry,
-    required this.onMinus,
-    required this.onPlus,
-    required this.onNote,
-  });
-
-  final _CartEntry entry;
-  final VoidCallback onMinus;
-  final VoidCallback onPlus;
-  final VoidCallback onNote;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(entry.name, style: AppTextStyles.bodyLarge),
-                Text(
-                  (entry.price * entry.quantity).toCop,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: isDark
-                        ? AppColors.secondaryLight
-                        : AppColors.secondaryDark,
-                  ),
-                ),
-                if (entry.note != null)
-                  Text(
-                    '↳ ${entry.note}',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      fontStyle: FontStyle.italic,
-                      color: AppColors.statusOrange,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          IconButton(
-            onPressed: onNote,
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(LucideIcons.stickyNote, size: 20),
-            tooltip: 'Nota',
-          ),
-          IconButton(
-            onPressed: onMinus,
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(LucideIcons.circleMinus, size: 22),
-          ),
-          Text('${entry.quantity}', style: AppTextStyles.titleMedium),
-          IconButton(
-            onPressed: onPlus,
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(LucideIcons.circlePlus,
-                size: 22, color: AppColors.primary),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Custom item sheet ─────────────────────────────────────────────────────────
-
-class _CustomItemSheet extends ConsumerStatefulWidget {
-  const _CustomItemSheet({required this.onAdd, required this.onPickCatalog});
-
-  final void Function(
-      String name, int price, int qty, String? note, bool isLiquor) onAdd;
-  final void Function(CatalogProduct) onPickCatalog;
-
-  @override
-  ConsumerState<_CustomItemSheet> createState() => _CustomItemSheetState();
-}
-
-class _CustomItemSheetState extends ConsumerState<_CustomItemSheet> {
-  final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _price = TextEditingController();
-  final _note = TextEditingController();
-  int _qty = 1;
-  bool _isLiquor = false;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _price.dispose();
-    _note.dispose();
-    super.dispose();
-  }
-
-  int? get _parsedPrice => int.tryParse(_price.text.replaceAll('.', ''));
-
-  void _add() {
-    if (!_formKey.currentState!.validate()) return;
-    final price = _parsedPrice;
-    if (price == null || price <= 0) return;
-    final note = _note.text.trim();
-    widget.onAdd(
-      _name.text.trim(),
-      price,
-      _qty,
-      note.isEmpty ? null : note,
-      _isLiquor,
-    );
-    Navigator.of(context).pop();
-  }
-
-  Future<void> _saveToCatalog() async {
-    final name = _name.text.trim();
-    final price = _parsedPrice;
-    if (name.isEmpty || price == null || price <= 0) return;
-    await ref.read(catalogProvider.notifier).save(CatalogProduct(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          name: name,
-          price: price,
-          category:
-              _isLiquor ? ProductCategory.liquor : ProductCategory.standard,
-        ));
-    if (mounted) {
-      AppToast.success(context, '"$name" guardado en acceso rápido.');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final catalog = ref.watch(catalogProvider).valueOrNull ?? [];
-
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 14,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Fuera del menú', style: AppTextStyles.headlineSmall),
-              const SizedBox(height: 14),
-
-              // Acceso rápido (personalizados guardados).
-              if (catalog.isNotEmpty) ...[
-                Text('ACCESO RÁPIDO',
-                    style: AppTextStyles.statusBadge
-                        .copyWith(color: AppColors.primary)),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final p in catalog)
-                      ActionChip(
-                        label: Text('${p.name} · ${p.price.toCop}',
-                            style: AppTextStyles.labelSmall),
-                        onPressed: () {
-                          widget.onPickCatalog(p);
-                          Navigator.of(context).pop();
-                        },
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-              ],
-
-              TextFormField(
-                controller: _name,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Nombre'),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Requerido' : null,
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _price,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: const InputDecoration(
-                          labelText: 'Precio', prefixText: '\$ '),
-                      validator: (v) {
-                        final n = int.tryParse((v ?? '').replaceAll('.', ''));
-                        return (n == null || n <= 0) ? 'Inválido' : null;
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  IconButton(
-                    onPressed:
-                        _qty > 1 ? () => setState(() => _qty--) : null,
-                    icon: const Icon(LucideIcons.circleMinus),
-                  ),
-                  Text('$_qty', style: AppTextStyles.headlineSmall),
-                  IconButton(
-                    onPressed: () => setState(() => _qty++),
-                    icon: const Icon(LucideIcons.circlePlus,
-                        color: AppColors.primary),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              TextFormField(
-                controller: _note,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Nota (opcional)',
-                  hintText: 'Ej: sin hielo...',
-                ),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _isLiquor,
-                onChanged: (v) => setState(() => _isLiquor = v),
-                activeColor: AppColors.statusPurple,
-                title: Text('Es licor (botella)', style: AppTextStyles.bodyMedium),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _saveToCatalog,
-                      icon: const Icon(LucideIcons.bookmarkPlus, size: 18),
-                      label: const Text('Guardar'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    flex: 2,
-                    child: FilledButton.icon(
-                      onPressed: _add,
-                      icon: const Icon(LucideIcons.plus),
-                      label: const Text('Agregar'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ── Banner modificador rápido al pie ──────────────────────────────────────────
 
 class _QuickNotesBanner extends StatelessWidget {
@@ -2004,188 +1416,6 @@ class _QuickNotesBanner extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-// ── Hoja modal de notas rápidas y personalizadas ───────────────────────────────
-
-class _QuickNoteSheet extends StatefulWidget {
-  const _QuickNoteSheet({
-    required this.product,
-    required this.onAdd,
-  });
-
-  final ProductEntity product;
-  final void Function(int qty, String? note) onAdd;
-
-  @override
-  State<_QuickNoteSheet> createState() => _QuickNoteSheetState();
-}
-
-class _QuickNoteSheetState extends State<_QuickNoteSheet> {
-  final _noteCtrl = TextEditingController();
-  final _selectedNotes = <String>{};
-  int _qty = 1;
-
-  @override
-  void dispose() {
-    _noteCtrl.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final parts = <String>[..._selectedNotes];
-    final custom = _noteCtrl.text.trim();
-    if (custom.isNotEmpty && !parts.contains(custom)) {
-      parts.add(custom);
-    }
-    final combined = parts.isEmpty ? null : parts.join(', ');
-    widget.onAdd(_qty, combined);
-    Navigator.of(context).pop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppDimensions.radiusXl),
-        ),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        20,
-        12,
-        20,
-        20 + MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkOutline : AppColors.lightOutline,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(widget.product.name,
-                          style: AppTextStyles.headlineSmall),
-                      Text(
-                        '${widget.product.price.toCop}  ·  Personalizar',
-                        style: AppTextStyles.labelMedium
-                            .copyWith(color: AppColors.primary),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(LucideIcons.x),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-
-            // Selector de cantidad
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Cantidad', style: AppTextStyles.titleMedium),
-                Row(
-                  children: [
-                    IconButton(
-                      onPressed: _qty > 1 ? () => setState(() => _qty--) : null,
-                      icon: const Icon(LucideIcons.circleMinus),
-                    ),
-                    Text('$_qty', style: AppTextStyles.headlineSmall),
-                    IconButton(
-                      onPressed: () => setState(() => _qty++),
-                      icon: const Icon(LucideIcons.circlePlus,
-                          color: AppColors.primary),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Chips táctiles de selección rápida
-            if (widget.product.defaultNotes.isNotEmpty) ...[
-              Text(
-                'MODIFICADORES RÁPIDOS',
-                style: AppTextStyles.statusBadge.copyWith(color: AppColors.primary),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final note in widget.product.defaultNotes)
-                    FilterChip(
-                      label: Text(note, style: AppTextStyles.labelSmall),
-                      selected: _selectedNotes.contains(note),
-                      onSelected: (sel) {
-                        setState(() {
-                          if (sel) {
-                            _selectedNotes.add(note);
-                          } else {
-                            _selectedNotes.remove(note);
-                          }
-                        });
-                      },
-                    ),
-                ],
-              ),
-              const SizedBox(height: 14),
-            ],
-
-            // Campo de nota libre personalizada
-            Text(
-              'NOTA PERSONALIZADA (OPCIONAL)',
-              style: AppTextStyles.statusBadge.copyWith(color: AppColors.primary),
-            ),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _noteCtrl,
-              textCapitalization: TextCapitalization.sentences,
-              maxLines: 2,
-              minLines: 1,
-              decoration: const InputDecoration(
-                hintText: 'Ej: sin cebolla, término medio, vaso con hielo...',
-                prefixIcon: Icon(LucideIcons.squarePen),
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            FilledButton.icon(
-              onPressed: _submit,
-              icon: const Icon(LucideIcons.check),
-              label: Text(
-                _selectedNotes.isEmpty && _noteCtrl.text.trim().isEmpty
-                    ? 'Agregar sin notas ($_qty)'
-                    : 'Agregar con nota ($_qty)',
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
