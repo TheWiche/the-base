@@ -3,16 +3,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/settings/bar_settings_provider.dart';
 import '../../../../core/settings/category_order_provider.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/master_ticket_view.dart';
-import '../../../../core/widgets/receipt_paper.dart';
+import '../../../../core/widgets/pwa_page_header.dart';
+import '../../../../core/widgets/pwa_sheet.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
 import '../../../orders/domain/entities/order_item_entity.dart';
 import '../../../orders/presentation/providers/order_providers.dart';
@@ -22,16 +23,15 @@ import '../../../tables/domain/entities/table_session_entity.dart';
 import '../../domain/entities/billing_selection.dart';
 import '../../domain/entities/payment_receipt_entity.dart';
 import '../providers/payment_providers.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
-/// Pantalla de Cobro — estilo tiquete.
+/// Pantalla de Cobro — estilo tiquete, igual a `BillingScreen` de la PWA.
 ///
 /// Soporta:
 /// 1. Cobro selectivo de ítems específicos con selección fraccionada de unidades.
-/// 2. Abonos por valor numérico libre/arbitrario al saldo pendiente de la mesa.
-/// 3. Liquidación normal de botellas de licores y vinos integradas en la cuenta común.
+/// 2. Cobro del saldo pendiente sin marcar ítem por ítem.
+/// 3. Abonos generales cuando ya hay pagos que no corresponden a ítems.
 ///
-/// Pagos disponibles: Efectivo y Transferencia. El flujo Pago Mixto ha sido eliminado.
+/// Pagos disponibles: Efectivo, Transferencia y Pago exacto (efectivo).
 class BillingScreen extends ConsumerStatefulWidget {
   const BillingScreen({super.key, required this.sessionId});
 
@@ -39,6 +39,22 @@ class BillingScreen extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<BillingScreen> createState() => _BillingScreenState();
+}
+
+/// Qué se va a cobrar: ítems elegidos, el saldo completo o un abono general.
+class _PaymentTarget {
+  const _PaymentTarget({
+    required this.quantities,
+    required this.amount,
+    required this.isGeneralAdvance,
+  });
+
+  /// itemId → unidades a pagar (vacío en un abono general).
+  final Map<int, int> quantities;
+  final int amount;
+  final bool isGeneralAdvance;
+
+  List<int> get itemIds => quantities.keys.toList();
 }
 
 class _BillingScreenState extends ConsumerState<BillingScreen> {
@@ -49,6 +65,9 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
 
   /// Categorías plegadas en la vista agrupada.
   final _collapsedCats = <String>{};
+
+  /// Evita doble toque mientras se registra el pago exacto.
+  bool _recordingExact = false;
 
   int get sessionId => widget.sessionId;
 
@@ -62,6 +81,49 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       if (route != null && !route.isCurrent) return;
       if (context.canPop()) context.pop();
     });
+  }
+
+  /// Selección válida (sin ítems ya pagados/cancelados y con unidades topadas).
+  Map<int, int> _validSelection(
+    List<OrderItemEntity> unpaid,
+    BillingSelection selection,
+  ) {
+    final valid = <int, int>{};
+    for (final item in unpaid) {
+      final q = selection.quantityOf(item.id);
+      if (q > 0) valid[item.id] = q > item.quantity ? item.quantity : q;
+    }
+    return valid;
+  }
+
+  _PaymentTarget _targetFor(
+    List<OrderItemEntity> unpaid,
+    BillingSelection selection,
+    int pending,
+  ) {
+    final valid = _validSelection(unpaid, selection);
+    final selectedSubtotal = unpaid.fold<int>(
+        0, (s, i) => s + i.price * (valid[i.id] ?? 0));
+    if (selectedSubtotal > 0) {
+      return _PaymentTarget(
+        quantities: valid,
+        amount: selectedSubtotal,
+        isGeneralAdvance: false,
+      );
+    }
+    final unpaidTotal = unpaid.fold<int>(0, (s, i) => s + i.lineTotal);
+    if (unpaid.isNotEmpty && pending >= unpaidTotal) {
+      return _PaymentTarget(
+        quantities: {for (final i in unpaid) i.id: i.quantity},
+        amount: pending,
+        isGeneralAdvance: false,
+      );
+    }
+    return _PaymentTarget(
+      quantities: const {},
+      amount: pending,
+      isGeneralAdvance: true,
+    );
   }
 
   @override
@@ -79,48 +141,50 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     });
     itemsAsync.whenData(_maybeAutoPop);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _session == null ? 'Cobrar' : 'Cobrar — Mesa ${_session!.tableNumber}',
-          style: AppTextStyles.headlineSmall,
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Compartir factura',
-            icon: const Icon(LucideIcons.share2),
-            onPressed: () => FacturaSheet.show(context, sessionId),
-          ),
-        ],
-      ),
-      body: itemsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => _ErrorBody(error: e),
-        data: (items) {
-          final billable = items.where((i) => !i.isCancelled).toList();
-          final unpaid = billable.where((i) => !i.isPaid).toList();
-          // Todas las botellas e ítems estándar se cobran juntos en la cuenta común
-          final selectableItems = unpaid
-            ..sort((a, b) => a.orderedAt.compareTo(b.orderedAt));
+    final session = _session;
 
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child: PillToggle(
-                  options: const ['Cronológica', 'Agrupada'],
-                  selectedIndex: _mode,
-                  onChanged: (i) => setState(() => _mode = i),
-                  isDark: isDark,
-                ),
+    return Scaffold(
+      body: Column(
+        children: [
+          PwaPageHeader(
+            onBack: () => context.canPop()
+                ? context.pop()
+                : context.go('/tables/$sessionId/orders'),
+            title: session == null ? 'Cobrar' : 'Cobrar — ${session.title}',
+            subtitle: session?.subtitle,
+            actions: [
+              PwaHeaderIconButton(
+                icon: LucideIcons.share2,
+                tooltip: 'Compartir factura',
+                onTap: () => FacturaSheet.show(context, sessionId),
               ),
-              Expanded(
-                child: _BillingReceipt(
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: PillToggle(
+              options: const ['Cronológica', 'Agrupada'],
+              selectedIndex: _mode,
+              onChanged: (i) => setState(() => _mode = i),
+              isDark: isDark,
+            ),
+          ),
+          Expanded(
+            child: itemsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => _ErrorBody(error: e),
+              data: (items) {
+                final unpaid = items
+                    .where((i) => !i.isCancelled && !i.isPaid)
+                    .toList()
+                  ..sort((a, b) => a.orderedAt.compareTo(b.orderedAt));
+
+                return _BillingReceipt(
                   barName: barName,
-                  session: _session,
+                  session: session,
                   grouped: _mode == 1,
                   categoryOrder: ref.watch(categoryOrderProvider.notifier),
-                  selectableItems: selectableItems,
+                  selectableItems: unpaid,
                   selection: selection,
                   finSummary: finSummary,
                   collapsedCats: _collapsedCats,
@@ -132,41 +196,39 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                   onToggle: (item) => ref
                       .read(billingSelectionProvider(sessionId).notifier)
                       .toggle(item.id, item.quantity),
-                  onLongPress: (item) =>
-                      _showUnitStepperDialog(item, selection),
-                ),
-              ),
-            ],
-          );
-        },
+                  onOpenStepper: (item) => _showUnitStepper(item, selection),
+                );
+              },
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: itemsAsync.maybeWhen(
         data: (items) {
-          final selectable =
+          final unpaid =
               items.where((i) => !i.isCancelled && !i.isPaid).toList();
-          final subtotal = selection.subtotalOf(selectable);
+          final target =
+              _targetFor(unpaid, selection, finSummary.pendingBalance);
+          final selectedCount = _validSelection(unpaid, selection).length;
+          final targetAmount =
+              selectedCount > 0 ? target.amount : finSummary.pendingBalance;
 
           return _BottomBar(
-            subtotal: subtotal,
-            selectedCount: selection.count,
+            selectedCount: selectedCount,
+            targetAmount: targetAmount,
             pendingBalance: finSummary.pendingBalance,
+            recordingExact: _recordingExact,
             onSelectAll: () => ref
                 .read(billingSelectionProvider(sessionId).notifier)
-                .selectAll({for (final i in selectable) i.id: i.quantity}),
+                .selectAll({for (final i in unpaid) i.id: i.quantity}),
             onClearAll: () => ref
                 .read(billingSelectionProvider(sessionId).notifier)
                 .clearAll(),
-            onCobrar: subtotal > 0
-                ? () => _showPaymentMethodSheet(
-                      subtotal: subtotal,
-                      isGeneralAdvance: false,
-                    )
-                : (finSummary.pendingBalance > 0
-                    ? () => _showPaymentMethodSheet(
-                          subtotal: finSummary.pendingBalance,
-                          isGeneralAdvance: true,
-                        )
-                    : null),
+            onCharge: () => _showPaymentMethodSheet(
+              target: target,
+              selectedCount: selectedCount,
+              hasUnpaid: unpaid.isNotEmpty,
+            ),
           );
         },
         orElse: () => const SizedBox.shrink(),
@@ -174,34 +236,27 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     );
   }
 
-
-  // ── Payment method sheet ─────────────────────────────────────────────────────
+  // ── Selector de método de pago ─────────────────────────────────────────────
 
   void _showPaymentMethodSheet({
-    required int subtotal,
-    required bool isGeneralAdvance,
+    required _PaymentTarget target,
+    required int selectedCount,
+    required bool hasUnpaid,
   }) {
-    showModalBottomSheet<void>(
+    if (_recordingExact || target.amount <= 0) return;
+    showPwaSheet<void>(
       context: context,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _PaymentMethodSheet(
-        subtotal: subtotal,
-        isGeneralAdvance: isGeneralAdvance,
-        onSelected: (method) {
-          Navigator.of(context).pop();
-          _navigateToPayment(
-            method: method,
-            subtotal: subtotal,
-            isGeneralAdvance: isGeneralAdvance,
-          );
+      builder: (ctx) => _PaymentMethodContent(
+        amount: target.amount,
+        selectedCount: selectedCount,
+        hasUnpaid: hasUnpaid,
+        onPickMethod: (method) {
+          Navigator.of(ctx).pop();
+          _navigateToPayment(method: method, target: target);
         },
-        onExact: () {
-          Navigator.of(context).pop();
-          _recordExactCash(
-            subtotal: subtotal,
-            isGeneralAdvance: isGeneralAdvance,
-          );
+        onExactCash: () {
+          Navigator.of(ctx).pop();
+          _recordExactCash(target);
         },
       ),
     );
@@ -209,18 +264,15 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
 
   void _navigateToPayment({
     required PaymentMethod method,
-    required int subtotal,
-    required bool isGeneralAdvance,
+    required _PaymentTarget target,
   }) {
-    final selection = ref.read(billingSelectionProvider(sessionId));
-    final quantities =
-        isGeneralAdvance ? <int, int>{} : selection.selectedQuantities;
+    if (_recordingExact || target.amount <= 0) return;
     final args = PaymentNavigationArgs(
       sessionId: sessionId,
-      selectedItemIds: isGeneralAdvance ? const [] : quantities.keys.toList(),
-      selectedQuantities: quantities,
-      billSubtotal: subtotal,
-      isGeneralAdvance: isGeneralAdvance,
+      selectedItemIds: target.itemIds,
+      selectedQuantities: target.quantities,
+      billSubtotal: target.amount,
+      isGeneralAdvance: target.isGeneralAdvance,
     );
     final path = method == PaymentMethod.cash
         ? '/billing/$sessionId/cash'
@@ -229,52 +281,53 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   }
 
   /// Pago exacto: efectivo por el total sin escribir monto.
-  Future<void> _recordExactCash({
-    required int subtotal,
-    required bool isGeneralAdvance,
-  }) async {
-    final selection = ref.read(billingSelectionProvider(sessionId));
-    final quantities =
-        isGeneralAdvance ? <int, int>{} : selection.selectedQuantities;
-
-    final params = RecordPaymentParams(
-      tableSessionId: sessionId,
-      selectedItemIds: isGeneralAdvance ? const [] : quantities.keys.toList(),
-      selectedQuantities: quantities,
-      amountPaid: subtotal,
-      billSubtotal: subtotal,
-      paymentMethod: PaymentMethod.cash,
-      isGeneralAdvance: isGeneralAdvance,
-    );
-    final failure =
-        await ref.read(paymentNotifierProvider.notifier).recordPayment(params);
-    if (!mounted) return;
-    if (failure != null) {
-      AppToast.error(context, failure.message);
-      return;
+  Future<void> _recordExactCash(_PaymentTarget target) async {
+    if (_recordingExact || target.amount <= 0) return;
+    setState(() => _recordingExact = true);
+    // El toast debe salir aunque esta pantalla se cierre al saldar la cuenta.
+    final toastContext = Navigator.of(context, rootNavigator: true).context;
+    final amount = target.amount;
+    try {
+      final failure =
+          await ref.read(paymentNotifierProvider.notifier).recordPayment(
+                RecordPaymentParams(
+                  tableSessionId: sessionId,
+                  selectedItemIds: target.itemIds,
+                  selectedQuantities: target.quantities,
+                  amountPaid: amount,
+                  billSubtotal: amount,
+                  paymentMethod: PaymentMethod.cash,
+                  isGeneralAdvance: target.isGeneralAdvance,
+                ),
+              );
+      if (failure != null) {
+        if (toastContext.mounted) AppToast.error(toastContext, failure.message);
+        return;
+      }
+      if (mounted) {
+        ref.read(billingSelectionProvider(sessionId).notifier).clearAll();
+      }
+      if (toastContext.mounted) {
+        AppToast.success(toastContext, 'Pago exacto registrado: ${amount.toCop}');
+      }
+    } finally {
+      if (mounted) setState(() => _recordingExact = false);
     }
-    if (!isGeneralAdvance) {
-      ref.read(billingSelectionProvider(sessionId).notifier).clearAll();
-    }
-    AppToast.success(context, 'Pago exacto registrado: ${subtotal.toCop}');
   }
 
-  // ── Stepper fraccionado de unidades ─────────────────────────────────────────
+  // ── Stepper fraccionado de unidades ────────────────────────────────────────
 
-  /// Muestra un bottom sheet con un stepper para elegir cuántas unidades de
-  /// [item] cobrar (1 … item.quantity). Solo visible para ítems con qty > 1.
-  void _showUnitStepperDialog(
-    OrderItemEntity item,
-    BillingSelection currentSelection,
-  ) {
-    showModalBottomSheet<void>(
+  /// Sheet con un stepper para elegir cuántas unidades de [item] cobrar
+  /// (1 … item.quantity). Solo para ítems con cantidad > 1.
+  void _showUnitStepper(OrderItemEntity item, BillingSelection selection) {
+    showPwaSheet<void>(
       context: context,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _UnitStepperSheet(
+      builder: (ctx) => _UnitStepperContent(
         item: item,
-        initialQty: currentSelection.quantityOf(item.id).clamp(1, item.quantity),
+        initialQty: selection.quantityOf(item.id).clamp(1, item.quantity),
         onConfirm: (qty) {
+          HapticFeedback.mediumImpact();
+          Navigator.of(ctx).pop();
           ref
               .read(billingSelectionProvider(sessionId).notifier)
               .setQuantity(item.id, qty);
@@ -298,7 +351,7 @@ class _BillingReceipt extends StatelessWidget {
     required this.collapsedCats,
     required this.onToggleCat,
     required this.onToggle,
-    required this.onLongPress,
+    required this.onOpenStepper,
   });
 
   final String barName;
@@ -312,11 +365,12 @@ class _BillingReceipt extends StatelessWidget {
   final void Function(String) onToggleCat;
   final void Function(OrderItemEntity) onToggle;
 
-  /// Called when the user long-presses a multi-unit line to pick partial units.
-  final void Function(OrderItemEntity) onLongPress;
+  /// Abre el selector de unidades de una línea con varias unidades.
+  final void Function(OrderItemEntity) onOpenStepper;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       child: MasterTicketView(
@@ -333,8 +387,7 @@ class _BillingReceipt extends StatelessWidget {
             else
               Text(
                 barName.toUpperCase(),
-                style: AppTextStyles.receiptTitle
-                    .copyWith(color: Theme.of(context).colorScheme.onSurface),
+                style: AppTextStyles.receiptTitle.copyWith(color: scheme.onSurface),
                 textAlign: TextAlign.center,
               ),
 
@@ -342,10 +395,10 @@ class _BillingReceipt extends StatelessWidget {
             if (finSummary.totalPaid > 0) ...[
               const DashedDivider(padding: EdgeInsets.symmetric(vertical: 8)),
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.secondary.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(6),
+                  color: AppColors.statusGreen.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Column(
                   children: [
@@ -354,10 +407,10 @@ class _BillingReceipt extends StatelessWidget {
                       children: [
                         Text('Total Consumos',
                             style: AppTextStyles.receiptSmall
-                                .copyWith(color: Theme.of(context).colorScheme.onSurface)),
+                                .copyWith(color: scheme.onSurface)),
                         Text(finSummary.totalAccount.toCop,
                             style: AppTextStyles.receiptSmallBold
-                                .copyWith(color: Theme.of(context).colorScheme.onSurface)),
+                                .copyWith(color: scheme.onSurface)),
                       ],
                     ),
                     const SizedBox(height: 2),
@@ -373,47 +426,52 @@ class _BillingReceipt extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('Saldo Pendiente',
-                            style: AppTextStyles.receiptBodyBold
-                                .copyWith(color: Theme.of(context).colorScheme.onSurface)),
-                        Text(finSummary.pendingBalance.toCop,
-                            style: AppTextStyles.receiptBodyBold
-                                .copyWith(color: AppColors.statusOrange)),
-                      ],
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Saldo Pendiente',
+                              style: AppTextStyles.receiptBodyBold
+                                  .copyWith(color: scheme.onSurface)),
+                          Text(finSummary.pendingBalance.toCop,
+                              style: AppTextStyles.receiptBodyBold
+                                  .copyWith(color: AppColors.statusOrange)),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
             ],
 
-            const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
-            Text(
-              'TOCA PARA SELECCIONAR ÍTEMS',
-              style: AppTextStyles.receiptSmall
-                  .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-              textAlign: TextAlign.center,
+            const DashedDivider(padding: EdgeInsets.symmetric(vertical: 8)),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'TOCA PARA SELECCIONAR ÍTEMS',
+                style: AppTextStyles.receiptSmall
+                    .copyWith(color: scheme.onSurfaceVariant),
+                textAlign: TextAlign.center,
+              ),
             ),
-            const SizedBox(height: 6),
-            if (grouped)
-              ..._buildGrouped(context)
-            else
-              ..._buildChronological(context),
             if (selectableItems.isEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Text(
                   finSummary.pendingBalance == 0
                       ? 'Cuenta saldada en su totalidad.'
                       : 'Todos los ítems están saldados.',
                   style: AppTextStyles.receiptBody
-                      .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                      .copyWith(color: scheme.onSurfaceVariant),
                   textAlign: TextAlign.center,
                 ),
-              ),
-            const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
+              )
+            else if (grouped)
+              ..._buildGrouped(context)
+            else
+              ..._buildChronological(context),
+            const DashedDivider(padding: EdgeInsets.symmetric(vertical: 8)),
             _SelectedTotalRow(items: selectableItems, selection: selection),
           ],
         ),
@@ -461,350 +519,134 @@ class _BillingReceipt extends StatelessWidget {
   Widget _line(OrderItemEntity item) => _SelectableLine(
         key: ValueKey(item.id),
         item: item,
-        selected: selection.isSelected(item.id),
         selectedQty: selection.quantityOf(item.id),
         onTap: () => onToggle(item),
-        onLongPress: item.quantity > 1
-            ? () => onLongPress(item)
-            : null,
+        onOpenStepper: item.quantity > 1 ? () => onOpenStepper(item) : null,
       );
 }
 
+/// Línea seleccionable del cobro (`BillingLine` de la PWA).
 class _SelectableLine extends StatelessWidget {
   const _SelectableLine({
     super.key,
     required this.item,
-    required this.selected,
     required this.selectedQty,
     required this.onTap,
-    this.onLongPress,
+    this.onOpenStepper,
   });
 
   final OrderItemEntity item;
-  final bool selected;
 
-  /// Units currently selected (0 = unselected, 1..item.quantity = partial/full).
+  /// Unidades seleccionadas (0 = sin seleccionar, 1..item.quantity).
   final int selectedQty;
   final VoidCallback onTap;
 
-  /// Non-null only when item.quantity > 1 — triggers the unit stepper.
-  final VoidCallback? onLongPress;
+  /// Solo no nulo cuando item.quantity > 1: abre el selector de unidades.
+  final VoidCallback? onOpenStepper;
 
-  bool get _isPartial => selected && selectedQty < item.quantity;
-
-  @override
-  Widget build(BuildContext context) {
-    const partialColor = AppColors.brand;
-    const selectedColor = AppColors.secondary;
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      onLongPress: onLongPress,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-        decoration: BoxDecoration(
-          color: _isPartial
-              ? partialColor.withOpacity(0.15)
-              : selected
-                  ? selectedColor.withOpacity(0.18)
-                  : Colors.transparent,
-          borderRadius: BorderRadius.circular(6),
-          border: _isPartial
-              ? Border.all(color: partialColor.withOpacity(0.5))
-              : null,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Icon(
-                selected
-                    ? LucideIcons.squareCheck
-                    : LucideIcons.square,
-                size: 18,
-                color: _isPartial
-                    ? partialColor
-                    : selected
-                        ? AppColors.secondaryDark
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      // Show "selectedQty/totalQty ×" for partial selections
-                      Text(
-                        _isPartial
-                            ? '$selectedQty/${item.quantity}× ${item.productName}'
-                            : '${item.quantity}× ${item.productName}',
-                        style: AppTextStyles.receiptBody
-                            .copyWith(color: Theme.of(context).colorScheme.onSurface),
-                      ),
-                      if (item.quantity > 1 && onLongPress != null) ...[
-                        const SizedBox(width: 4),
-                        Icon(
-                          LucideIcons.pointer,
-                          size: 12,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (item.note != null && item.note!.trim().isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        '↳ ${item.note!.trim()}',
-                        style: AppTextStyles.receiptSmall.copyWith(
-                          color: AppColors.statusOrange,
-                          fontWeight: FontWeight.w600,
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                    ),
-                  if (_isPartial)
-                    Text(
-                      'Mantén presionado para ajustar unidades',
-                      style: AppTextStyles.receiptSmall.copyWith(
-                        color: partialColor,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              // Show price × selectedQty when partial
-              _isPartial
-                  ? (item.price * selectedQty).toCop
-                  : item.lineTotal.toCop,
-              style: AppTextStyles.receiptBodyBold
-                  .copyWith(color: Theme.of(context).colorScheme.onSurface),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Stepper fraccionado de unidades ──────────────────────────────────────────
-
-/// Bottom sheet que permite elegir cuántas unidades de un ítem de múltiple
-/// cantidad se cobran en este pago. El resto queda pendiente en la mesa.
-///
-/// Ejemplo: "3 Coronitas" → stepper de 1..3. Si el mesero elige 1, el repo
-/// registra 1 unidad como pagada y deja 2 con su subtotal recalculado.
-class _UnitStepperSheet extends StatefulWidget {
-  const _UnitStepperSheet({
-    required this.item,
-    required this.initialQty,
-    required this.onConfirm,
-  });
-
-  final OrderItemEntity item;
-  final int initialQty;
-  final void Function(int qty) onConfirm;
-
-  @override
-  State<_UnitStepperSheet> createState() => _UnitStepperSheetState();
-}
-
-class _UnitStepperSheetState extends State<_UnitStepperSheet> {
-  late int _qty;
-
-  @override
-  void initState() {
-    super.initState();
-    _qty = widget.initialQty.clamp(1, widget.item.quantity);
-  }
+  bool get _selected => selectedQty > 0;
+  bool get _isPartial => _selected && selectedQty < item.quantity;
 
   @override
   Widget build(BuildContext context) {
-    final item = widget.item;
-    final subtotalSelected = item.price * _qty;
+    final scheme = Theme.of(context).colorScheme;
+    const partialColor = AppColors.primary;
 
     return Container(
+      margin: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppDimensions.modalRadius),
-        ),
-        border: Border(
-          top: BorderSide(color: Theme.of(context).colorScheme.outline, width: 1.0),
+        color: _isPartial
+            ? partialColor.withValues(alpha: 0.15)
+            : _selected
+                ? AppColors.statusGreen.withValues(alpha: 0.18)
+                : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: _isPartial
+              ? partialColor.withValues(alpha: 0.5)
+              : Colors.transparent,
         ),
       ),
-      padding: EdgeInsets.fromLTRB(
-        AppDimensions.pagePaddingH,
-        AppDimensions.space20,
-        AppDimensions.pagePaddingH,
-        AppDimensions.space24 + MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // ── Handle ─────────────────────────────────────────────────
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: AppDimensions.space16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.outline,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-
-            Text(
-              '¿Cuántas unidades cobrar?',
-              style: AppTextStyles.headlineSmall.copyWith(color: Theme.of(context).colorScheme.onSurface),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${item.productName} · ${item.quantity} uds. disponibles',
-              style: AppTextStyles.bodySmall.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: AppDimensions.space24),
-
-            // ── Stepper ─────────────────────────────────────────────────
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Minus
-                _StepButton(
-                  icon: LucideIcons.minus,
-                  onPressed: _qty > 1
-                      ? () => setState(() => _qty--)
-                      : null,
-                ),
-                const SizedBox(width: AppDimensions.space20),
-                Column(
-                  children: [
-                    Text(
-                      '$_qty',
-                      style: AppTextStyles.displaySmall.copyWith(
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    Text(
-                      'de ${item.quantity}',
-                      style: AppTextStyles.bodySmall.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: AppDimensions.space20),
-                // Plus
-                _StepButton(
-                  icon: LucideIcons.plus,
-                  onPressed: _qty < item.quantity
-                      ? () => setState(() => _qty++)
-                      : null,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppDimensions.space20),
-
-            // ── Resumen del subtotal seleccionado ───────────────────────
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppDimensions.space16,
-                vertical: AppDimensions.space12,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(AppDimensions.cardBorderRadius),
-                border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
-              ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Subtotal seleccionado',
-                      style: AppTextStyles.bodyMedium.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(
+                      _selected ? LucideIcons.squareCheck : LucideIcons.square,
+                      size: 18,
+                      color: _isPartial
+                          ? partialColor
+                          : _selected
+                              ? AppColors.secondaryDark
+                              : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _isPartial
+                              ? '$selectedQty/${item.quantity}× ${item.productName}'
+                              : '${item.quantity}× ${item.productName}',
+                          style: AppTextStyles.receiptBody
+                              .copyWith(color: scheme.onSurface),
+                        ),
+                        if (item.note != null && item.note!.trim().isNotEmpty)
+                          Text(
+                            '↳ ${item.note!.trim()}',
+                            style: AppTextStyles.receiptSmall.copyWith(
+                              color: AppColors.statusOrange,
+                              fontWeight: FontWeight.w600,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   Text(
-                    subtotalSelected.toCop,
-                    style: AppTextStyles.headlineSmall.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w800,
+                    (_isPartial ? item.price * selectedQty : item.lineTotal)
+                        .toCop,
+                    style: AppTextStyles.receiptBodyBold.copyWith(
+                      color: scheme.onSurface,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: AppDimensions.space20),
-
-            // ── Confirm ────────────────────────────────────────────────
-            SizedBox(
-              height: AppDimensions.buttonHeightMd,
-              child: FilledButton.icon(
-                onPressed: () {
-                  HapticFeedback.mediumImpact();
-                  Navigator.of(context).pop();
-                  widget.onConfirm(_qty);
-                },
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.statusGreen,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
+          ),
+          if (onOpenStepper != null) ...[
+            const SizedBox(width: 8),
+            Tooltip(
+              message: 'Cobrar unidades parciales',
+              child: InkWell(
+                onTap: onOpenStepper,
+                borderRadius: BorderRadius.circular(6),
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: scheme.outline),
                   ),
-                ),
-                icon: const Icon(LucideIcons.check),
-                label: Text(
-                  'Cobrar $_qty ${_qty == 1 ? 'unidad' : 'unidades'} · ${subtotalSelected.toCop}',
-                  style: AppTextStyles.labelLarge.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
+                  child: const Icon(LucideIcons.pointer,
+                      size: 14, color: AppColors.primary),
                 ),
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StepButton extends StatelessWidget {
-  const _StepButton({required this.icon, required this.onPressed});
-
-  final IconData icon;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: onPressed != null
-          ? AppColors.primary.withOpacity(0.12)
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Icon(
-            icon,
-            color: onPressed != null
-                ? AppColors.primary
-                : (Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.darkDisabled
-                    : AppColors.lightDisabled),
-            size: 28,
-          ),
-        ),
+        ],
       ),
     );
   }
@@ -823,8 +665,8 @@ class _SelectedTotalRow extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text('SELECCIONADO',
-            style:
-                AppTextStyles.receiptTotal.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+            style: AppTextStyles.receiptTotal
+                .copyWith(color: Theme.of(context).colorScheme.onSurface)),
         Text(total.toCop,
             style: AppTextStyles.receiptTotal
                 .copyWith(color: AppColors.secondaryDark)),
@@ -833,117 +675,96 @@ class _SelectedTotalRow extends StatelessWidget {
   }
 }
 
-// ── Barra inferior ───────────────────────────────────────────────────────────
+// ── Stepper fraccionado de unidades ──────────────────────────────────────────
 
-class _BottomBar extends StatelessWidget {
-  const _BottomBar({
-    required this.subtotal,
-    required this.selectedCount,
-    required this.pendingBalance,
-    required this.onSelectAll,
-    required this.onClearAll,
-    required this.onCobrar,
+/// Contenido del sheet "¿Cuántas unidades cobrar?" (`UnitStepperSheet`).
+///
+/// Ejemplo: "3 Coronitas" → stepper de 1..3. Si el mesero elige 1, se registra
+/// 1 unidad como pagada y quedan 2 pendientes en la mesa.
+class _UnitStepperContent extends StatefulWidget {
+  const _UnitStepperContent({
+    required this.item,
+    required this.initialQty,
+    required this.onConfirm,
   });
 
-  final int subtotal;
-  final int selectedCount;
-  final int pendingBalance;
-  final VoidCallback onSelectAll;
-  final VoidCallback onClearAll;
-  final VoidCallback? onCobrar;
+  final OrderItemEntity item;
+  final int initialQty;
+  final void Function(int qty) onConfirm;
+
+  @override
+  State<_UnitStepperContent> createState() => _UnitStepperContentState();
+}
+
+class _UnitStepperContentState extends State<_UnitStepperContent> {
+  late int _qty = widget.initialQty.clamp(1, widget.item.quantity);
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewPadding.bottom;
-    final targetAmount = selectedCount > 0 ? subtotal : pendingBalance;
+    final scheme = Theme.of(context).colorScheme;
+    final item = widget.item;
+    final subtotal = item.price * _qty;
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomInset),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border(
-          top: BorderSide(
-            color: Theme.of(context).colorScheme.outline,
-            width: 1,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text('¿Cuántas unidades cobrar?',
+              style: _sheetStyle(18, FontWeight.w700, scheme.onSurface)),
+          Text('${item.productName} · ${item.quantity} uds. disponibles',
+              style: _sheetStyle(13, FontWeight.w400, scheme.onSurfaceVariant)),
+          const SizedBox(height: 20),
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              TextButton(
-                onPressed: onSelectAll,
-                style: TextButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  minimumSize: const Size(0, AppDimensions.buttonHeightSm),
-                ),
-                child: const Text('Todos'),
+              _StepButton(
+                icon: LucideIcons.minus,
+                onTap: _qty > 1 ? () => setState(() => _qty--) : null,
               ),
-              TextButton(
-                onPressed: onClearAll,
-                style: TextButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  minimumSize: const Size(0, AppDimensions.buttonHeightSm),
-                ),
-                child: const Text('Ninguno'),
+              const SizedBox(width: 24),
+              Column(
+                children: [
+                  Text('$_qty',
+                      style: _sheetStyle(32, FontWeight.w900, AppColors.primary,
+                          height: 1)),
+                  const SizedBox(height: 4),
+                  Text('de ${item.quantity}',
+                      style: _sheetStyle(
+                          12, FontWeight.w400, scheme.onSurfaceVariant)),
+                ],
               ),
-              const Spacer(),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                selectedCount > 0 ? 'Selección:' : 'Saldo pendiente:',
-                style: AppTextStyles.labelMedium.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              Text(
-                targetAmount.toCop,
-                style: AppTextStyles.monoMedium.copyWith(
-                  color: AppColors.statusGreen,
-                  fontWeight: FontWeight.bold,
-                ),
+              const SizedBox(width: 24),
+              _StepButton(
+                icon: LucideIcons.plus,
+                onTap: _qty < item.quantity ? () => setState(() => _qty++) : null,
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            height: AppDimensions.buttonHeightMd,
-            child: FilledButton.icon(
-              onPressed: onCobrar,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.statusGreen,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
-                ),
-              ),
-              icon: const Icon(LucideIcons.banknote, size: 20),
-              label: Text(
-                selectedCount > 0
-                    ? 'Cobrar seleccionados ($selectedCount)'
-                    : (pendingBalance > 0
-                        ? 'Cobrar saldo pendiente (${pendingBalance.toCop})'
-                        : 'Cuenta saldada'),
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-              ),
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
             ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Subtotal seleccionado',
+                    style: _sheetStyle(14, FontWeight.w700, scheme.onSurface)),
+                Text(subtotal.toCop,
+                    style: _sheetStyle(18, FontWeight.w800, AppColors.primary)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          _GreenButton(
+            icon: LucideIcons.check,
+            label:
+                'Cobrar $_qty ${_qty == 1 ? 'unidad' : 'unidades'} · ${subtotal.toCop}',
+            onTap: () => widget.onConfirm(_qty),
           ),
         ],
       ),
@@ -951,86 +772,235 @@ class _BottomBar extends StatelessWidget {
   }
 }
 
+class _StepButton extends StatelessWidget {
+  const _StepButton({required this.icon, required this.onTap});
 
-// ── Payment method sheet ─────────────────────────────────────────────────────
-
-class _PaymentMethodSheet extends StatelessWidget {
-  const _PaymentMethodSheet({
-    required this.subtotal,
-    required this.isGeneralAdvance,
-    required this.onSelected,
-    this.onExact,
-  });
-
-  final int subtotal;
-  final bool isGeneralAdvance;
-  final void Function(PaymentMethod) onSelected;
-  final VoidCallback? onExact;
+  final IconData icon;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppDimensions.modalRadius),
+    return Opacity(
+      opacity: onTap == null ? 0.35 : 1,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.primary.withValues(alpha: 0.12),
+          ),
+          child: Icon(icon, size: 22, color: AppColors.primary),
         ),
-        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
-      padding: const EdgeInsets.fromLTRB(
-        AppDimensions.pagePaddingH,
-        AppDimensions.space24,
-        AppDimensions.pagePaddingH,
-        AppDimensions.space32,
+    );
+  }
+}
+
+// ── Barra inferior ───────────────────────────────────────────────────────────
+
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({
+    required this.selectedCount,
+    required this.targetAmount,
+    required this.pendingBalance,
+    required this.recordingExact,
+    required this.onSelectAll,
+    required this.onClearAll,
+    required this.onCharge,
+  });
+
+  final int selectedCount;
+  final int targetAmount;
+  final int pendingBalance;
+  final bool recordingExact;
+  final VoidCallback onSelectAll;
+  final VoidCallback onClearAll;
+  final VoidCallback onCharge;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bottomInset = MediaQuery.of(context).viewPadding.bottom;
+
+    Widget textButton(String label, VoidCallback tap) => InkWell(
+          onTap: tap,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            child: Text(label,
+                style: _sheetStyle(13, FontWeight.w700, scheme.onSurfaceVariant,
+                    height: 1.5)),
+          ),
+        );
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomInset),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outline)),
       ),
-      child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: AppDimensions.space16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.outline,
-                  borderRadius: BorderRadius.circular(2),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              textButton('Todos', onSelectAll),
+              const SizedBox(width: 8),
+              textButton('Ninguno', onClearAll),
+              const Spacer(),
+              Text(
+                selectedCount > 0 ? 'Selección:' : 'Saldo pendiente:',
+                style: _sheetStyle(12, FontWeight.w700, scheme.onSurfaceVariant),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                targetAmount.toCop,
+                style: AppTextStyles.receiptBodyBold.copyWith(
+                  color: AppColors.statusGreen,
+                  fontSize: 15,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-            ),
-            Text(
-              isGeneralAdvance ? 'Abonar ${subtotal.toCop}' : '¿Cómo paga el cliente?',
-              style: AppTextStyles.headlineSmall.copyWith(color: Theme.of(context).colorScheme.onSurface),
-            ),
-            const SizedBox(height: AppDimensions.space20),
-            _MethodTile(
-              icon: LucideIcons.banknote,
-              label: 'Efectivo',
-              description: isGeneralAdvance ? 'Selecciona productos para usar este método' : 'Calcula el vuelto automáticamente.',
-              color: isGeneralAdvance ? Colors.grey : AppColors.statusGreen,
-              onTap: isGeneralAdvance ? () { Navigator.of(context).pop(); AppToast.error(context, 'Debes seleccionar al menos un producto para pagar en efectivo.'); } : () => onSelected(PaymentMethod.cash),
-            ),
-            const SizedBox(height: AppDimensions.space12),
-            _MethodTile(
-              icon: LucideIcons.smartphone,
-              label: 'Transferencia',
-              description: isGeneralAdvance ? 'Selecciona productos para usar este método' : 'Foto del comprobante y listo.',
-              color: isGeneralAdvance ? Colors.grey : AppColors.statusBlue,
-              onTap: isGeneralAdvance ? () { Navigator.of(context).pop(); AppToast.error(context, 'Debes seleccionar al menos un producto para pagar por transferencia.'); } : () => onSelected(PaymentMethod.transfer),
-            ),
-            if (onExact != null) ...[
-              const SizedBox(height: AppDimensions.space12),
-              _MethodTile(
-                icon: LucideIcons.circleCheck,
-                label: 'Pago exacto',
-                description: isGeneralAdvance ? 'Selecciona productos para usar este método' : 'Registra ${subtotal.toCop} en efectivo, sin escribir monto.',
-                color: isGeneralAdvance ? Colors.grey : AppColors.primary,
-                onTap: isGeneralAdvance ? () { Navigator.of(context).pop(); AppToast.error(context, 'Debes seleccionar al menos un producto para usar el pago exacto.'); } : onExact!,
-              ),
             ],
-          ],
+          ),
+          const SizedBox(height: 8),
+          _GreenButton(
+            icon: LucideIcons.receipt,
+            iconSize: 19,
+            label: recordingExact
+                ? 'Registrando pago...'
+                : selectedCount > 0
+                    ? 'Cobrar seleccionados ($selectedCount)'
+                    : pendingBalance > 0
+                        ? 'Cobrar saldo pendiente (${pendingBalance.toCop})'
+                        : 'Cuenta saldada',
+            onTap: (targetAmount <= 0 || recordingExact) ? null : onCharge,
+            disabledOpacity: 0.4,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GreenButton extends StatelessWidget {
+  const _GreenButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.iconSize = 18,
+    this.disabledOpacity = 0.5,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final double iconSize;
+  final double disabledOpacity;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: onTap == null ? disabledOpacity : 1,
+      child: Material(
+        color: AppColors.statusGreen,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(
+            height: 52,
+            width: double.infinity,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: iconSize, color: Colors.white),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _sheetStyle(15, FontWeight.w800, Colors.white),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
+      ),
+    );
+  }
+}
+
+// ── Selector de método de pago ───────────────────────────────────────────────
+
+/// Contenido del sheet "¿Cómo paga …?" (`PaymentMethodSheet` de la PWA).
+class _PaymentMethodContent extends StatelessWidget {
+  const _PaymentMethodContent({
+    required this.amount,
+    required this.selectedCount,
+    required this.hasUnpaid,
+    required this.onPickMethod,
+    required this.onExactCash,
+  });
+
+  final int amount;
+  final int selectedCount;
+  final bool hasUnpaid;
+  final void Function(PaymentMethod) onPickMethod;
+  final VoidCallback onExactCash;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            selectedCount > 0
+                ? '¿Cómo paga ${amount.toCop}?'
+                : '¿Cómo paga el saldo (${amount.toCop})?',
+            style: _sheetStyle(18, FontWeight.w700, scheme.onSurface),
+          ),
+          if (selectedCount == 0 && hasUnpaid)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                'Se cobrará el saldo pendiente de la mesa sin necesidad de marcar ítem por ítem.',
+                style: _sheetStyle(12.5, FontWeight.w400, scheme.onSurfaceVariant),
+              ),
+            ),
+          const SizedBox(height: 12),
+          _MethodTile(
+            icon: LucideIcons.banknote,
+            label: 'EFECTIVO',
+            description: 'Calcula el vuelto automáticamente.',
+            color: AppColors.statusGreen,
+            onTap: () => onPickMethod(PaymentMethod.cash),
+          ),
+          const SizedBox(height: 12),
+          _MethodTile(
+            icon: LucideIcons.smartphone,
+            label: 'TRANSFERENCIA',
+            description: 'Foto del comprobante y listo.',
+            color: AppColors.statusBlue,
+            onTap: () => onPickMethod(PaymentMethod.transfer),
+          ),
+          const SizedBox(height: 12),
+          _MethodTile(
+            icon: LucideIcons.circleCheck,
+            label: 'PAGO EXACTO',
+            description: 'Registra ${amount.toCop} en efectivo, sin escribir monto.',
+            color: AppColors.primary,
+            onTap: onExactCash,
+          ),
+        ],
       ),
     );
   }
@@ -1055,42 +1025,35 @@ class _MethodTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
+      behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.all(AppDimensions.space16),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(AppDimensions.cardBorderRadius),
-          border: Border.all(color: color.withValues(alpha: 0.3), width: 1.5),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withValues(alpha: 0.35), width: 1.5),
         ),
         child: Row(
           children: [
             Container(
-              width: AppDimensions.tapTargetStd,
-              height: AppDimensions.tapTargetStd,
+              width: 48,
+              height: 48,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+                color: color.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: color, size: AppDimensions.iconLg),
+              child: Icon(icon, color: color, size: 26),
             ),
-            const SizedBox(width: AppDimensions.space16),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    label.toUpperCase(),
-                    style: AppTextStyles.labelLarge.copyWith(
-                      color: color,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: AppDimensions.space4),
+                  Text(label, style: _sheetStyle(15, FontWeight.w900, color)),
                   Text(
                     description,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                    style: _sheetStyle(12.5, FontWeight.w400,
+                        Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -1102,30 +1065,15 @@ class _MethodTile extends StatelessWidget {
   }
 }
 
-class _ThousandsSeparatorFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    if (newValue.text.isEmpty) return newValue;
-    final digits = newValue.text.replaceAll('.', '');
-    final val = int.tryParse(digits);
-    if (val == null) return oldValue;
-
-    final str = digits;
-    final buffer = StringBuffer();
-    for (int i = 0; i < str.length; i++) {
-      if (i > 0 && (str.length - i) % 3 == 0) buffer.write('.');
-      buffer.write(str[i]);
-    }
-    final formatted = buffer.toString();
-    return TextEditingValue(
-      text: formatted,
-      selection: TextSelection.collapsed(offset: formatted.length),
+TextStyle _sheetStyle(double size, FontWeight w, Color color,
+        {double? height}) =>
+    TextStyle(
+      fontFamily: 'Nunito',
+      fontSize: size,
+      fontWeight: w,
+      color: color,
+      height: height ?? 1.4,
     );
-  }
-}
 
 // ── Error state ──────────────────────────────────────────────────────────────
 
@@ -1138,7 +1086,7 @@ class _ErrorBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(AppDimensions.pagePaddingH),
+        padding: const EdgeInsets.all(16),
         child: Text(
           'Error al cargar la cuenta: $error',
           style: AppTextStyles.bodyMedium.copyWith(color: AppColors.statusRed),
@@ -1148,7 +1096,3 @@ class _ErrorBody extends StatelessWidget {
     );
   }
 }
-
-
-
-

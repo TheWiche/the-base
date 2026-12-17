@@ -1,28 +1,27 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/widgets/pwa_page_header.dart';
+import '../../../orders/presentation/providers/order_providers.dart';
+import '../../../tables/domain/entities/table_session_entity.dart';
 import '../../domain/entities/payment_receipt_entity.dart';
 import '../providers/payment_providers.dart';
 import '../utils/photo_rotation.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
-/// Cobro por transferencia — flujo mínimo (2 taps):
+/// Cobro por transferencia, igual a `TransferCaptureScreen` de la PWA:
 ///
 ///   1. Foto del comprobante (cámara o galería).
-///   2. Preview con chips de plataforma (Nequi preseleccionado) →
-///      REGISTRAR PAGO directo. Sin hoja de detalles, sin propina.
+///   2. Vista previa (fondo negro) → "Confirmar / Guardar".
 ///
-/// Éxito → toast + pop (Cobrar hace su auto-pop si quedó todo pagado).
+/// Éxito → toast y vuelve al cobro (o a Mesas si la cuenta quedó saldada).
 class TransferCaptureScreen extends ConsumerStatefulWidget {
   const TransferCaptureScreen({super.key, required this.args});
 
@@ -33,434 +32,416 @@ class TransferCaptureScreen extends ConsumerStatefulWidget {
       _TransferCaptureScreenState();
 }
 
-enum _Phase { initial, preview, recording }
+TextStyle _txt(double size, FontWeight w, Color color,
+        {double? height, double? spacing}) =>
+    TextStyle(
+      fontFamily: 'Nunito',
+      fontSize: size,
+      fontWeight: w,
+      color: color,
+      height: height,
+      letterSpacing: spacing,
+    );
 
 class _TransferCaptureScreenState extends ConsumerState<TransferCaptureScreen> {
-  _Phase _phase = _Phase.initial;
-  XFile? _capturedPhoto;
+  XFile? _photo;
   int _rotationTurns = 0;
-  TransferMethod _method = TransferMethod.values.first; // Nequi por defecto
+  bool _processing = false;
+  bool _recording = false;
+  final TransferMethod _method = TransferMethod.values.first; // Nequi
 
-  // ── Photo capture / pick ─────────────────────────────────────────────────────
+  int get _subtotal => widget.args.billSubtotal;
+
+  // ── Foto ──────────────────────────────────────────────────────────────────
 
   Future<void> _pickPhoto(ImageSource source) async {
-    final picker = ImagePicker();
+    if (_processing) return;
+    setState(() => _processing = true);
     XFile? file;
     try {
-      file = await picker.pickImage(
+      file = await ImagePicker().pickImage(
         source: source,
         imageQuality: 80,
         maxWidth: 1200,
         maxHeight: 1600,
         preferredCameraDevice: CameraDevice.rear,
       );
-    } on Exception catch (e) {
-      if (!mounted) return;
-      AppToast.error(
-        context,
-        source == ImageSource.camera
-            ? 'No se pudo acceder a la cámara: $e'
-            : 'No se pudo acceder a la galería: $e',
-      );
-      return;
+    } on Exception {
+      if (mounted) {
+        AppToast.error(context, 'No se pudo procesar la imagen seleccionada.');
+      }
     }
-
-    if (!mounted || file == null) return;
+    if (!mounted) return;
     setState(() {
-      _capturedPhoto = file;
-      _phase = _Phase.preview;
+      _processing = false;
+      if (file != null) {
+        _photo = file;
+        _rotationTurns = 0;
+      }
     });
   }
 
-  void _retakePhoto() {
-    setState(() {
-      _capturedPhoto = null;
-      _phase = _Phase.initial;
-      _rotationTurns = 0;
-    });
-  }
-
-  void _rotatePhoto() =>
-      setState(() => _rotationTurns = (_rotationTurns + 1) % 4);
-
-  // ── Record ───────────────────────────────────────────────────────────────────
+  // ── Registrar ─────────────────────────────────────────────────────────────
 
   Future<void> _recordPayment() async {
-    if (_capturedPhoto == null) return;
-    setState(() => _phase = _Phase.recording);
+    final photo = _photo;
+    if (photo == null || _recording || _subtotal <= 0) return;
+    setState(() => _recording = true);
 
-    final effectivePath =
-        await applyPhotoRotation(_capturedPhoto!.path, _rotationTurns);
+    // Se capturan antes del await: la pantalla puede cerrarse al saldar.
+    final router = GoRouter.of(context);
+    final toastContext = Navigator.of(context, rootNavigator: true).context;
+    final sessionId = widget.args.sessionId;
 
-    final params = RecordPaymentParams(
-      tableSessionId: widget.args.sessionId,
-      selectedItemIds: widget.args.selectedItemIds,
-      selectedQuantities: widget.args.selectedQuantities,
-      amountPaid: widget.args.billSubtotal,
-      billSubtotal: widget.args.billSubtotal,
-      paymentMethod: PaymentMethod.transfer,
-      transferMethod: _method,
-      photoSourcePath: effectivePath,
-      isGeneralAdvance: widget.args.isGeneralAdvance,
-    );
+    final effectivePath = await applyPhotoRotation(photo.path, _rotationTurns);
+    final failure = await ref.read(paymentNotifierProvider.notifier).recordPayment(
+          RecordPaymentParams(
+            tableSessionId: sessionId,
+            selectedItemIds: widget.args.selectedItemIds,
+            selectedQuantities: widget.args.selectedQuantities,
+            amountPaid: _subtotal,
+            billSubtotal: _subtotal,
+            paymentMethod: PaymentMethod.transfer,
+            transferMethod: _method,
+            photoSourcePath: effectivePath,
+            isGeneralAdvance: widget.args.isGeneralAdvance,
+          ),
+        );
 
-    final failure =
-        await ref.read(paymentNotifierProvider.notifier).recordPayment(params);
-
-    if (!mounted) return;
     if (failure != null) {
-      setState(() => _phase = _Phase.preview);
-      AppToast.error(context, failure.message);
+      if (mounted) setState(() => _recording = false);
+      if (toastContext.mounted) AppToast.error(toastContext, failure.message);
       return;
     }
 
-    AppToast.success(
-      context,
-      'Transferencia registrada: ${widget.args.billSubtotal.toCop}. '
-      'Recuerda legalizarla en caja.',
-    );
-    context.pop();
+    if (toastContext.mounted) {
+      AppToast.success(
+        toastContext,
+        'Transferencia registrada: ${_subtotal.toCop}. '
+        'Recuerda legalizarla en caja.',
+      );
+    }
+    if (!mounted) return;
+    final session = await ref.read(sessionByIdProvider(sessionId).future);
+    if (!mounted) return;
+    if (session?.status == TableStatus.closed) {
+      router.go('/tables');
+    } else {
+      router.pop();
+    }
   }
 
-  // ── Build ────────────────────────────────────────────────────────────────────
+  // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
+    final hasPhoto = _photo != null;
+    final theme = Theme.of(context);
+
+    // Con foto la pantalla entera es negra y el texto blanco (como la PWA).
+    final header = PwaPageHeader(
+      title: 'Comprobante de Transferencia',
+      onBack: () => context.pop(),
+    );
+
     return Scaffold(
-      backgroundColor: _phase == _Phase.preview ? Colors.black : null,
-      appBar: AppBar(
-        backgroundColor: _phase == _Phase.preview ? Colors.black : null,
-        foregroundColor: _phase == _Phase.preview ? Colors.white : null,
-        title: Text(
-          'Comprobante de Transferencia',
-          style: AppTextStyles.headlineSmall.copyWith(
-            color: _phase == _Phase.preview ? Colors.white : null,
-          ),
-        ),
-      ),
-      body: switch (_phase) {
-        _Phase.initial => _InitialBody(
-            billSubtotal: widget.args.billSubtotal,
-            onTakePhoto: () => _pickPhoto(ImageSource.camera),
-            onPickFromGallery: () => _pickPhoto(ImageSource.gallery),
-          ),
-        _Phase.preview => _PreviewBody(
-            photo: _capturedPhoto!,
-            billSubtotal: widget.args.billSubtotal,
-            rotationTurns: _rotationTurns,
-            method: _method,
-            onMethodChanged: (m) => setState(() => _method = m),
-            onRotate: _rotatePhoto,
-            onRetake: _retakePhoto,
-            onRegister: _recordPayment,
-          ),
-        _Phase.recording => const _RecordingOverlay(),
-      },
-    );
-  }
-}
-
-// ── Initial phase ─────────────────────────────────────────────────────────────
-
-class _InitialBody extends StatelessWidget {
-  const _InitialBody({
-    required this.billSubtotal,
-    required this.onTakePhoto,
-    required this.onPickFromGallery,
-  });
-
-  final int billSubtotal;
-  final VoidCallback onTakePhoto;
-  final VoidCallback onPickFromGallery;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppDimensions.pagePaddingH),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: hasPhoto ? Colors.black : null,
+      body: Column(
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(AppDimensions.space20),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(AppDimensions.cardBorderRadius),
-              border: Border.all(color: Theme.of(context).colorScheme.outline),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'MONTO A TRANSFERIR',
-                  style: AppTextStyles.statusBadge.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+          hasPhoto
+              ? Theme(
+                  data: theme.copyWith(
+                    scaffoldBackgroundColor: Colors.black,
+                    colorScheme: theme.colorScheme.copyWith(
+                      onSurface: Colors.white,
+                      onSurfaceVariant: Colors.white70,
+                      outline: Colors.white24,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppDimensions.space8),
-                Text(
-                  billSubtotal.toCop,
-                  style: AppTextStyles.monoLarge.copyWith(
-                    fontSize: 32,
-                    color: AppColors.statusBlue,
-                    fontWeight: FontWeight.bold,
+                  child: header,
+                )
+              : header,
+          Expanded(
+            child: hasPhoto
+                ? _PreviewBody(
+                    photo: _photo!,
+                    subtotal: _subtotal,
+                    rotationTurns: _rotationTurns,
+                    recording: _recording,
+                    onRotate: () =>
+                        setState(() => _rotationTurns = (_rotationTurns + 1) % 4),
+                    onRetake: () => setState(() => _photo = null),
+                    onRegister: _recordPayment,
+                  )
+                : _InitialBody(
+                    subtotal: _subtotal,
+                    processing: _processing,
+                    onTakePhoto: () => _pickPhoto(ImageSource.camera),
+                    onPickFromGallery: () => _pickPhoto(ImageSource.gallery),
+                    onBackToBilling: () => context.pop(),
                   ),
-                ),
-              ],
-            ),
           ),
-          const SizedBox(height: AppDimensions.space24),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                LucideIcons.info,
-                color: AppColors.primary,
-                size: AppDimensions.iconSm,
-              ),
-              const SizedBox(width: AppDimensions.space8),
-              Expanded(
-                child: Text(
-                  'Toma una foto clara del comprobante. Se guarda en '
-                  '"Bonanza_Transferencias" y podrás verla en Comprobantes.',
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: SizedBox(
-                  height: AppDimensions.buttonHeightMd,
-                  child: FilledButton.icon(
-                    onPressed: onTakePhoto,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.statusBlue,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(AppDimensions.buttonRadius),
-                      ),
-                    ),
-                    icon: const Icon(LucideIcons.camera, size: 20),
-                    label: const Text(
-                      'TOMAR FOTO',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppDimensions.space12),
-              Expanded(
-                child: SizedBox(
-                  height: AppDimensions.buttonHeightMd,
-                  child: OutlinedButton.icon(
-                    onPressed: onPickFromGallery,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.onSurface,
-                      side: BorderSide(
-                        color: Theme.of(context).colorScheme.outline,
-                        width: 1.5,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(AppDimensions.buttonRadius),
-                      ),
-                    ),
-                    icon: const Icon(LucideIcons.image, size: 20),
-                    label: const Text(
-                      'GALERÍA',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppDimensions.space24),
         ],
       ),
     );
   }
 }
 
-// ── Preview phase (foto + método + registrar) ─────────────────────────────────
+// ── Sin foto ──────────────────────────────────────────────────────────────────
+
+class _InitialBody extends StatelessWidget {
+  const _InitialBody({
+    required this.subtotal,
+    required this.processing,
+    required this.onTakePhoto,
+    required this.onPickFromGallery,
+    required this.onBackToBilling,
+  });
+
+  final int subtotal;
+  final bool processing;
+  final VoidCallback onTakePhoto;
+  final VoidCallback onPickFromGallery;
+  final VoidCallback onBackToBilling;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: scheme.outline),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('MONTO A TRANSFERIR',
+                        style: _txt(11, FontWeight.w900, scheme.onSurfaceVariant,
+                            spacing: 1.5, height: 1.45)),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtotal.toCop,
+                      style: const TextStyle(
+                        fontFamily: 'SpaceMono',
+                        fontSize: 32,
+                        fontWeight: FontWeight.w700,
+                        height: 1.3,
+                        color: AppColors.statusBlue,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(LucideIcons.info,
+                        size: 20, color: AppColors.primary),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      subtotal <= 0
+                          ? 'No se detectó el monto a cobrar. Vuelve a la pantalla de cobro para seleccionar la cuenta.'
+                          : 'Toma una foto clara del comprobante. Se guarda en '
+                              '"Bonanza_Transferencias" y podrás verla en Comprobantes.',
+                      style: _txt(14, FontWeight.w400, scheme.onSurfaceVariant,
+                          height: 1.5),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: subtotal <= 0
+                ? _SolidButton(
+                    color: AppColors.primary,
+                    height: 54,
+                    onTap: onBackToBilling,
+                    child: Text('Volver a Cobrar',
+                        style: _txt(15, FontWeight.w800, Colors.white)),
+                  )
+                : Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: _SolidButton(
+                          color: AppColors.statusBlue,
+                          height: 54,
+                          onTap: processing ? null : onTakePhoto,
+                          child: _IconLabel(
+                            icon: LucideIcons.camera,
+                            iconSize: 20,
+                            label: processing ? 'Procesando...' : 'TOMAR FOTO',
+                            style: _txt(15, FontWeight.w800, Colors.white),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Opacity(
+                          opacity: processing ? 0.5 : 1,
+                          child: InkWell(
+                            onTap: processing ? null : onPickFromGallery,
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              height: 54,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                    color: scheme.outline, width: 1.5),
+                              ),
+                              child: _IconLabel(
+                                icon: LucideIcons.image,
+                                iconSize: 18,
+                                label: 'GALERÍA',
+                                style:
+                                    _txt(14, FontWeight.w800, scheme.onSurface),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Con foto ──────────────────────────────────────────────────────────────────
 
 class _PreviewBody extends StatelessWidget {
   const _PreviewBody({
     required this.photo,
-    required this.billSubtotal,
+    required this.subtotal,
     required this.rotationTurns,
-    required this.method,
-    required this.onMethodChanged,
+    required this.recording,
     required this.onRotate,
     required this.onRetake,
     required this.onRegister,
   });
 
   final XFile photo;
-  final int billSubtotal;
+  final int subtotal;
   final int rotationTurns;
-  final TransferMethod method;
-  final ValueChanged<TransferMethod> onMethodChanged;
+  final bool recording;
   final VoidCallback onRotate;
   final VoidCallback onRetake;
   final VoidCallback onRegister;
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewPadding.bottom;
     return Padding(
-      padding: const EdgeInsets.all(AppDimensions.pagePaddingH),
-      child: Stack(
-        fit: StackFit.expand,
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 12 + bottomInset),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: InteractiveViewer(
-              child: RotatedBox(
-                quarterTurns: rotationTurns,
-                child: Image.file(
-                  File(photo.path),
-                  fit: BoxFit.contain, // Changed from cover to contain
-                ),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  const ColoredBox(color: Colors.black),
+                  InteractiveViewer(
+                    child: RotatedBox(
+                      quarterTurns: rotationTurns,
+                      child: Image.file(File(photo.path), fit: BoxFit.contain),
+                    ),
+                  ),
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: Material(
+                      color: Colors.black.withValues(alpha: 0.6),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        onTap: onRotate,
+                        customBorder: const CircleBorder(),
+                        child: const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: Icon(LucideIcons.rotateCw,
+                              size: 20, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          Positioned(
-            top: 12,
-            right: 12,
-            child: Material(
-              color: Colors.black54,
-              shape: const CircleBorder(),
-              child: IconButton(
-                icon: const Icon(LucideIcons.rotateCw, color: Colors.white),
-                tooltip: 'Girar 90°',
-                onPressed: onRotate,
-              ),
-            ),
+          const SizedBox(height: 12),
+          Text(
+            'Transferencia por ${subtotal.toCop}',
+            textAlign: TextAlign.center,
+            style: _txt(15, FontWeight.w700, Colors.white, height: 1.5),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, Colors.black.withOpacity(0.88)],
-                ),
-                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
-              ),
-              padding: const EdgeInsets.fromLTRB(
-                AppDimensions.pagePaddingH,
-                AppDimensions.space32,
-                AppDimensions.pagePaddingH,
-                AppDimensions.space24,
-              ),
-              child: SafeArea(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Opacity(
+                  opacity: recording ? 0.5 : 1,
+                  child: InkWell(
+                    onTap: recording ? null : onRetake,
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      height: 52,
                       decoration: BoxDecoration(
-                        color: Colors.black54,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        'Comprobante por ${billSubtotal.toCop}',
-                        style: AppTextStyles.bodyLarge.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.4),
+                          width: 2,
                         ),
-                        textAlign: TextAlign.center,
+                      ),
+                      child: _IconLabel(
+                        icon: LucideIcons.undo2,
+                        iconSize: 17,
+                        gap: 6,
+                        label: 'Repetir Foto',
+                        style: _txt(13, FontWeight.w700, Colors.white),
                       ),
                     ),
-                    const SizedBox(height: AppDimensions.space24),
-
-                    Row(
-                      children: [
-                        Expanded(
-                          child: SizedBox(
-                            height: 52,
-                            child: OutlinedButton.icon(
-                              onPressed: onRetake,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: const BorderSide(
-                                    color: Colors.white54, width: 2),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                      AppDimensions.buttonRadius),
-                                ),
-                              ),
-                              icon: const Icon(LucideIcons.arrowLeft),
-                              label: const Text(
-                                'Repetir Foto',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppDimensions.space12),
-                        Expanded(
-                          flex: 2,
-                          child: SizedBox(
-                            height: 52,
-                            child: FilledButton.icon(
-                              onPressed: onRegister,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.statusGreen,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                      AppDimensions.buttonRadius),
-                                ),
-                              ),
-                              icon: const Icon(LucideIcons.check, size: 20),
-                              label: const Text(
-                                'Confirmar / Guardar',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: _SolidButton(
+                  color: AppColors.statusGreen,
+                  height: 52,
+                  onTap: recording ? null : onRegister,
+                  child: _IconLabel(
+                    icon: LucideIcons.check,
+                    iconSize: 18,
+                    gap: 6,
+                    label: recording ? 'Registrando...' : 'Confirmar / Guardar',
+                    style: _txt(14, FontWeight.w800, Colors.white),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -468,21 +449,68 @@ class _PreviewBody extends StatelessWidget {
   }
 }
 
-// ── Recording overlay ─────────────────────────────────────────────────────────
+// ── Piezas compartidas ────────────────────────────────────────────────────────
 
-class _RecordingOverlay extends StatelessWidget {
-  const _RecordingOverlay();
+class _IconLabel extends StatelessWidget {
+  const _IconLabel({
+    required this.icon,
+    required this.iconSize,
+    required this.label,
+    required this.style,
+    this.gap = 8,
+  });
+
+  final IconData icon;
+  final double iconSize;
+  final String label;
+  final TextStyle style;
+  final double gap;
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircularProgressIndicator(),
-          SizedBox(height: AppDimensions.space16),
-          Text('Registrando pago…'),
-        ],
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, size: iconSize, color: style.color),
+        SizedBox(width: gap),
+        Flexible(
+          child: Text(label,
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+        ),
+      ],
+    );
+  }
+}
+
+class _SolidButton extends StatelessWidget {
+  const _SolidButton({
+    required this.color,
+    required this.height,
+    required this.onTap,
+    required this.child,
+  });
+
+  final Color color;
+  final double height;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: onTap == null ? 0.5 : 1,
+      child: Material(
+        color: color,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(
+            height: height,
+            width: double.infinity,
+            child: Center(child: child),
+          ),
+        ),
       ),
     );
   }
