@@ -55,9 +55,17 @@ final class UnlegalizedTransfersBlocker extends CierreBlocker {
 /// The UI disables "Finalizar Jornada" when `!canClose` and renders each
 /// blocker as a specific, actionable error card.
 final class CierreValidationResult {
-  const CierreValidationResult({required this.blockers});
+  const CierreValidationResult({
+    required this.blockers,
+    this.isLoading = false,
+  });
 
   final List<CierreBlocker> blockers;
 
-  bool get canClose => blockers.isEmpty;
+  /// True while any source (radar, mesas, transferencias, billetera) has not
+  /// emitted yet. The blockers are NOT trustworthy until this is false, so
+  /// the closing can never be offered on half-loaded data.
+  final bool isLoading;
+
+  bool get canClose => !isLoading && blockers.isEmpty;
 }

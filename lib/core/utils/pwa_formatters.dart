@@ -10,3 +10,8 @@ String formatTime12h(DateTime d) {
 /// `19:23:05`.
 String formatTimeHHmmss(DateTime d) =>
     '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}:${d.second.toString().padLeft(2, '0')}';
+
+/// `19:23` (24 h, sin segundos).
+String formatTimeHHmm(DateTime d) =>
+    '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+

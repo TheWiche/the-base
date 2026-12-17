@@ -42,48 +42,53 @@ const ShiftSnapshotSchema = CollectionSchema(
       name: r'netProfit',
       type: IsarType.long,
     ),
-    r'servedStandardItemsTotal': PropertySchema(
+    r'reportJson': PropertySchema(
       id: 5,
+      name: r'reportJson',
+      type: IsarType.string,
+    ),
+    r'servedStandardItemsTotal': PropertySchema(
+      id: 6,
       name: r'servedStandardItemsTotal',
       type: IsarType.long,
     ),
     r'snapshotAt': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'snapshotAt',
       type: IsarType.dateTime,
     ),
     r'standaloneTransfersTotal': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'standaloneTransfersTotal',
       type: IsarType.long,
     ),
     r'totalDebt': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'totalDebt',
       type: IsarType.long,
     ),
     r'totalDecreases': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'totalDecreases',
       type: IsarType.long,
     ),
     r'totalIncreases': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'totalIncreases',
       type: IsarType.long,
     ),
     r'totalLiquorDebt': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'totalLiquorDebt',
       type: IsarType.long,
     ),
     r'transferTipsTotal': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'transferTipsTotal',
       type: IsarType.long,
     ),
     r'verifiedTransfersTotal': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'verifiedTransfersTotal',
       type: IsarType.long,
     )
@@ -122,6 +127,12 @@ int _shiftSnapshotEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
+  {
+    final value = object.reportJson;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   return bytesCount;
 }
 
@@ -136,15 +147,16 @@ void _shiftSnapshotSerialize(
   writer.writeLong(offsets[2], object.cashPaymentsTotal);
   writer.writeLong(offsets[3], object.initialBase);
   writer.writeLong(offsets[4], object.netProfit);
-  writer.writeLong(offsets[5], object.servedStandardItemsTotal);
-  writer.writeDateTime(offsets[6], object.snapshotAt);
-  writer.writeLong(offsets[7], object.standaloneTransfersTotal);
-  writer.writeLong(offsets[8], object.totalDebt);
-  writer.writeLong(offsets[9], object.totalDecreases);
-  writer.writeLong(offsets[10], object.totalIncreases);
-  writer.writeLong(offsets[11], object.totalLiquorDebt);
-  writer.writeLong(offsets[12], object.transferTipsTotal);
-  writer.writeLong(offsets[13], object.verifiedTransfersTotal);
+  writer.writeString(offsets[5], object.reportJson);
+  writer.writeLong(offsets[6], object.servedStandardItemsTotal);
+  writer.writeDateTime(offsets[7], object.snapshotAt);
+  writer.writeLong(offsets[8], object.standaloneTransfersTotal);
+  writer.writeLong(offsets[9], object.totalDebt);
+  writer.writeLong(offsets[10], object.totalDecreases);
+  writer.writeLong(offsets[11], object.totalIncreases);
+  writer.writeLong(offsets[12], object.totalLiquorDebt);
+  writer.writeLong(offsets[13], object.transferTipsTotal);
+  writer.writeLong(offsets[14], object.verifiedTransfersTotal);
 }
 
 ShiftSnapshot _shiftSnapshotDeserialize(
@@ -160,15 +172,16 @@ ShiftSnapshot _shiftSnapshotDeserialize(
   object.id = id;
   object.initialBase = reader.readLong(offsets[3]);
   object.netProfit = reader.readLong(offsets[4]);
-  object.servedStandardItemsTotal = reader.readLong(offsets[5]);
-  object.snapshotAt = reader.readDateTime(offsets[6]);
-  object.standaloneTransfersTotal = reader.readLong(offsets[7]);
-  object.totalDebt = reader.readLong(offsets[8]);
-  object.totalDecreases = reader.readLong(offsets[9]);
-  object.totalIncreases = reader.readLong(offsets[10]);
-  object.totalLiquorDebt = reader.readLong(offsets[11]);
-  object.transferTipsTotal = reader.readLong(offsets[12]);
-  object.verifiedTransfersTotal = reader.readLong(offsets[13]);
+  object.reportJson = reader.readStringOrNull(offsets[5]);
+  object.servedStandardItemsTotal = reader.readLong(offsets[6]);
+  object.snapshotAt = reader.readDateTime(offsets[7]);
+  object.standaloneTransfersTotal = reader.readLong(offsets[8]);
+  object.totalDebt = reader.readLong(offsets[9]);
+  object.totalDecreases = reader.readLong(offsets[10]);
+  object.totalIncreases = reader.readLong(offsets[11]);
+  object.totalLiquorDebt = reader.readLong(offsets[12]);
+  object.transferTipsTotal = reader.readLong(offsets[13]);
+  object.verifiedTransfersTotal = reader.readLong(offsets[14]);
   return object;
 }
 
@@ -190,11 +203,11 @@ P _shiftSnapshotDeserializeProp<P>(
     case 4:
       return (reader.readLong(offset)) as P;
     case 5:
-      return (reader.readLong(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 6:
-      return (reader.readDateTime(offset)) as P;
-    case 7:
       return (reader.readLong(offset)) as P;
+    case 7:
+      return (reader.readDateTime(offset)) as P;
     case 8:
       return (reader.readLong(offset)) as P;
     case 9:
@@ -206,6 +219,8 @@ P _shiftSnapshotDeserializeProp<P>(
     case 12:
       return (reader.readLong(offset)) as P;
     case 13:
+      return (reader.readLong(offset)) as P;
+    case 14:
       return (reader.readLong(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -739,6 +754,160 @@ extension ShiftSnapshotQueryFilter
         includeLower: includeLower,
         upper: upper,
         includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterFilterCondition>
+      reportJsonIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'reportJson',
+      ));
+    });
+  }
+
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterFilterCondition>
+      reportJsonIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'reportJson',
+      ));
+    });
+  }
+
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterFilterCondition>
+      reportJsonEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'reportJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterFilterCondition>
+      reportJsonGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'reportJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterFilterCondition>
+      reportJsonLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'reportJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterFilterCondition>
+      reportJsonBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'reportJson',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterFilterCondition>
+      reportJsonStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'reportJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterFilterCondition>
+      reportJsonEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'reportJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterFilterCondition>
+      reportJsonContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'reportJson',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterFilterCondition>
+      reportJsonMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'reportJson',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterFilterCondition>
+      reportJsonIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'reportJson',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterFilterCondition>
+      reportJsonIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'reportJson',
+        value: '',
       ));
     });
   }
@@ -1323,6 +1492,19 @@ extension ShiftSnapshotQuerySortBy
     });
   }
 
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterSortBy> sortByReportJson() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'reportJson', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterSortBy>
+      sortByReportJsonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'reportJson', Sort.desc);
+    });
+  }
+
   QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterSortBy>
       sortByServedStandardItemsTotal() {
     return QueryBuilder.apply(this, (query) {
@@ -1529,6 +1711,19 @@ extension ShiftSnapshotQuerySortThenBy
     });
   }
 
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterSortBy> thenByReportJson() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'reportJson', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterSortBy>
+      thenByReportJsonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'reportJson', Sort.desc);
+    });
+  }
+
   QueryBuilder<ShiftSnapshot, ShiftSnapshot, QAfterSortBy>
       thenByServedStandardItemsTotal() {
     return QueryBuilder.apply(this, (query) {
@@ -1689,6 +1884,13 @@ extension ShiftSnapshotQueryWhereDistinct
     });
   }
 
+  QueryBuilder<ShiftSnapshot, ShiftSnapshot, QDistinct> distinctByReportJson(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'reportJson', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<ShiftSnapshot, ShiftSnapshot, QDistinct>
       distinctByServedStandardItemsTotal() {
     return QueryBuilder.apply(this, (query) {
@@ -1788,6 +1990,12 @@ extension ShiftSnapshotQueryProperty
   QueryBuilder<ShiftSnapshot, int, QQueryOperations> netProfitProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'netProfit');
+    });
+  }
+
+  QueryBuilder<ShiftSnapshot, String?, QQueryOperations> reportJsonProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'reportJson');
     });
   }
 

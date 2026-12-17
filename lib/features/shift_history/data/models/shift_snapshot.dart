@@ -39,4 +39,10 @@ class ShiftSnapshot {
   late int totalDebt;
   late int availableBalance;
   late int netProfit;
+
+  // ── Reporte de ventas ─────────────────────────────────────────────────────
+
+  /// `ShiftReport` serializado a JSON (qué se vendió, cómo se cobró, por mesa).
+  /// Null en turnos guardados antes de que existiera el reporte.
+  String? reportJson;
 }

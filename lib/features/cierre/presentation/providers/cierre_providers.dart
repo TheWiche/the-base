@@ -5,6 +5,7 @@ import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../../orders/presentation/providers/order_providers.dart';
 import '../../data/repositories/cierre_repository_impl.dart';
 import '../../domain/entities/cierre_blocker.dart';
+import '../../domain/entities/shift_report.dart';
 import '../../domain/repositories/i_cierre_repository.dart';
 import '../../domain/usecases/finalize_shift_usecase.dart';
 
@@ -17,6 +18,14 @@ final cierreRepositoryProvider = Provider<ICierreRepository>(
 final finalizeShiftUseCaseProvider = Provider<FinalizeShiftUseCase>(
   (ref) => FinalizeShiftUseCase(ref.read(cierreRepositoryProvider)),
 );
+
+// ── Live sales report ─────────────────────────────────────────────────────────
+
+/// Sales report of the running shift, rebuilt on every write to the operational
+/// collections. Shown in the Cierre preview (same data the snapshot will save).
+final shiftReportProvider = StreamProvider.autoDispose<ShiftReport>((ref) {
+  return ref.read(cierreRepositoryProvider).watchShiftReport();
+});
 
 // ── Derived count providers ────────────────────────────────────────────────────
 
@@ -55,6 +64,12 @@ final cierreValidationProvider = Provider<CierreValidationResult>((ref) {
 
   final blockers = <CierreBlocker>[];
 
+  // Never evaluate blockers on half-loaded data.
+  final isLoading = ref.watch(baseWalletProvider).isLoading ||
+      ref.watch(pendingRadarItemsProvider).isLoading ||
+      ref.watch(activeSessionsProvider).isLoading ||
+      ref.watch(allTransferReceiptsProvider).isLoading;
+
   // Block #0: Shift not initialized or no valid movements recorded.
   final summary = ref.watch(baseWalletProvider).valueOrNull;
   final hasValidMovements = hasBase && (summary?.transactions.isNotEmpty ?? false);
@@ -77,6 +92,6 @@ final cierreValidationProvider = Provider<CierreValidationResult>((ref) {
     ));
   }
 
-  return CierreValidationResult(blockers: blockers);
+  return CierreValidationResult(blockers: blockers, isLoading: isLoading);
 });
 
