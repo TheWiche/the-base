@@ -6,13 +6,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/errors/result.dart';
 import '../../domain/catalog_sync.dart';
+import '../../domain/legacy_seed_names.dart';
 import '../../domain/repositories/i_product_repository.dart';
 
 /// Dónde vive el `catalog.json` oficial: el mismo archivo que sirve la PWA.
 const String kCatalogUrl = 'https://the-base-pwa.pages.dev/catalog.json';
 
+/// `catalog.json` empaquetado en la app (copia del de la PWA) para el primer arranque.
+const String kBundledCatalogAsset = 'assets/catalog/catalog.json';
+
 const _kSeedVersionKey = 'thebase_seed_v';
-const _kCatalogVersionKey = 'thebase_catalog_version';
+const kCatalogVersionKey = 'thebase_catalog_version';
+
+/// Marca que ya se limpiaron los productos de fábrica de versiones anteriores.
+const kLegacyPurgedKey = 'thebase_legacy_seed_purged';
 const _kSignatureKey = 'thebase_catalog_signature';
 const _kLastSyncKey = 'thebase_catalog_synced_at';
 
@@ -66,7 +73,7 @@ class CatalogSyncService {
 
   CatalogSyncInfo get info {
     final seed = prefs.getInt(_kSeedVersionKey) ?? 0;
-    final remote = prefs.getInt(_kCatalogVersionKey) ?? 0;
+    final remote = prefs.getInt(kCatalogVersionKey) ?? 0;
     final at = prefs.getInt(_kLastSyncKey);
     return CatalogSyncInfo(
       installedVersion: seed > remote ? seed : remote,
@@ -109,8 +116,11 @@ class CatalogSyncService {
   Future<CatalogSyncOutcome> _apply(RemoteCatalogPayload payload, {required bool force}) async {
     final current = info.installedVersion;
     final signature = payload.signature;
-    final shouldRun =
-        force || payload.version > current || prefs.getString(_kSignatureKey) != signature;
+    final purgeLegacy = !(prefs.getBool(kLegacyPurgedKey) ?? false);
+    final shouldRun = force ||
+        purgeLegacy ||
+        payload.version > current ||
+        prefs.getString(_kSignatureKey) != signature;
     if (!shouldRun) return CatalogUpToDate(current);
 
     final existing = await repository.watchAll().first;
@@ -119,19 +129,35 @@ class CatalogSyncService {
     final saved = await repository.bulkUpsert([...merge.toUpdate, ...merge.toAdd]);
     if (saved case Err(:final failure)) return CatalogSyncError(failure.message);
 
+    var removed = 0;
+    if (purgeLegacy) {
+      final official = {for (final p in payload.products) normalizeCatalogKey(p.name)};
+      for (final p in existing) {
+        final key = normalizeCatalogKey(p.name);
+        if (!kLegacySeedNames.contains(key) || official.contains(key)) continue;
+        final deleted = await repository.deleteProduct(p.id);
+        if (deleted is Ok) removed++;
+      }
+      await prefs.setBool(kLegacyPurgedKey, true);
+    }
+
     if (merge.categoriesUpdated) writeCategoryOrder(merge.nextCategoryOrder);
     final version = payload.version > current ? payload.version : current;
-    await prefs.setInt(_kCatalogVersionKey, version);
+    await prefs.setInt(kCatalogVersionKey, version);
     await prefs.setString(_kSignatureKey, signature);
     await prefs.setInt(_kLastSyncKey, _clock().millisecondsSinceEpoch);
 
-    if (merge.updatedCount == 0 && merge.addedCount == 0 && !merge.categoriesUpdated) {
+    if (merge.updatedCount == 0 &&
+        merge.addedCount == 0 &&
+        removed == 0 &&
+        !merge.categoriesUpdated) {
       return CatalogUpToDate(version);
     }
     return CatalogUpdated(
       version: version,
       updatedCount: merge.updatedCount,
       addedCount: merge.addedCount,
+      removedCount: removed,
     );
   }
 }

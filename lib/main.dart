@@ -17,6 +17,7 @@ import 'features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'features/orders/data/models/order_item.dart';
 import 'features/orders/presentation/providers/order_providers.dart';
 import 'features/products/data/repositories/product_repository_impl.dart';
+import 'features/products/presentation/widgets/catalog_auto_sync.dart';
 import 'features/tables/data/models/table_session.dart';
 
 Future<void> main() async {
@@ -45,12 +46,6 @@ Future<void> main() async {
 
   await IsarService.initialize();
   await ProductRepositoryImpl().seedIfEmpty();
-  await ProductRepositoryImpl().seedMigrateV2();
-  await ProductRepositoryImpl().seedMigrateV3();
-  await ProductRepositoryImpl().seedMigrateV4();
-  await ProductRepositoryImpl().seedMigrateV5();
-  await ProductRepositoryImpl().seedMigrateV6();
-  await ProductRepositoryImpl().seedMigrateV7();
   await _cleanupDummyTables();
   await _migrateTableCounter();
   await NotificationService.initialize();
@@ -129,18 +124,20 @@ class TheBaseApp extends ConsumerWidget {
       ),
     );
 
-    return _NotificationListenerWidget(
-      child: MaterialApp.router(
-        title: 'The Base',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: themeMode,
-        // Remove Android's stretch-overscroll effect. Its shader (saveLayer /
-        // ImageFilter over the scrollable content) renders as a gray block on
-        // Impeller + MIUI GPU drivers, making lists look broken/infinite.
-        scrollBehavior: const _NoStretchScrollBehavior(),
-        routerConfig: router,
+    return CatalogAutoSync(
+      child: _NotificationListenerWidget(
+        child: MaterialApp.router(
+          title: 'The Base',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: themeMode,
+          // Remove Android's stretch-overscroll effect. Its shader (saveLayer /
+          // ImageFilter over the scrollable content) renders as a gray block on
+          // Impeller + MIUI GPU drivers, making lists look broken/infinite.
+          scrollBehavior: const _NoStretchScrollBehavior(),
+          routerConfig: router,
+        ),
       ),
     );
   }

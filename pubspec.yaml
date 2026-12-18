@@ -61,6 +61,7 @@ flutter:
   assets:
     - assets/logo/
     - assets/icon/
+    - assets/catalog/
   # Tipografías empaquetadas localmente — la app es offline-first y no debe
   # depender de la red para descargar Nunito/Space Mono en el primer arranque
   # (que es lo que hace google_fonts por defecto).

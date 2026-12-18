@@ -1,0 +1,143 @@
+{
+  "version": 8,
+  "updatedAt": "2026-11-26",
+  "categoryOrder": [
+    "Granizados",
+    "Fría's",
+    "Micheladas",
+    "Sodas",
+    "Cocteles Paletas",
+    "Mojitos",
+    "Sangría",
+    "Otros",
+    "Vinos",
+    "Licores",
+    "Descorche"
+  ],
+  "products": [
+    { "name": "Smirnoff Ice", "price": 12000, "category": "Granizados", "isLiquor": false },
+    { "name": "Smirnoff Manzana", "price": 12000, "category": "Granizados", "isLiquor": false },
+    { "name": "Smirnoff Lulo", "price": 12000, "category": "Granizados", "isLiquor": false },
+    { "name": "Smirnoff Tamarindo", "price": 12000, "category": "Granizados", "isLiquor": false },
+
+    { "name": "Club Colombia", "price": 6000, "category": "Fría's", "isLiquor": false },
+    { "name": "Águila Original", "price": 6000, "category": "Fría's", "isLiquor": false },
+    { "name": "Poker", "price": 6000, "category": "Fría's", "isLiquor": false },
+    { "name": "Heineken", "price": 6000, "category": "Fría's", "isLiquor": false },
+    { "name": "Coronita", "price": 6000, "category": "Fría's", "isLiquor": false },
+
+    {
+      "name": "Michelada de Cerveza",
+      "price": 10000,
+      "category": "Micheladas",
+      "isLiquor": false,
+      "isComposable": true,
+      "baseCategories": ["Fría's"],
+      "defaultNotes": ["Borde sal", "Sin Hielo", "Sin Borde", "Más limón"]
+    },
+    {
+      "name": "Michelada de Soda",
+      "price": 10000,
+      "category": "Micheladas",
+      "isLiquor": false,
+      "isComposable": true,
+      "baseCategories": ["Sodas"],
+      "defaultNotes": ["Borde sal", "Sin Hielo", "Sin Borde", "Más limón"]
+    },
+
+    { "name": "Bretaña", "price": 6000, "category": "Sodas", "isLiquor": false },
+    { "name": "Ginger", "price": 6000, "category": "Sodas", "isLiquor": false },
+    { "name": "Hatsu Frambuesa", "price": 6000, "category": "Sodas", "isLiquor": false },
+    { "name": "Hatsu Sandía", "price": 6000, "category": "Sodas", "isLiquor": false },
+
+    { "name": "Paleta Daiquiri Fresa", "price": 10000, "category": "Cocteles Paletas", "isLiquor": false },
+    { "name": "Paleta Margarita", "price": 10000, "category": "Cocteles Paletas", "isLiquor": false },
+    { "name": "Paleta Piña Colada", "price": 10000, "category": "Cocteles Paletas", "isLiquor": false },
+
+    {
+      "name": "Fresa",
+      "price": 16000,
+      "category": "Mojitos",
+      "isLiquor": false,
+      "defaultNotes": ["Poco hielo", "Sin Hierbabuena", "Doble shot"]
+    },
+    {
+      "name": "Lulo",
+      "price": 16000,
+      "category": "Mojitos",
+      "isLiquor": false,
+      "defaultNotes": ["Poco hielo", "Sin Hierbabuena", "Doble shot"]
+    },
+    {
+      "name": "Maracuyá",
+      "price": 16000,
+      "category": "Mojitos",
+      "isLiquor": false,
+      "defaultNotes": ["Sin alcohol", "Poco hielo", "Sin Hierbabuena", "Doble shot"]
+    },
+    {
+      "name": "Mango",
+      "price": 16000,
+      "category": "Mojitos",
+      "isLiquor": false,
+      "defaultNotes": ["Poco hielo", "Sin Hierbabuena", "Doble shot"]
+    },
+    {
+      "name": "Corozo",
+      "price": 16000,
+      "category": "Mojitos",
+      "isLiquor": false,
+      "defaultNotes": ["Sin alcohol", "Poco hielo", "Sin Hierbabuena", "Doble shot"]
+    },
+    {
+      "name": "Tamarindo",
+      "price": 16000,
+      "category": "Mojitos",
+      "isLiquor": false,
+      "defaultNotes": ["Poco hielo", "Sin Hierbabuena", "Doble shot"]
+    },
+    {
+      "name": "Durazno",
+      "price": 16000,
+      "category": "Mojitos",
+      "isLiquor": false,
+      "defaultNotes": ["Poco hielo", "Sin Hierbabuena", "Doble shot"]
+    },
+    {
+      "name": "Piña",
+      "price": 16000,
+      "category": "Mojitos",
+      "isLiquor": false,
+      "defaultNotes": ["Poco hielo", "Sin Hierbabuena", "Doble shot"]
+    },
+    {
+      "name": "Limón",
+      "price": 16000,
+      "category": "Mojitos",
+      "isLiquor": false,
+      "defaultNotes": ["Poco hielo", "Sin Hierbabuena", "Doble shot"]
+    },
+
+    { "name": "Vino Tinto", "price": 16000, "category": "Sangría", "isLiquor": false },
+    { "name": "Vino Blanco", "price": 16000, "category": "Sangría", "isLiquor": false },
+    { "name": "Vino Rosado", "price": 16000, "category": "Sangría", "isLiquor": false },
+
+    { "name": "Cocacola", "price": 6000, "category": "Otros", "isLiquor": false },
+    { "name": "Gatorade", "price": 7000, "category": "Otros", "isLiquor": false },
+    { "name": "Agua", "price": 3000, "category": "Otros", "isLiquor": false },
+    { "name": "Limón Trozos/Tajín", "price": 3000, "category": "Otros", "isLiquor": false },
+    { "name": "Detodito", "price": 10000, "category": "Otros", "isLiquor": false },
+
+    { "name": "Vino Estoril Dulce", "price": 80000, "category": "Vinos", "isLiquor": true },
+    { "name": "Vino Isabella Blanco", "price": 80000, "category": "Vinos", "isLiquor": true },
+    { "name": "Vino Isabella Blanco Espumoso", "price": 80000, "category": "Vinos", "isLiquor": true },
+    { "name": "Vino Isabella Tinto Espumoso", "price": 80000, "category": "Vinos", "isLiquor": true },
+
+    { "name": "Botella Aguardiente", "price": 120000, "category": "Licores", "isLiquor": true },
+    { "name": "Botella Buchanan's Deluxe/Master", "price": 280000, "category": "Licores", "isLiquor": true },
+    { "name": "Botella Tequila José Cuervo", "price": 160000, "category": "Licores", "isLiquor": true },
+    { "name": "Botella Old Parr", "price": 270000, "category": "Licores", "isLiquor": true },
+
+    { "name": "Servicio de Descorche Completo", "price": 60000, "category": "Descorche", "isLiquor": true }
+  ]
+}

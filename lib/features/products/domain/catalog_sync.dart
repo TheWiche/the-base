@@ -67,11 +67,15 @@ final class CatalogUpdated extends CatalogSyncOutcome {
     required this.version,
     required this.updatedCount,
     required this.addedCount,
+    this.removedCount = 0,
   });
 
   final int version;
   final int updatedCount;
   final int addedCount;
+
+  /// Productos de fábrica antiguos eliminados por no estar en el catálogo.
+  final int removedCount;
 }
 
 final class CatalogUpToDate extends CatalogSyncOutcome {
@@ -99,7 +103,9 @@ class CatalogFormatException implements Exception {
   String toString() => message;
 }
 
-String _normalizeKey(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+/// Llave de comparación de nombres: sin espacios sobrantes y en minúsculas.
+String normalizeCatalogKey(String value) =>
+    value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
 String? _optionalString(Object? value) {
   if (value is! String) return null;
@@ -198,8 +204,8 @@ CatalogMerge mergeCatalog(
   final byNameAndCat = <String, ProductEntity>{};
   final byName = <String, List<ProductEntity>>{};
   for (final p in existing) {
-    byNameAndCat['${_normalizeKey(p.name)}::${_normalizeKey(p.category)}'] = p;
-    byName.putIfAbsent(_normalizeKey(p.name), () => []).add(p);
+    byNameAndCat['${normalizeCatalogKey(p.name)}::${normalizeCatalogKey(p.category)}'] = p;
+    byName.putIfAbsent(normalizeCatalogKey(p.name), () => []).add(p);
   }
 
   final matched = <int>{};
@@ -207,10 +213,11 @@ CatalogMerge mergeCatalog(
   final toAdd = <ProductEntity>[];
 
   for (final incoming in payload.products) {
-    final exactKey = '${_normalizeKey(incoming.name)}::${_normalizeKey(incoming.category)}';
+    final exactKey =
+        '${normalizeCatalogKey(incoming.name)}::${normalizeCatalogKey(incoming.category)}';
     var match = byNameAndCat[exactKey];
     if (match != null && matched.contains(match.id)) match = null;
-    match ??= (byName[_normalizeKey(incoming.name)] ?? const <ProductEntity>[])
+    match ??= (byName[normalizeCatalogKey(incoming.name)] ?? const <ProductEntity>[])
         .where((c) => !matched.contains(c.id))
         .firstOrNull;
 

@@ -60,6 +60,14 @@ class _FakeRepo implements IProductRepository {
     return const Ok(null);
   }
 
+  final deleted = <int>[];
+
+  @override
+  Future<Result<void>> deleteProduct(int productId) async {
+    deleted.add(productId);
+    return const Ok(null);
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -249,6 +257,42 @@ void main() {
       body = jsonEncode({'version': 3});
       final noProducts = await build().sync();
       expect((noProducts as CatalogSyncError).message, contains('"products"'));
+    });
+
+    test('retira los productos de fábrica antiguos una sola vez', () async {
+      repo.products = [
+        _p(1, 'Granizado Curacao', 12000, 'Granizados'),
+        _p(2, 'Mojito', 14000, 'Mojitos'),
+        _p(3, 'Mi especial', 9000, 'Otros'),
+        _p(4, 'Cerveza Poker', 6000, 'Fría\'s'),
+      ];
+      final service = build();
+      final res = await service.sync() as CatalogUpdated;
+      expect(res.removedCount, 2);
+      expect(repo.deleted, [1, 4]);
+      expect(prefs.getBool(kLegacyPurgedKey), isTrue);
+
+      repo.deleted.clear();
+      await service.sync(force: true);
+      expect(repo.deleted, isEmpty);
+    });
+
+    test('no retira un producto de fábrica si el catálogo lo incluye', () async {
+      repo.products = [_p(1, 'Mojito', 14000, 'Mojitos')];
+      body = jsonEncode(_json(products: [
+        {'name': 'Mojito', 'price': 15000, 'category': 'Mojitos'},
+      ]));
+      await prefs.setBool(kLegacyPurgedKey, false);
+      final res = await build().sync();
+      expect(repo.deleted, isEmpty);
+      expect(res, isA<CatalogUpdated>());
+    });
+
+    test('el catálogo empaquetado en la app es válido', () {
+      final text = File('assets/catalog/catalog.json').readAsStringSync();
+      final payload = parseRemoteCatalog(jsonDecode(text));
+      expect(payload.products.length, greaterThan(30));
+      expect(payload.categoryOrder, isNotEmpty);
     });
 
     test('un fallo al guardar no marca la versión como instalada', () async {

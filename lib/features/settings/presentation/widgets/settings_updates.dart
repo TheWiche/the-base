@@ -114,6 +114,7 @@ class _CatalogSectionState extends ConsumerState<CatalogSection> {
           final parts = [
             if (res.updatedCount > 0) '${res.updatedCount} actualizados',
             if (res.addedCount > 0) '${res.addedCount} nuevos',
+            if (res.removedCount > 0) '${res.removedCount} retirados',
           ];
           AppToast.successOn(
             overlay,

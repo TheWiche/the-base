@@ -42,7 +42,7 @@ class AddItemCategoryStrip extends StatelessWidget {
     if (expanded) {
       // Todas las categorías a la vista (con tope de altura y scroll vertical).
       return ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 136),
+        constraints: const BoxConstraints(maxHeight: 224),
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
           child: Align(
@@ -153,6 +153,7 @@ class AddItemCategoryStrip extends StatelessWidget {
             ),
           ),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Icon(categoryIconFor(icons, cat), size: 15, color: fg),
               const SizedBox(width: 6),
