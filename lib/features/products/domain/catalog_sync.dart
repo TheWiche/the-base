@@ -1,0 +1,271 @@
+import 'dart:convert';
+
+import 'entities/product_entity.dart';
+
+/// Catálogo remoto (`catalog.json` de la PWA): versión, orden de categorías y
+/// productos oficiales. Se valida igual que `parseRemoteCatalogPayload`.
+class RemoteCatalogPayload {
+  const RemoteCatalogPayload({
+    required this.version,
+    required this.products,
+    this.categoryOrder,
+  });
+
+  final int version;
+  final List<String>? categoryOrder;
+
+  /// Productos ya normalizados (`id` 0 = aún sin guardar).
+  final List<ProductEntity> products;
+
+  /// Firma estable del contenido (versión + orden + productos).
+  String get signature {
+    final canonical = jsonEncode({
+      'version': version,
+      'categoryOrder': categoryOrder ?? const <String>[],
+      'products': [
+        for (final p in products)
+          [
+            p.name,
+            p.price,
+            p.category,
+            p.subcategory,
+            p.isLiquor,
+            p.isAvailable,
+            p.isComposable,
+            p.baseCategories,
+            p.defaultNotes,
+          ],
+      ],
+    });
+    return '$version:${_fnv1a64(canonical)}';
+  }
+}
+
+/// Dos pasadas de FNV-1a de 32 bits (semillas distintas) en hexadecimal:
+/// suficiente para detectar cambios de contenido.
+String _fnv1a64(String input) {
+  final bytes = utf8.encode(input);
+  String run(int seed) {
+    var hash = seed;
+    for (final unit in bytes) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0xFFFFFFFF;
+    }
+    return hash.toRadixString(16).padLeft(8, '0');
+  }
+
+  return run(0x811c9dc5) + run(0x9747b28c);
+}
+
+/// Resultado de una sincronización (`CatalogSyncOutcome` de la PWA).
+sealed class CatalogSyncOutcome {
+  const CatalogSyncOutcome();
+}
+
+final class CatalogUpdated extends CatalogSyncOutcome {
+  const CatalogUpdated({
+    required this.version,
+    required this.updatedCount,
+    required this.addedCount,
+  });
+
+  final int version;
+  final int updatedCount;
+  final int addedCount;
+}
+
+final class CatalogUpToDate extends CatalogSyncOutcome {
+  const CatalogUpToDate(this.version);
+
+  final int version;
+}
+
+final class CatalogOffline extends CatalogSyncOutcome {
+  const CatalogOffline();
+}
+
+final class CatalogSyncError extends CatalogSyncOutcome {
+  const CatalogSyncError(this.message);
+
+  final String message;
+}
+
+class CatalogFormatException implements Exception {
+  const CatalogFormatException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+String _normalizeKey(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
+String? _optionalString(Object? value) {
+  if (value is! String) return null;
+  final t = value.trim();
+  return t.isEmpty ? null : t;
+}
+
+List<String> _stringList(Object? value) => value is List
+    ? [
+        for (final e in value)
+          if ('$e'.trim().isNotEmpty) '$e'.trim(),
+      ]
+    : <String>[];
+
+ProductEntity? _normalizeProduct(Object? raw) {
+  if (raw is! Map) return null;
+  final name = _optionalString(raw['name']);
+  final price = raw['price'] is num ? (raw['price'] as num) : num.tryParse('${raw['price']}');
+  if (name == null || price == null || !price.isFinite || price < 0) return null;
+  return ProductEntity(
+    id: 0,
+    name: name,
+    price: price.truncate(),
+    category: _optionalString(raw['category']) ?? 'Otros',
+    subcategory: _optionalString(raw['subcategory']),
+    isLiquor: raw['isLiquor'] == true,
+    isAvailable: raw['isAvailable'] != false,
+    isComposable: raw['isComposable'] == true,
+    baseCategories: _stringList(raw['baseCategories']),
+    defaultNotes: _stringList(raw['defaultNotes']),
+  );
+}
+
+/// Valida un JSON no confiable (`parseRemoteCatalogPayload` de la PWA).
+RemoteCatalogPayload parseRemoteCatalog(Object? raw) {
+  if (raw is! Map) throw const CatalogFormatException('Formato inválido en catalog.json');
+  final version =
+      raw['version'] is num ? (raw['version'] as num) : num.tryParse('${raw['version']}');
+  if (version == null || !version.isFinite || version < 1) {
+    throw const CatalogFormatException('catalog.json debe definir un número "version" válido');
+  }
+  final rawProducts = raw['products'];
+  if (rawProducts is! List) {
+    throw const CatalogFormatException('catalog.json debe incluir el arreglo "products"');
+  }
+  final products = [
+    for (final p in rawProducts)
+      if (_normalizeProduct(p) case final product?) product,
+  ];
+  if (products.isEmpty) {
+    throw const CatalogFormatException('catalog.json no contiene productos válidos');
+  }
+  final order = raw['categoryOrder'] is List ? _stringList(raw['categoryOrder']) : null;
+  return RemoteCatalogPayload(
+    version: version.truncate(),
+    categoryOrder: order,
+    products: products,
+  );
+}
+
+/// Resultado de combinar el catálogo remoto con el menú local.
+class CatalogMerge {
+  const CatalogMerge({
+    required this.toUpdate,
+    required this.toAdd,
+    required this.nextCategoryOrder,
+    required this.categoriesUpdated,
+  });
+
+  final List<ProductEntity> toUpdate;
+  final List<ProductEntity> toAdd;
+  final List<String> nextCategoryOrder;
+  final bool categoriesUpdated;
+
+  int get updatedCount => toUpdate.length;
+  int get addedCount => toAdd.length;
+}
+
+bool _sameList(List<String> a, List<String> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// Mezcla inteligente (`mergeCatalogIntelligently` de la PWA):
+/// - actualiza nombre, precio, categoría, licor, combinable y notas oficiales;
+/// - conserva los productos propios del mesero que no están en el catálogo;
+/// - conserva "Agotado" salvo que el catálogo remoto lo deshabilite.
+CatalogMerge mergeCatalog(
+  List<ProductEntity> existing,
+  List<String> existingCategoryOrder,
+  RemoteCatalogPayload payload,
+) {
+  final byNameAndCat = <String, ProductEntity>{};
+  final byName = <String, List<ProductEntity>>{};
+  for (final p in existing) {
+    byNameAndCat['${_normalizeKey(p.name)}::${_normalizeKey(p.category)}'] = p;
+    byName.putIfAbsent(_normalizeKey(p.name), () => []).add(p);
+  }
+
+  final matched = <int>{};
+  final toUpdate = <ProductEntity>[];
+  final toAdd = <ProductEntity>[];
+
+  for (final incoming in payload.products) {
+    final exactKey = '${_normalizeKey(incoming.name)}::${_normalizeKey(incoming.category)}';
+    var match = byNameAndCat[exactKey];
+    if (match != null && matched.contains(match.id)) match = null;
+    match ??= (byName[_normalizeKey(incoming.name)] ?? const <ProductEntity>[])
+        .where((c) => !matched.contains(c.id))
+        .firstOrNull;
+
+    if (match == null) {
+      toAdd.add(incoming);
+      continue;
+    }
+    matched.add(match.id);
+    final mergedAvailable = incoming.isAvailable ? match.isAvailable : false;
+    final changed = match.name != incoming.name ||
+        match.price != incoming.price ||
+        match.category != incoming.category ||
+        match.subcategory != incoming.subcategory ||
+        match.isLiquor != incoming.isLiquor ||
+        match.isAvailable != mergedAvailable ||
+        match.isComposable != incoming.isComposable ||
+        !_sameList(match.baseCategories, incoming.baseCategories) ||
+        !_sameList(match.defaultNotes, incoming.defaultNotes);
+    if (changed) {
+      toUpdate.add(
+        ProductEntity(
+          id: match.id,
+          name: incoming.name,
+          price: incoming.price,
+          category: incoming.category,
+          subcategory: incoming.subcategory,
+          isLiquor: incoming.isLiquor,
+          isAvailable: mergedAvailable,
+          isComposable: incoming.isComposable,
+          baseCategories: incoming.baseCategories,
+          defaultNotes: incoming.defaultNotes,
+        ),
+      );
+    }
+  }
+
+  var nextOrder = List<String>.from(existingCategoryOrder);
+  var categoriesUpdated = false;
+  final official = payload.categoryOrder;
+  if (official != null && official.isNotEmpty) {
+    final officialSet = official.toSet();
+    final merged = [
+      ...official,
+      ...existingCategoryOrder.where((c) => !officialSet.contains(c)),
+    ];
+    if (!_sameList(merged, existingCategoryOrder)) {
+      nextOrder = merged;
+      categoriesUpdated = true;
+    }
+  }
+
+  return CatalogMerge(
+    toUpdate: toUpdate,
+    toAdd: toAdd,
+    nextCategoryOrder: nextOrder,
+    categoriesUpdated: categoriesUpdated,
+  );
+}

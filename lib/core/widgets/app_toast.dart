@@ -77,6 +77,8 @@ abstract final class AppToast {
       showOn(overlay, m, type: AppToastType.success);
   static void errorOn(OverlayState? overlay, String m) =>
       showOn(overlay, m, type: AppToastType.error);
+  static void infoOn(OverlayState? overlay, String m) =>
+      showOn(overlay, m, type: AppToastType.info);
 }
 
 class _ToastWidget extends StatefulWidget {

@@ -38,6 +38,7 @@ dependencies:
   flutter_local_notifications: ^17.2.4
   lucide_icons_flutter: ^4.0.5
   package_info_plus: ^9.0.1
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

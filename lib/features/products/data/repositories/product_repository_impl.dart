@@ -639,6 +639,38 @@ final class ProductRepositoryImpl implements IProductRepository {
     }
   }
 
+  @override
+  Future<Result<void>> bulkUpsert(List<ProductEntity> products) async {
+    if (products.isEmpty) return const Ok(null);
+    try {
+      await IsarService.write((isar) async {
+        final models = <Product>[];
+        for (final e in products) {
+          final model = e.id > 0 ? await isar.products.get(e.id) : null;
+          final p = model ?? Product();
+          p
+            ..name = e.name
+            ..price = e.price
+            ..category = e.category
+            ..subcategory = e.subcategory
+            ..isLiquor = e.isLiquor
+            ..isAvailable = e.isAvailable
+            ..isComposable = e.isComposable
+            ..baseCategories = e.baseCategories
+            ..defaultNotes = e.defaultNotes;
+          models.add(p);
+        }
+        await isar.products.putAll(models);
+      });
+      return const Ok(null);
+    } catch (e, st) {
+      return Err(DatabaseFailure(
+        message: 'No se pudo actualizar el menú: $e',
+        stackTrace: st,
+      ));
+    }
+  }
+
   static String? _clean(String? s) {
     final t = s?.trim();
     return (t == null || t.isEmpty) ? null : t;

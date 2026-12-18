@@ -44,4 +44,9 @@ abstract interface class IProductRepository {
 
   /// Renombra una categoría en TODOS los productos que la usan.
   Future<Result<void>> renameCategory(String from, String to);
+
+  /// Guarda varios productos de una vez (sincronización del catálogo remoto).
+  /// Un [ProductEntity.id] de 0 crea un producto nuevo; otro id lo actualiza
+  /// completo, incluida la disponibilidad.
+  Future<Result<void>> bulkUpsert(List<ProductEntity> products);
 }

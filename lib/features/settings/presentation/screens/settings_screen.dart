@@ -17,6 +17,7 @@ import '../../../products/presentation/providers/product_providers.dart';
 import '../providers/app_info_provider.dart';
 import '../widgets/settings_dialogs.dart';
 import '../widgets/settings_section.dart';
+import '../widgets/settings_updates.dart';
 
 const _themeOrder = [ThemeMode.light, ThemeMode.dark, ThemeMode.system];
 
@@ -121,6 +122,10 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: 20),
+                const CatalogSection(),
+                const SizedBox(height: 20),
+                AppUpdateSection(installedVersion: info?.version),
                 const SizedBox(height: 20),
                 SettingsSection(
                   icon: LucideIcons.info,
