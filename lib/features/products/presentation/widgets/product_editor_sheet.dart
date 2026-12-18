@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 import '../../../../core/errors/result.dart';
 import '../../../../core/settings/category_order_provider.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/pwa_formatters.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/pwa_pill.dart';
 import '../../../../core/widgets/pwa_prompts.dart';
@@ -72,7 +73,7 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
         if (p.category == _category && p.subcategory != null) p.subcategory!,
       if (_subcategory != null) _subcategory!,
     };
-    return set.toList()..sort(_compareEs);
+    return set.toList()..sort(compareEs);
   }
 
   Future<void> _newCategory() async {
@@ -355,22 +356,6 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
       ),
     );
   }
-}
-
-/// Orden alfabético en español (sin distinguir mayúsculas ni tildes), como
-/// `localeCompare(..., 'es')` de la PWA.
-int _compareEs(String a, String b) => _fold(a).compareTo(_fold(b));
-
-String _fold(String s) {
-  const from = 'áàäâéèëêíìïîóòöôúùüûñ';
-  const to = 'aaaaeeeeiiiioooouuuun';
-  final buffer = StringBuffer();
-  for (final rune in s.toLowerCase().runes) {
-    final ch = String.fromCharCode(rune);
-    final i = from.indexOf(ch);
-    buffer.write(i >= 0 ? to[i] : ch);
-  }
-  return buffer.toString();
 }
 
 class _FieldLabel extends StatelessWidget {

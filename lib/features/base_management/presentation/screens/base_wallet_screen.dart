@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/settings/financial_settings_provider.dart';
 import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/widgets/pwa_dialog.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../providers/base_wallet_providers.dart';
 import '../widgets/decrease_base_sheet.dart';
@@ -127,9 +128,8 @@ class _BaseWalletScreenState extends ConsumerState<BaseWalletScreen> {
   }
 
   Future<bool> _showIncreaseConfirmation(int amount) async {
-    return await showDialog<bool>(
+    return await showPwaDialog<bool>(
           context: context,
-          barrierDismissible: false,
           builder: (ctx) => WalletIncreaseConfirmationDialog(
             amount: amount,
             onConfirm: () => Navigator.of(ctx).pop(true),

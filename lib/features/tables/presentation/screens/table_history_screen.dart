@@ -1,214 +1,365 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
+import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
-import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/pwa_formatters.dart';
+import '../../../../core/widgets/pwa_page_header.dart';
+import '../../../../core/widgets/pwa_search_field.dart';
 import '../../../orders/presentation/providers/order_providers.dart';
 import '../../domain/entities/table_session_entity.dart';
+import '../providers/table_history_providers.dart';
 
-/// Read-only list of closed [TableSession]s, newest first.
-/// Tapping a row opens [TableHistoryDetailScreen] for full item detail.
-class TableHistoryScreen extends ConsumerWidget {
+/// Historial de Mesas (`TableHistoryScreen` de la PWA): mesas cerradas, la más
+/// reciente primero, con búsqueda por mesa, apodo o código de factura.
+class TableHistoryScreen extends ConsumerStatefulWidget {
   const TableHistoryScreen({super.key});
 
-  static final _dateFormat = DateFormat('dd MMM yyyy · HH:mm', 'es_CO');
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sessionsAsync = ref.watch(closedSessionsProvider);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Historial de Mesas', style: AppTextStyles.headlineSmall),
-      ),
-      body: sessionsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child: Text(
-            'Error al cargar el historial.',
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.statusRed,
-            ),
-          ),
-        ),
-        data: (sessions) {
-          if (sessions.isEmpty) return const _EmptyHistoryState();
-          return ListView.separated(
-            padding: const EdgeInsets.symmetric(
-              vertical: AppDimensions.space12,
-              horizontal: AppDimensions.pagePaddingH,
-            ),
-            itemCount: sessions.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (_, i) => _HistoryStub(
-              session: sessions[i],
-              dateFormat: _dateFormat,
-              onTap: () => context.push('/tables/historial/${sessions[i].id}'),
-            ),
-          );
-        },
-      ),
-    );
-  }
+  ConsumerState<TableHistoryScreen> createState() => _TableHistoryScreenState();
 }
 
-// ── History stub ───────────────────────────────────────────────────────────────
+class _TableHistoryScreenState extends ConsumerState<TableHistoryScreen> {
+  final _controller = TextEditingController();
+  String _query = '';
 
-class _HistoryStub extends StatelessWidget {
-  const _HistoryStub({
-    required this.session,
-    required this.dateFormat,
-    required this.onTap,
-  });
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
-  final TableSessionEntity session;
-  final DateFormat dateFormat;
-  final VoidCallback onTap;
+  List<TableSessionEntity> _filter(List<TableSessionEntity> sessions) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return sessions;
+    return sessions.where((s) {
+      final mesa = 'mesa ${s.tableNumber}';
+      final apodo = (s.apodo ?? '').toLowerCase();
+      final code = (s.verificationCode ?? '').toLowerCase();
+      return mesa.contains(q) || apodo.contains(q) || code.contains(q);
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final closedLabel = session.closedAt != null
-        ? dateFormat.format(session.closedAt!)
-        : dateFormat.format(session.openedAt);
+    final sessionsAsync = ref.watch(closedSessionsProvider);
+    final sessions = sessionsAsync.valueOrNull ?? const <TableSessionEntity>[];
+    final filtered = _filter(sessions);
+    final count = sessions.length;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurfaceVariant : Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.cardBorderRadius),
-        border: Border.all(
-          color: isDark ? AppColors.darkOutline : AppColors.lightOutline,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
+    return Scaffold(
+      body: Column(
+        children: [
+          PwaPageHeader(
+            title: 'Historial de Mesas',
+            subtitle: '$count ${count == 1 ? 'mesa cerrada' : 'mesas cerradas'}',
+            onBack: () => context.canPop() ? context.pop() : context.go('/tables'),
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppDimensions.cardBorderRadius),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            'MESA ${session.tableNumber}',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w900,
-                              color: isDark ? AppColors.darkOnSurface : AppColors.lightOnSurface,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                          if (session.apodo != null) ...[
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                '"${session.apodo}"',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontStyle: FontStyle.italic,
-                                  color: isDark
-                                      ? AppColors.darkOnSurfaceVariant
-                                      : AppColors.lightOnSurfaceVariant,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            LucideIcons.lock,
-                            size: 13,
-                            color: isDark
-                                ? AppColors.darkOnSurfaceVariant
-                                : AppColors.lightOnSurfaceVariant,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            closedLabel,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: isDark
-                                  ? AppColors.darkOnSurfaceVariant
-                                  : AppColors.lightOnSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                if (sessions.isNotEmpty) ...[
+                  PwaSearchField(
+                    controller: _controller,
+                    hint: 'Buscar mesa, apodo o código de factura...',
+                    onChanged: (v) => setState(() => _query = v),
+                    onClear: () {
+                      _controller.clear();
+                      setState(() => _query = '');
+                    },
                   ),
-                ),
-                Icon(
-                  LucideIcons.chevronRight,
-                  color: isDark ? AppColors.darkOnSurfaceVariant : AppColors.lightOnSurfaceVariant,
-                ),
+                  const SizedBox(height: 12),
+                ],
+                if (sessionsAsync.isLoading)
+                  const _Message('Cargando mesas cerradas...')
+                else if (filtered.isEmpty)
+                  _EmptyCard(noSessions: sessions.isEmpty)
+                else
+                  for (var i = 0; i < filtered.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 10),
+                    HistorySessionCard(
+                      session: filtered[i],
+                      onTap: () => context.push('/tables/historial/${filtered[i].id}'),
+                    ),
+                  ],
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Message extends StatelessWidget {
+  const _Message(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 48),
+      child: Opacity(
+        opacity: 0.6,
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: 'Nunito',
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
         ),
       ),
     );
   }
 }
 
-// ── Empty state ────────────────────────────────────────────────────────────────
+class _EmptyCard extends StatelessWidget {
+  const _EmptyCard({required this.noSessions});
 
-class _EmptyHistoryState extends StatelessWidget {
-  const _EmptyHistoryState();
+  final bool noSessions;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppDimensions.pagePaddingH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              LucideIcons.history,
-              size: 72,
-              color: AppColors.brand.withValues(alpha: 0.25),
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(32),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: scheme.outline),
+      ),
+      child: Column(
+        children: [
+          Opacity(
+            opacity: 0.4,
+            child: Icon(LucideIcons.history, size: 38, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            noSessions ? 'No hay mesas cerradas aún' : 'Sin coincidencias para tu búsqueda',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Nunito',
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: scheme.onSurface,
             ),
-            const SizedBox(height: AppDimensions.space16),
-            Text(
-              'Sin historial',
-              style: AppTextStyles.headlineMedium.copyWith(
-                color: AppColors.brand,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            noSessions
+                ? 'Cuando liquides y cierres una mesa aparecerá aquí con su factura verificada.'
+                : 'Prueba buscando por número de mesa, apodo o código.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Nunito',
+              fontSize: 13,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tarjeta de una mesa cerrada en el historial.
+class HistorySessionCard extends ConsumerWidget {
+  const HistorySessionCard({super.key, required this.session, required this.onTap});
+
+  final TableSessionEntity session;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final info = ref.watch(tableHistorySummaryProvider(session.id)).valueOrNull;
+    final apodo = session.apodo?.trim();
+    final hasApodo = apodo != null && apodo.isNotEmpty;
+    final code = session.verificationCode;
+    final soft = scheme.onSurfaceVariant;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Ink(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: scheme.outline),
+            boxShadow: [
+              BoxShadow(
+                color: dark ? const Color(0x61000000) : const Color(0x0F2D2A26),
+                blurRadius: dark ? 10 : 8,
+                offset: const Offset(0, 2),
               ),
-            ),
-            const SizedBox(height: AppDimensions.space8),
-            Text(
-              'Las mesas cerradas aparecerán aquí.',
-              style: AppTextStyles.bodyLarge.copyWith(
-                color: isDark ? AppColors.darkOnSurfaceVariant : AppColors.lightOnSurfaceVariant,
+            ],
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (hasApodo) ...[
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 180),
+                            child: Text(
+                              apodo,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerLow,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'MESA ${session.tableNumber}',
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                                color: soft,
+                              ),
+                            ),
+                          ),
+                        ] else
+                          Text(
+                            'MESA ${session.tableNumber}',
+                            style: TextStyle(
+                              fontFamily: 'SpaceMono',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppColors.statusGreen.withValues(alpha: dark ? 0.16 : 0.2),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(LucideIcons.circleCheck, size: 11, color: AppColors.statusGreen),
+                              SizedBox(width: 4),
+                              Text(
+                                'CERRADA',
+                                style: TextStyle(
+                                  fontFamily: 'Nunito',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.statusGreen,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(LucideIcons.clock, size: 12, color: soft),
+                            const SizedBox(width: 4),
+                            Text(
+                              formatDateShort(session.openedAt) +
+                                  (session.closedAt != null
+                                      ? ' → ${formatTimeHHmm(session.closedAt!)}'
+                                      : ''),
+                              style: TextStyle(
+                                fontFamily: 'Nunito',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: soft,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (info != null)
+                          Text(
+                            '· ${info.itemCount} ${info.itemCount == 1 ? 'ítem' : 'ítems'}',
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: soft,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              textAlign: TextAlign.center,
-            ),
-          ],
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    (info?.total ?? 0).toCop,
+                    style: TextStyle(
+                      fontFamily: 'SpaceMono',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  if (code != null && code.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(LucideIcons.shieldCheck, size: 11, color: soft),
+                        const SizedBox(width: 4),
+                        Text(
+                          '#$code',
+                          style: TextStyle(
+                            fontFamily: 'SpaceMono',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: soft,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

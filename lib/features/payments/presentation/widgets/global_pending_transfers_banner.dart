@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/extensions/int_extensions.dart';
-import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 
@@ -40,7 +39,7 @@ class GlobalPendingTransfersBanner extends ConsumerWidget {
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.pagePaddingH,
+              horizontal: 16,
               vertical: 10,
             ),
             child: Row(
@@ -48,13 +47,13 @@ class GlobalPendingTransfersBanner extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: const BoxDecoration(
-                    color: Colors.white24,
+                    color: Color(0x40FFFFFF),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     LucideIcons.zap,
                     color: Colors.white,
-                    size: 20,
+                    size: 16,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -63,8 +62,9 @@ class GlobalPendingTransfersBanner extends ConsumerWidget {
                     '⚡ $count ${count == 1 ? "transferencia" : "transferencias"} sin mostrar en caja (${totalAmount.toCop})',
                     style: AppTextStyles.labelMedium.copyWith(
                       color: Colors.white,
+                      fontSize: 13,
                       fontWeight: FontWeight.w900,
-                      letterSpacing: 0.2,
+                      letterSpacing: 0.3,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -75,7 +75,7 @@ class GlobalPendingTransfersBanner extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -84,6 +84,7 @@ class GlobalPendingTransfersBanner extends ConsumerWidget {
                         'IR',
                         style: AppTextStyles.statusBadge.copyWith(
                           color: const Color(0xFFE65100),
+                          fontSize: 11,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -91,7 +92,7 @@ class GlobalPendingTransfersBanner extends ConsumerWidget {
                       const Icon(
                         LucideIcons.chevronRight,
                         color: Color(0xFFE65100),
-                        size: 16,
+                        size: 14,
                       ),
                     ],
                   ),

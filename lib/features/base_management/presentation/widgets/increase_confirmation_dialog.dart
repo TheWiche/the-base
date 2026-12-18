@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
-import '../../../../core/constants/app_strings.dart';
 import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
-import '../../../../core/theme/app_text_styles.dart';
 
+/// Contenido del diálogo "¿Confirmar Incremento?" (`CenterDialog` de
+/// `BaseWalletScreen` en la PWA). Se muestra dentro de `showPwaDialog`.
 class WalletIncreaseConfirmationDialog extends StatelessWidget {
   const WalletIncreaseConfirmationDialog({
     super.key,
@@ -21,95 +20,103 @@ class WalletIncreaseConfirmationDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final now = DateTime.now();
     final time =
         '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}';
 
-    return AlertDialog(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppDimensions.cardBorderRadius),
-        side: BorderSide(color: Theme.of(context).colorScheme.outline),
-      ),
-      icon: const Icon(
-        LucideIcons.trendingUp,
-        color: AppColors.primary,
-        size: AppDimensions.iconXl,
-      ),
-      title: Text(
-        '¿Confirmar Incremento?',
-        style: AppTextStyles.headlineSmall.copyWith(color: Theme.of(context).colorScheme.onSurface),
-        textAlign: TextAlign.center,
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Se agregarán ${amount.toCop} a tu base.\nEsta acción quedará registrada con la hora exacta.',
-            style: AppTextStyles.bodyMedium
-                .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-            textAlign: TextAlign.center,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Icon(LucideIcons.trendingUp, color: AppColors.primary, size: 42),
+        const SizedBox(height: 16),
+        Text(
+          '¿Confirmar Incremento?',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: 'Nunito',
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: scheme.onSurface,
           ),
-          const SizedBox(height: AppDimensions.space16),
-          Container(
-            padding: const EdgeInsets.symmetric(
-                horizontal: AppDimensions.space12, vertical: AppDimensions.space10),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Se agregarán ${amount.toCop} a tu base. Esta acción quedará registrada con la hora exacta.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: 'Nunito',
+            fontSize: 14,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(LucideIcons.clock, color: AppColors.primary, size: 16),
                 const SizedBox(width: 8),
                 Text(
                   time,
-                  style: AppTextStyles.mono.copyWith(
+                  style: const TextStyle(
+                    fontFamily: 'SpaceMono',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
                     color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: AppDimensions.space20),
-          SizedBox(
-            height: AppDimensions.buttonHeightMd,
-            child: FilledButton(
-              onPressed: () {
-                HapticFeedback.mediumImpact();
-                onConfirm();
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
-                ),
-              ),
-              child: Text(
-                AppStrings.actionConfirm,
-                style: AppTextStyles.labelLarge.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+        ),
+        const SizedBox(height: 20),
+        SizedBox(
+          height: 50,
+          child: FilledButton(
+            onPressed: () {
+              HapticFeedback.mediumImpact();
+              onConfirm();
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            child: const Text(
+              'Confirmar',
+              style: TextStyle(fontFamily: 'Nunito', fontSize: 15, fontWeight: FontWeight.w800),
             ),
           ),
-          const SizedBox(height: AppDimensions.space4),
-          TextButton(
-            onPressed: onCancel,
+        ),
+        const SizedBox(height: 8),
+        InkWell(
+          onTap: onCancel,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
-              AppStrings.actionCancel,
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              'Cancelar',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Nunito',
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ),
-        ],
-      ),
-      actions: const [],
+        ),
+      ],
     );
   }
 }

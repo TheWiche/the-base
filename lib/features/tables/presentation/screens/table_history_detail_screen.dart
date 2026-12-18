@@ -2,34 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
+import 'package:share_plus/share_plus.dart';
+
 import '../../../../core/errors/result.dart';
+import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/settings/bar_settings_provider.dart';
+import '../../../../core/settings/category_order_provider.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/master_ticket_view.dart';
+import '../../../../core/widgets/pwa_page_header.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
+import '../../../orders/domain/entities/order_item_entity.dart';
 import '../../../orders/presentation/providers/order_providers.dart';
+import '../../../orders/presentation/widgets/receipt_view.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../domain/entities/table_session_entity.dart';
 import '../widgets/history_agrupado_view.dart';
 import '../widgets/history_chrome.dart';
 import '../widgets/history_cronologico_view.dart';
+import '../widgets/reopen_table_dialog.dart';
 
-enum HistoryDetailMode {
-  agrupado,
-  cronologico,
-}
-
-/// Visor inmutable de SOLO LECTURA para cuentas cerradas ([TableStatus.closed]).
-///
-/// Dispone de:
-/// 1. Interruptor toggle superior para alternar entre:
-///    • Modo Agrupado: Consolidado de productos, métodos de pago y código de factura.
-///    • Modo Cronológico: Línea de tiempo paso a paso con hora/minuto exacto de cada evento.
-/// 2. Opción explícita en menú superior "Reabrir mesa" por si hubo un error de cobro,
-///    sin estorbar la lectura ni sugerir reactivación innecesaria.
+/// Detalle de una mesa cerrada (`TableHistoryDetailScreen` de la PWA): tiquete
+/// de solo lectura en modo agrupado o cronológico, con copiar factura y
+/// reabrir mesa por error de cobro.
 class TableHistoryDetailScreen extends ConsumerStatefulWidget {
   const TableHistoryDetailScreen({super.key, required this.sessionId});
 
@@ -40,217 +36,176 @@ class TableHistoryDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _TableHistoryDetailScreenState extends ConsumerState<TableHistoryDetailScreen> {
-  TableSessionEntity? _session;
-  HistoryDetailMode _viewMode = HistoryDetailMode.agrupado;
+  int _mode = 0; // 0 = Agrupado, 1 = Cronológico
+
+  void _back() => context.canPop() ? context.pop() : context.go('/tables/historial');
+
+  Future<void> _share(
+    TableSessionEntity session,
+    List<OrderItemEntity> items,
+    int totalAccount,
+    int totalPaid,
+  ) async {
+    final base = buildReceiptText(
+      barName: ref.read(barNameProvider),
+      tableNumber: session.tableNumber,
+      apodo: session.apodo,
+      openedAt: session.openedAt,
+      items: items,
+      grouped: _mode == 0,
+    );
+    final code = session.verificationCode;
+    final extra = [
+      '------------------------------',
+      'TOTAL CUENTA: ${totalAccount.toCop}',
+      'TOTAL PAGADO: ${totalPaid.toCop}',
+      if (code != null && code.isNotEmpty) 'FACTURA: #$code',
+      'ESTADO: CERRADA Y LIQUIDADA',
+    ].join('\n');
+    await Share.share('$base\n$extra', subject: 'Factura Mesa ${session.tableNumber}');
+  }
+
+  void _askReopen(TableSessionEntity session) {
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final router = GoRouter.of(context);
+    showReopenTableDialog(
+      context,
+      tableNumber: session.tableNumber,
+      onConfirm: () async {
+        final result = await ref.read(orderRepositoryProvider).reactivateSession(session.id);
+        if (result case Err(:final failure)) {
+          AppToast.errorOn(overlay, failure.message);
+          return false;
+        }
+        AppToast.successOn(overlay, 'Mesa ${session.tableNumber} reabierta');
+        router.go('/tables');
+        return true;
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final sessionAsync = ref.watch(sessionByIdProvider(widget.sessionId));
-    final itemsAsync = ref.watch(tableOrderProvider(widget.sessionId));
-    final paymentsAsync = ref.watch(sessionPaymentsProvider(widget.sessionId));
+    final items = ref.watch(tableOrderProvider(widget.sessionId)).valueOrNull ?? const [];
+    final payments = ref.watch(sessionPaymentsProvider(widget.sessionId)).valueOrNull ?? const [];
     final barName = ref.watch(barNameProvider);
+    final categoryOrder = ref.watch(categoryOrderProvider);
+    final scheme = Theme.of(context).colorScheme;
 
-    final sessionLive = sessionAsync.valueOrNull;
-    if (sessionLive != null) _session = sessionLive;
-    final currentSession = _session ?? sessionLive;
+    if (sessionAsync.isLoading) {
+      return Scaffold(
+        body: Column(
+          children: [
+            PwaPageHeader(title: 'Detalle de Mesa', onBack: _back),
+            const Padding(
+              padding: EdgeInsets.all(32),
+              child: Opacity(opacity: 0.6, child: Text('Cargando factura...')),
+            ),
+          ],
+        ),
+      );
+    }
 
-    final payments = paymentsAsync.valueOrNull ?? [];
+    final session = sessionAsync.valueOrNull;
+    if (session == null) {
+      return Scaffold(
+        body: Column(
+          children: [
+            PwaPageHeader(title: 'Mesa no encontrada', onBack: _back),
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Text('La sesión solicitada no existe o fue eliminada.'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final apodo = session.apodo?.trim();
+    final hasApodo = apodo != null && apodo.isNotEmpty;
+    final active = items.where((i) => !i.isCancelled);
+    final totalAccount = active.fold<int>(0, (s, i) => s + i.lineTotal);
+    final totalPaid = payments.fold<int>(0, (s, p) => s + p.netReceived);
 
     return Scaffold(
-      appBar: _buildAppBar(currentSession),
       body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── Toggle superior para alternar vista ─────────────────────
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppDimensions.pagePaddingH,
-              AppDimensions.space8,
-              AppDimensions.pagePaddingH,
-              AppDimensions.space8,
-            ),
-            child: HistoryModeToggle(
-              currentMode: _viewMode,
-              onModeChanged: (mode) {
-                setState(() => _viewMode = mode);
-              },
-            ),
-          ),
-
-          // ── Contenido del tiquete inmutable ─────────────────────────
-          Expanded(
-            child: itemsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(
-                child: Text(
-                  'Error al cargar el detalle.',
-                  style: AppTextStyles.bodyMedium.copyWith(color: AppColors.statusRed),
-                ),
+          PwaPageHeader(
+            title: hasApodo ? apodo : 'Mesa ${session.tableNumber}',
+            subtitle: hasApodo ? 'Mesa ${session.tableNumber} · Cerrada' : 'Mesa cerrada',
+            onBack: _back,
+            actions: [
+              PwaHeaderIconButton(
+                icon: LucideIcons.copy,
+                tooltip: 'Compartir o copiar factura',
+                size: 19,
+                onTap: () => _share(session, items, totalAccount, totalPaid),
               ),
-              data: (items) {
-                if (items.isEmpty && currentSession == null) {
-                  return const HistoryEmptyBody();
-                }
-
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-                  child: MasterTicketView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (currentSession != null)
-                          HistoryReceiptHeader(
-                            barName: barName,
-                            session: currentSession,
-                          ),
-                        const DashedDivider(padding: EdgeInsets.symmetric(vertical: 10)),
-                        if (_viewMode == HistoryDetailMode.agrupado)
-                          HistoryAgrupadoHistoryView(
-                            session: currentSession,
-                            items: items,
-                            payments: payments,
-                          )
-                        else
-                          HistoryCronologicoHistoryView(
-                            session: currentSession,
-                            items: items,
-                            payments: payments,
-                          ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  AppBar _buildAppBar(TableSessionEntity? session) {
-    return AppBar(
-      title: session == null
-          ? Text('Historial', style: AppTextStyles.headlineSmall)
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Mesa ${session.tableNumber}',
-                  style: AppTextStyles.headlineSmall,
-                ),
-                if (session.apodo != null && session.apodo!.isNotEmpty)
-                  Text(
-                    '"${session.apodo}"',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.brand,
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-              ],
-            ),
-      actions: [
-        if (session != null) ...[
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.space10,
-              vertical: AppDimensions.space4,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.statusGreen.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-              border: Border.all(
-                color: AppColors.statusGreen.withValues(alpha: 0.5),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(LucideIcons.lock, size: 12, color: AppColors.statusGreen),
-                const SizedBox(width: 4),
-                Text(
-                  'CERRADA',
-                  style: AppTextStyles.statusBadge.copyWith(
-                    color: AppColors.statusGreen,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          PopupMenuButton<String>(
-            icon: const Icon(LucideIcons.ellipsisVertical),
-            tooltip: 'Opciones',
-            onSelected: (val) {
-              if (val == 'reopen') _reopenTable(session);
-            },
-            itemBuilder: (ctx) => [
-              const PopupMenuItem(
-                value: 'reopen',
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.rotateCcw, color: AppColors.brand, size: 18),
-                    SizedBox(width: 8),
-                    Text('Reabrir mesa (error de cobro)'),
-                  ],
-                ),
+              PwaHeaderIconButton(
+                icon: LucideIcons.rotateCcw,
+                tooltip: 'Reabrir mesa (error de cobro)',
+                size: 19,
+                onTap: () => _askReopen(session),
               ),
             ],
           ),
-        ],
-      ],
-    );
-  }
-
-  Future<void> _reopenTable(TableSessionEntity session) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        icon: const Icon(
-          LucideIcons.rotateCcw,
-          color: AppColors.brand,
-          size: AppDimensions.iconXl,
-        ),
-        title: Text('¿Reabrir mesa ${session.tableNumber}?', style: AppTextStyles.headlineSmall),
-        content: Text(
-          'Use esta función solo si hubo un error en los pedidos o en el cobro. '
-          'La mesa volverá a estar abierta con sus pedidos y pagos calculados.',
-          style: AppTextStyles.bodyMedium,
-          textAlign: TextAlign.center,
-        ),
-        actionsAlignment: MainAxisAlignment.spaceEvenly,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton.icon(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.brand,
-              foregroundColor: const Color(0xFF1A0A00),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
+              children: [
+                PillToggle(
+                  options: const ['Modo Agrupado', 'Modo Cronológico'],
+                  selectedIndex: _mode,
+                  onChanged: (i) => setState(() => _mode = i),
+                ),
+                const SizedBox(height: 16),
+                MasterTicketView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      HistoryReceiptHeader(barName: barName, session: session),
+                      const DashedDivider(padding: EdgeInsets.symmetric(vertical: 12)),
+                      if (_mode == 0)
+                        HistoryAgrupadoView(
+                          items: items,
+                          payments: payments,
+                          categoryOrder: categoryOrder,
+                        )
+                      else
+                        HistoryCronologicoView(
+                          events: buildHistoryTimeline(session, items, payments),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _askReopen(session),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: scheme.surface,
+                      foregroundColor: AppColors.primary,
+                      side: BorderSide(color: scheme.outline),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const Icon(LucideIcons.rotateCcw, size: 17),
+                    label: const Text(
+                      'Reabrir mesa (error de cobro)',
+                      style: TextStyle(
+                        fontFamily: 'Nunito',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            icon: const Icon(LucideIcons.rotateCcw),
-            label: const Text('REABRIR MESA'),
           ),
         ],
       ),
     );
-
-    if (confirmed != true || !mounted) return;
-
-    final result = await ref.read(orderRepositoryProvider).reactivateSession(session.id);
-
-    if (!mounted) return;
-
-    if (result case Err(:final failure)) {
-      AppToast.error(context, failure.message);
-    } else {
-      AppToast.success(context, 'Mesa reabierta correctamente');
-      context.go('/tables');
-    }
   }
 }
-
-// ── Selector toggle de modo (Agrupado vs. Cronológico) ─────────────────────────

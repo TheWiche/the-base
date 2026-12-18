@@ -77,3 +77,19 @@ String formatThousandsDots(String raw) {
 
 /// Solo los dígitos de [raw] como entero (`'1.500'` -> 1500; vacío -> 0).
 int parseDigits(String raw) => int.tryParse(raw.replaceAll(RegExp(r'\D'), '')) ?? 0;
+
+/// Orden alfabético en español (sin distinguir mayúsculas ni tildes), como
+/// `localeCompare(..., 'es')` de la PWA.
+int compareEs(String a, String b) => foldAccents(a).compareTo(foldAccents(b));
+
+String foldAccents(String s) {
+  const from = 'áàäâéèëêíìïîóòöôúùüûñ';
+  const to = 'aaaaeeeeiiiioooouuuun';
+  final buffer = StringBuffer();
+  for (final rune in s.toLowerCase().runes) {
+    final ch = String.fromCharCode(rune);
+    final i = from.indexOf(ch);
+    buffer.write(i >= 0 ? to[i] : ch);
+  }
+  return buffer.toString();
+}
