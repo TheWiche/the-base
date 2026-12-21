@@ -6,6 +6,7 @@ import '../../../../core/errors/failures.dart';
 import '../../../../core/errors/result.dart';
 import '../../../base_management/data/models/waiter_base_transaction.dart';
 import '../../../base_management/domain/entities/base_transaction_entity.dart';
+import '../../../base_management/domain/liquor_charges.dart';
 import '../../../billing/data/models/payment_receipt.dart';
 import '../../../tables/data/models/table_session.dart';
 import '../../../tables/domain/entities/table_session_entity.dart';
@@ -275,6 +276,22 @@ final class OrderRepositoryImpl implements IOrderRepository {
     }
   }
 
+  /// Books the debt change of a liquor line that is cancelled (negative) or
+  /// restored (positive). Must run inside an open write transaction.
+  Future<void> _putLiquorAdjustment(
+    Isar db,
+    OrderItem item, {
+    required bool cancelled,
+  }) async {
+    final label = '${item.productName} ×${item.quantity}';
+    final adjustment = WaiterBaseTransaction()
+      ..type = TransactionType.liquorAdjustment
+      ..amount = (cancelled ? -1 : 1) * item.price * item.quantity
+      ..timestamp = DateTime.now()
+      ..note = cancelled ? '$liquorCancelPrefix$label' : label;
+    await db.waiterBaseTransactions.put(adjustment);
+  }
+
   @override
   Future<Result<OrderItemEntity>> cancelItem(int itemId) async {
     try {
@@ -301,10 +318,146 @@ final class OrderRepositoryImpl implements IOrderRepository {
 
       await IsarService.write((db) async {
         await db.orderItems.put(model);
+        // A cancelled bottle gives its debt back, in the same transaction.
+        if (model.category == ProductCategory.liquor) {
+          await _putLiquorAdjustment(db, model, cancelled: true);
+        }
       });
 
       debugPrint('[OrderRepo] Item #$itemId cancelled.');
       return Ok(model.toEntity());
+    } on IsarError catch (e, st) {
+      return Err(DatabaseFailure(message: e.message, stackTrace: st));
+    } catch (e, st) {
+      return Err(DatabaseFailure(message: e.toString(), stackTrace: st));
+    }
+  }
+
+  // ── Editing an item already on a table ─────────────────────────────────────
+
+  /// Why [item] cannot be edited, or null when it can: on an open table, not
+  /// paid, not cancelled.
+  Future<Failure?> _editBlocker(OrderItem? item) async {
+    if (item == null) return const NotFoundFailure(message: 'Ítem no encontrado.');
+    if (item.status == OrderItemStatus.cancelled) {
+      return const BusinessRuleFailure(message: 'Este ítem está cancelado.');
+    }
+    if (item.isPaid) {
+      return const BusinessRuleFailure(
+        message: 'Este ítem ya fue pagado y no puede modificarse.',
+      );
+    }
+    final session = await _db.tableSessions.get(item.tableSessionId);
+    if (session == null || session.status == TableStatus.closed) {
+      return const BusinessRuleFailure(message: 'La mesa ya está cerrada.');
+    }
+    return null;
+  }
+
+  @override
+  Future<Result<void>> changeItemQuantity(int itemId, int quantity) async {
+    if (quantity < 1) {
+      return const Err(BusinessRuleFailure(message: 'La cantidad debe ser al menos 1.'));
+    }
+    try {
+      final item = await _db.orderItems.get(itemId);
+      final blocker = await _editBlocker(item);
+      if (blocker != null) return Err(blocker);
+      final line = item!;
+      final diff = quantity - line.quantity;
+      if (diff == 0) return const Ok(null);
+
+      final now = DateTime.now();
+      final session = await _db.tableSessions.get(line.tableSessionId);
+
+      await IsarService.write((db) async {
+        if (diff > 0 && line.status == OrderItemStatus.delivered) {
+          // Already served: the extra units are a new order and must show up
+          // in Pedidos again.
+          final extra = OrderItem()
+            ..tableSessionId = line.tableSessionId
+            ..productName = line.productName
+            ..productCatalogId = line.productCatalogId
+            ..price = line.price
+            ..quantity = diff
+            ..category = line.category
+            ..orderedAt = now
+            ..status = OrderItemStatus.pending
+            ..isPaid = false
+            ..note = line.note
+            ..menuCategory = line.menuCategory
+            ..subcategory = line.subcategory;
+          extra.id = await db.orderItems.put(extra);
+          extra.tableSession.value = session;
+          await extra.tableSession.save();
+        } else {
+          line.quantity = quantity;
+          await db.orderItems.put(line);
+        }
+
+        if (line.category == ProductCategory.liquor) {
+          final label = '${line.productName} ×${diff.abs()}';
+          await db.waiterBaseTransactions.put(
+            WaiterBaseTransaction()
+              ..type = TransactionType.liquorAdjustment
+              ..amount = line.price * diff
+              ..timestamp = now
+              ..note = diff < 0 ? '$liquorCancelPrefix$label' : label,
+          );
+        }
+      });
+
+      debugPrint('[OrderRepo] Item #$itemId quantity → $quantity.');
+      return const Ok(null);
+    } on IsarError catch (e, st) {
+      return Err(DatabaseFailure(message: e.message, stackTrace: st));
+    } catch (e, st) {
+      return Err(DatabaseFailure(message: e.toString(), stackTrace: st));
+    }
+  }
+
+  @override
+  Future<Result<void>> updateItemNote(int itemId, String note) async {
+    try {
+      final item = await _db.orderItems.get(itemId);
+      final blocker = await _editBlocker(item);
+      if (blocker != null) return Err(blocker);
+      final clean = note.trim();
+      item!.note = clean.isEmpty ? null : clean;
+      await IsarService.write((db) async {
+        await db.orderItems.put(item);
+      });
+      return const Ok(null);
+    } on IsarError catch (e, st) {
+      return Err(DatabaseFailure(message: e.message, stackTrace: st));
+    } catch (e, st) {
+      return Err(DatabaseFailure(message: e.toString(), stackTrace: st));
+    }
+  }
+
+  @override
+  Future<Result<void>> moveItem(int itemId, int targetSessionId) async {
+    try {
+      final item = await _db.orderItems.get(itemId);
+      final blocker = await _editBlocker(item);
+      if (blocker != null) return Err(blocker);
+      final target = await _db.tableSessions.get(targetSessionId);
+      if (target == null) {
+        return const Err(NotFoundFailure(message: 'Mesa no encontrada.'));
+      }
+      if (target.status == TableStatus.closed) {
+        return const Err(BusinessRuleFailure(message: 'Esa mesa ya está cerrada.'));
+      }
+      final line = item!;
+      await IsarService.write((db) async {
+        line.tableSessionId = targetSessionId;
+        await db.orderItems.put(line);
+        // Billing totals are read through the session link, so move it too.
+        line.tableSession.value = target;
+        await line.tableSession.save();
+      });
+      debugPrint('[OrderRepo] Item #$itemId moved to session $targetSessionId.');
+      return const Ok(null);
     } on IsarError catch (e, st) {
       return Err(DatabaseFailure(message: e.message, stackTrace: st));
     } catch (e, st) {
@@ -329,6 +482,10 @@ final class OrderRepositoryImpl implements IOrderRepository {
 
       await IsarService.write((db) async {
         await db.orderItems.put(model);
+        // Undoing the cancel owes the bottle again.
+        if (model.category == ProductCategory.liquor) {
+          await _putLiquorAdjustment(db, model, cancelled: false);
+        }
       });
 
       debugPrint('[OrderRepo] Item #$itemId un-cancelled (Deshacer).');

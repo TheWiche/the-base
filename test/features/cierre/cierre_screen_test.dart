@@ -135,7 +135,7 @@ void main() {
 
     expect(find.text('Mesas con Saldo Pendiente'), findsOneWidget);
     expect(find.textContaining('1 mesa abierta: Terraza · M3.'), findsOneWidget);
-    expect(find.text('Pedidos Pendientes en el Radar'), findsOneWidget);
+    expect(find.text('Pedidos sin entregar'), findsOneWidget);
     expect(find.textContaining('2 ítems pendientes sin entregar'), findsOneWidget);
 
     final button =

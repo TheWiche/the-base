@@ -187,14 +187,14 @@ class _InicioScreenState extends ConsumerState<InicioScreen> with SingleTickerPr
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppDimensions.pagePaddingH,
                 ),
+                // Without a shift this screen is not reachable (see the shell),
+                // so there is nothing to offer here.
                 child: hasShift
                     ? InicioThumbZoneActions(
                         isDark: isDark,
-                        openTables: openTables,
-                        radarCount: radarCount,
                         onNewTable: _openNewTable,
                       )
-                    : const InicioNoShiftEmptyStateActions(),
+                    : const SizedBox.shrink(),
               ),
             ),
           ),

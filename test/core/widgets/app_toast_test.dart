@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 import 'package:the_base/core/widgets/app_toast.dart';
 
 Future<BuildContext> _pump(WidgetTester tester) async {
@@ -52,7 +51,7 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
-  testWidgets('X closes the toast and the action runs once', (tester) async {
+  testWidgets('tapping the toast closes it and the action runs once', (tester) async {
     final ctx = await _pump(tester);
     var calls = 0;
     AppToast.success(ctx, 'Hecho', actionLabel: 'Deshacer', onAction: () => calls++);
@@ -65,7 +64,7 @@ void main() {
 
     AppToast.info(ctx, 'Otro');
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.byIcon(LucideIcons.x));
+    await tester.tap(find.text('Otro'));
     await tester.pump();
     expect(find.text('Otro'), findsNothing);
   });

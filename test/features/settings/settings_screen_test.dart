@@ -99,7 +99,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
 
       expect(container.read(barNameProvider), 'LA ESQUINA');
-      expect(find.text('Nombre del bar actualizado'), findsOneWidget);
+      expect(find.text('Nombre del bar actualizado'), findsNothing);
       await _drainToast(tester);
     });
 
@@ -133,7 +133,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
 
       expect(container.read(financialSettingsProvider).baseAmount, 250000);
-      expect(find.text('Base inicial predeterminada actualizada'), findsOneWidget);
+      expect(find.text('Base inicial predeterminada actualizada'), findsNothing);
       await _drainToast(tester);
     });
 

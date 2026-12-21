@@ -52,7 +52,7 @@ class OrderReceiptBody extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Toca cualquier producto del tiquete para repetir o cancelar',
+            'Toca un producto del tiquete para editarlo, moverlo o cancelarlo',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Nunito',

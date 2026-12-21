@@ -88,7 +88,6 @@ class _TablesScreenState extends ConsumerState<TablesScreen> {
                     color: AppColors.primary,
                     onTap: () => context.push('/tables/historial'),
                   ),
-                  TablesMenuButton(onTap: () => context.push('/products')),
                 ],
               ),
               Expanded(

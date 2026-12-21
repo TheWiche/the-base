@@ -20,7 +20,8 @@ final class BaseTransactionEntity {
   final int id;
   final TransactionType type;
 
-  /// Amount in COP. Always a positive integer — [type] carries the sign semantics.
+  /// Amount in COP. Positive, except a [TransactionType.liquorAdjustment] that
+  /// gives back a cancelled or reduced bottle, which is negative.
   final int amount;
 
   /// Exact timestamp. Required by business rule for increase audit trail.
@@ -30,11 +31,14 @@ final class BaseTransactionEntity {
 
   // ── Display helpers (presentation-layer only, no business logic) ──────────
 
+  /// Amount to print next to [displayPrefix], never negative.
+  int get displayAmount => amount.abs();
+
   String get displayLabel => switch (type) {
         TransactionType.initial => 'Base Inicial',
         TransactionType.increase => 'Incremento de Base',
         TransactionType.decrease => 'Reducción de Base',
-        TransactionType.liquorAdjustment => 'Deuda por Licor',
+        TransactionType.liquorAdjustment => amount < 0 ? 'Licor cancelado' : 'Deuda por Licor',
         TransactionType.liquorSettlement => 'Pago Licor en Caja',
       };
 
@@ -42,7 +46,8 @@ final class BaseTransactionEntity {
         TransactionType.initial => '+',
         TransactionType.increase => '+',
         TransactionType.decrease => '−',
-        TransactionType.liquorAdjustment => '+', // adds to debt, displayed positive
+        // Adds to debt (+); a negative adjustment is a cancelled bottle (−).
+        TransactionType.liquorAdjustment => amount < 0 ? '−' : '+',
         TransactionType.liquorSettlement => '−', // reduces liquor debt
       };
 
@@ -50,7 +55,8 @@ final class BaseTransactionEntity {
         TransactionType.initial => AppColors.statusGreen,
         TransactionType.increase => AppColors.brand,
         TransactionType.decrease => AppColors.statusOrange,
-        TransactionType.liquorAdjustment => AppColors.statusPurple,
+        TransactionType.liquorAdjustment =>
+          amount < 0 ? AppColors.statusGreen : AppColors.statusPurple,
         TransactionType.liquorSettlement => AppColors.statusGreen,
       };
 

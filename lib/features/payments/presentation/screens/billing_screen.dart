@@ -144,8 +144,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
           PwaPageHeader(
             onBack: () =>
                 context.canPop() ? context.pop() : context.go('/tables/$sessionId/orders'),
-            title: session == null ? 'Cobrar' : 'Cobrar — ${session.title}',
-            subtitle: session?.subtitle,
+            // Customers may see this screen: the nickname stays on the waiter's side.
+            title: session == null ? 'Cobrar' : 'Cobrar — Mesa ${session.tableNumber}',
             actions: [
               PwaHeaderIconButton(
                 icon: LucideIcons.share2,

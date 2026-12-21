@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
@@ -125,10 +126,26 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
   }
 
   void _showItemMenu(OrderItemEntity item) {
+    final otherTables = (ref.read(activeSessionsProvider).valueOrNull ?? const [])
+        .where((s) => s.id != widget.sessionId && s.status != TableStatus.closed)
+        .toList();
     showPwaSheet<void>(
       context: context,
       builder: (ctx) => OrderItemActionSheet(
         item: item,
+        otherTables: otherTables,
+        onQuantity: (quantity) {
+          Navigator.of(ctx).pop();
+          _changeQuantity(item, quantity);
+        },
+        onNote: (note) {
+          Navigator.of(ctx).pop();
+          _updateNote(item, note);
+        },
+        onMove: (target) {
+          Navigator.of(ctx).pop();
+          _moveItem(item, target);
+        },
         onRepeat: () {
           Navigator.of(ctx).pop();
           _repeatItem(item);
@@ -142,6 +159,51 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
           _deleteItem(item.id);
         },
       ),
+    );
+  }
+
+  Future<void> _changeQuantity(OrderItemEntity item, int quantity) async {
+    final failure = await ref
+        .read(tableOrderProvider(widget.sessionId).notifier)
+        .changeItemQuantity(item.id, quantity);
+    if (!mounted) return;
+    if (failure != null) {
+      _showError(failure);
+      return;
+    }
+    HapticFeedback.lightImpact();
+  }
+
+  Future<void> _updateNote(OrderItemEntity item, String note) async {
+    final failure =
+        await ref.read(tableOrderProvider(widget.sessionId).notifier).updateItemNote(item.id, note);
+    if (!mounted) return;
+    if (failure != null) {
+      _showError(failure);
+      return;
+    }
+    HapticFeedback.lightImpact();
+  }
+
+  Future<void> _moveItem(OrderItemEntity item, TableSessionEntity target) async {
+    final notifier = ref.read(tableOrderProvider(widget.sessionId).notifier);
+    final failure = await notifier.moveItem(item.id, target.id);
+    if (!mounted) return;
+    if (failure != null) {
+      _showError(failure);
+      return;
+    }
+    final fromSessionId = widget.sessionId;
+    AppToast.success(
+      context,
+      'Movido a ${target.title}',
+      actionLabel: 'Deshacer',
+      onAction: () async {
+        // The item now lives on the target table: undo from there.
+        final undo =
+            await ref.read(tableOrderProvider(target.id).notifier).moveItem(item.id, fromSessionId);
+        if (undo != null && mounted) _showError(undo);
+      },
     );
   }
 

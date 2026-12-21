@@ -148,7 +148,7 @@ void main() {
       expect(find.text('Sin transferencias legalizadas'), findsOneWidget);
     });
 
-    testWidgets('COBRADO EN CAJA legalizes that receipt and toasts', (tester) async {
+    testWidgets('COBRADO EN CAJA legalizes that receipt without a notice', (tester) async {
       tallScreen(tester);
       final repo = _FakeDashboardRepository();
       await tester.pumpWidget(app(
@@ -162,7 +162,8 @@ void main() {
       await tester.pump();
 
       expect(repo.legalized, [7]);
-      expect(find.text('Transferencia de \$ 45.000 legalizada.'), findsOneWidget);
+      // The receipt leaves the list: no notice is needed.
+      expect(find.text('Transferencia de \$ 45.000 legalizada.'), findsNothing);
       await drainToast(tester);
     });
 

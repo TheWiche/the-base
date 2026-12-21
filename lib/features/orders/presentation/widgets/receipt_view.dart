@@ -159,6 +159,7 @@ class ReceiptItemLine extends StatelessWidget {
     if (onLongPress == null) return line;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      onTap: onLongPress,
       onLongPress: onLongPress,
       child: line,
     );

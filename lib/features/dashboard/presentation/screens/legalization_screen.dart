@@ -45,7 +45,7 @@ class _LegalizationScreenState extends ConsumerState<LegalizationScreen> {
       AppToast.error(context, failure.message);
       return;
     }
-    AppToast.success(context, 'Transferencia de ${receipt.amountPaid.toCop} legalizada.');
+    HapticFeedback.lightImpact();
   }
 
   void _zoom(String path) {

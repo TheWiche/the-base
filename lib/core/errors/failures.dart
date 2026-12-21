@@ -62,7 +62,7 @@ final class BusinessRuleFailure extends Failure {
 
   /// Specific Cierre Blindado sub-failures for UI granularity.
   static const cierreOpenRadarItems = BusinessRuleFailure(
-    message: 'Hay pedidos pendientes en El Radar.',
+    message: 'Hay pedidos sin entregar.',
   );
   static const cierreUnpaidTables = BusinessRuleFailure(
     message: 'Hay mesas con saldo pendiente.',

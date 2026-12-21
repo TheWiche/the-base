@@ -8,6 +8,7 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/base_transaction_entity.dart';
 import '../../domain/entities/wallet_summary.dart';
+import '../../domain/liquor_charges.dart';
 
 class WalletLiquorSettlementResult {
   const WalletLiquorSettlementResult({
@@ -42,9 +43,7 @@ class WalletSettleLiquorSheetState extends State<WalletSettleLiquorSheet> {
     _amountController = TextEditingController();
     _noteController = TextEditingController();
 
-    final liquorTxs = widget.summary.transactions
-        .where((t) => t.type == TransactionType.liquorAdjustment)
-        .toList();
+    final liquorTxs = openLiquorCharges(widget.summary.transactions);
 
     if (liquorTxs.length == 1) {
       final first = liquorTxs.first;
@@ -93,9 +92,7 @@ class WalletSettleLiquorSheetState extends State<WalletSettleLiquorSheet> {
     final isValid = _amount > 0 && _amount <= maxAllowed;
     final isExceeded = _amount > maxAllowed;
 
-    final liquorTxs = widget.summary.transactions
-        .where((t) => t.type == TransactionType.liquorAdjustment)
-        .toList();
+    final liquorTxs = openLiquorCharges(widget.summary.transactions);
 
     return Container(
       decoration: BoxDecoration(

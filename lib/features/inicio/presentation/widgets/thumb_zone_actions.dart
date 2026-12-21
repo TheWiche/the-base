@@ -8,31 +8,21 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 
-class InicioThumbZoneActions extends ConsumerStatefulWidget {
+class InicioThumbZoneActions extends ConsumerWidget {
   const InicioThumbZoneActions({
     super.key,
     required this.isDark,
-    required this.openTables,
-    required this.radarCount,
     required this.onNewTable,
   });
 
   final bool isDark;
-  final int openTables;
-  final int radarCount;
   final VoidCallback onNewTable;
 
   @override
-  ConsumerState<InicioThumbZoneActions> createState() => InicioThumbZoneActionsState();
-}
-
-class InicioThumbZoneActionsState extends ConsumerState<InicioThumbZoneActions> {
-  bool _showMore = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = widget.isDark;
+  Widget build(BuildContext context, WidgetRef ref) {
     final pendingTransfers = ref.watch(pendingTransfersProvider).length;
+    final surface = Theme.of(context).colorScheme.surface;
+    final plain = [surface, surface];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -46,199 +36,80 @@ class InicioThumbZoneActionsState extends ConsumerState<InicioThumbZoneActions> 
         ),
         const SizedBox(height: AppDimensions.space12),
 
-        // ── 1. BOTÓN AMPLIO: NUEVA MESA ───────────────────────────────
+        // ── 1. NUEVA MESA ─────────────────────────────────────────────
         InicioThumbZoneHeroButton(
           title: 'NUEVA MESA',
           subtitle: 'Asignar mesa y abrir comanda al instante',
           icon: LucideIcons.circlePlus,
           gradient: const [AppColors.primary, AppColors.primaryDark],
-          onTap: widget.onNewTable,
+          onTap: onNewTable,
         ),
         const SizedBox(height: AppDimensions.space12),
 
-        // ── 2. FILA DE BOTONES: EL RADAR + CÁMARA RÁPIDA ──────────────
-        Row(
-          children: [
-            // EL RADAR
-            Expanded(
-              child: InicioThumbZoneTile(
-                title: 'EL RADAR',
-                subtitle: 'Pedidos en cocina',
-                icon: LucideIcons.clipboardList,
-                badgeText: widget.radarCount > 0 ? '${widget.radarCount}' : null,
-                badgeColor: AppColors.statusOrange,
-                gradient: const [
-                  Color(0xFFE89020),
-                  Color(0xFFBA6910),
-                ],
-                onTap: () => context.go('/radar'),
-              ),
-            ),
-            const SizedBox(width: AppDimensions.space12),
-
-            // CÁMARA RÁPIDA
-            Expanded(
-              child: InicioThumbZoneTile(
-                title: 'CÁMARA',
-                subtitle: 'Comprobante suelto',
-                icon: LucideIcons.camera,
-                badgeText: '⚡ Suelta',
-                badgeColor: Colors.black26,
-                gradient: const [
-                  Color(0xFF0288D1),
-                  Color(0xFF01579B),
-                ],
-                onTap: () => context.push('/transferencias/captura-suelta'),
-              ),
-            ),
-          ],
+        // ── 2. CÁMARA (ancho completo) ────────────────────────────────
+        InicioThumbZoneTile(
+          title: 'CÁMARA',
+          subtitle: 'Comprobante suelto',
+          icon: LucideIcons.camera,
+          badgeText: '⚡ Suelta',
+          badgeColor: Colors.black26,
+          gradient: const [Color(0xFF0288D1), Color(0xFF01579B)],
+          onTap: () => context.push('/transferencias/captura-suelta'),
         ),
         const SizedBox(height: AppDimensions.space16),
 
         // ── 3. GRID SECUNDARIO ────────────────────────────────────────
+        // Mesas, Pedidos y Cierre ya están en la barra de abajo.
         Row(
           children: [
-            Expanded(
-              child: InicioActionCard(
-                icon: LucideIcons.utensilsCrossed,
-                title: 'Mesas',
-                subtitle: '${widget.openTables} abiertas',
-                gradient: [
-                  Theme.of(context).colorScheme.surface,
-                  Theme.of(context).colorScheme.surface
-                ],
-                onTap: () => context.go('/tables'),
-              ),
-            ),
-            const SizedBox(width: AppDimensions.space12),
             Expanded(
               child: InicioActionCard(
                 icon: LucideIcons.badgeCheck,
                 title: pendingTransfers > 0 ? 'Legalizar ($pendingTransfers)' : 'Legalizar',
                 subtitle: 'Transferencias en caja',
-                gradient: pendingTransfers > 0
-                    ? const [Color(0xFFE65100), Color(0xFFBF360C)]
-                    : [
-                        Theme.of(context).colorScheme.surface,
-                        Theme.of(context).colorScheme.surface
-                      ],
+                gradient:
+                    pendingTransfers > 0 ? const [Color(0xFFE65100), Color(0xFFBF360C)] : plain,
                 textColor:
                     pendingTransfers > 0 ? Colors.white : Theme.of(context).colorScheme.onSurface,
                 iconColor: pendingTransfers > 0 ? Colors.white : AppColors.primary,
                 onTap: () => context.push('/legalizacion'),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: AppDimensions.space12),
-
-        Row(
-          children: [
+            const SizedBox(width: AppDimensions.space12),
             Expanded(
               child: InicioActionCard(
                 icon: LucideIcons.utensils,
                 title: 'Menú',
                 subtitle: 'Productos y precios',
-                gradient: [
-                  Theme.of(context).colorScheme.surface,
-                  Theme.of(context).colorScheme.surface
-                ],
+                gradient: plain,
                 onTap: () => context.push('/products'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppDimensions.space12),
+        Row(
+          children: [
+            Expanded(
+              child: InicioActionCard(
+                icon: LucideIcons.image,
+                title: 'Comprobantes',
+                subtitle: 'Fotos guardadas',
+                gradient: plain,
+                onTap: () => context.push('/comprobantes'),
               ),
             ),
             const SizedBox(width: AppDimensions.space12),
             Expanded(
               child: InicioActionCard(
-                icon: LucideIcons.lock,
-                title: 'Cierre',
-                subtitle: 'Arqueo de turno',
-                gradient: [
-                  Theme.of(context).colorScheme.surface,
-                  Theme.of(context).colorScheme.surface
-                ],
-                onTap: () => context.go('/cierre'),
+                icon: LucideIcons.history,
+                title: 'Historial',
+                subtitle: 'Turnos anteriores',
+                gradient: plain,
+                onTap: () => context.push('/cierre/historial'),
               ),
             ),
           ],
-        ),
-
-        // ── 4. MÁS OPCIONES (PLEGABLE) ────────────────────────────────
-        const SizedBox(height: AppDimensions.space12),
-        InkWell(
-          onTap: () => setState(() => _showMore = !_showMore),
-          borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                Text(
-                  _showMore ? 'Menos opciones' : 'Más opciones',
-                  style: AppTextStyles.labelMedium.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                AnimatedRotation(
-                  turns: _showMore ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  child: const Icon(LucideIcons.chevronDown, color: AppColors.primary, size: 20),
-                ),
-              ],
-            ),
-          ),
-        ),
-        AnimatedCrossFade(
-          duration: const Duration(milliseconds: 220),
-          crossFadeState: _showMore ? CrossFadeState.showFirst : CrossFadeState.showSecond,
-          firstChild: Padding(
-            padding: const EdgeInsets.only(top: AppDimensions.space8),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: InicioActionCard(
-                        icon: LucideIcons.image,
-                        title: 'Comprobantes',
-                        subtitle: 'Fotos guardadas',
-                        gradient: [
-                          Theme.of(context).colorScheme.surface,
-                          Theme.of(context).colorScheme.surface
-                        ],
-                        onTap: () => context.push('/comprobantes'),
-                      ),
-                    ),
-                    const SizedBox(width: AppDimensions.space12),
-                    Expanded(
-                      child: InicioActionCard(
-                        icon: LucideIcons.history,
-                        title: 'Historial',
-                        subtitle: 'Turnos anteriores',
-                        gradient: [
-                          Theme.of(context).colorScheme.surface,
-                          Theme.of(context).colorScheme.surface
-                        ],
-                        onTap: () => context.push('/cierre/historial'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppDimensions.space12),
-                InicioActionCard(
-                  icon: LucideIcons.settings,
-                  title: 'Configuración',
-                  subtitle: 'Ajustes de la app',
-                  gradient: [
-                    Theme.of(context).colorScheme.surface,
-                    Theme.of(context).colorScheme.surface
-                  ],
-                  onTap: () => context.push('/settings'),
-                ),
-              ],
-            ),
-          ),
-          secondChild: const SizedBox.shrink(),
         ),
       ],
     );
@@ -537,77 +408,6 @@ class InicioActionCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class InicioNoShiftEmptyStateActions extends StatelessWidget {
-  const InicioNoShiftEmptyStateActions({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 32),
-      child: Column(
-        children: [
-          Icon(
-            LucideIcons.lock,
-            size: 64,
-            color: const Color(0xFFD97706).withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Turno no iniciado',
-            style: AppTextStyles.headlineMedium.copyWith(
-              color: AppColors.statusOrange,
-              fontWeight: FontWeight.w800,
-              height: 1.3,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Debes iniciar el turno con tu base para operar.',
-            textAlign: TextAlign.center,
-            style: AppTextStyles.bodyLarge.copyWith(
-              color: scheme.onSurfaceVariant,
-              fontSize: 15,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 0,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Material(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              onTap: () => context.go('/'),
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                height: 52,
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(LucideIcons.play, size: 18, color: Colors.white),
-                    SizedBox(width: 8),
-                    Text(
-                      'Iniciar Turno con Base Inicial',
-                      style: TextStyle(
-                        fontFamily: 'Nunito',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

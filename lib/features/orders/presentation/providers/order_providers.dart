@@ -104,6 +104,21 @@ class TableOrderNotifier extends AutoDisposeFamilyAsyncNotifier<List<OrderItemEn
     return _failure(result);
   }
 
+  Future<Failure?> changeItemQuantity(int itemId, int quantity) async {
+    final result = await ref.read(orderRepositoryProvider).changeItemQuantity(itemId, quantity);
+    return _failure(result);
+  }
+
+  Future<Failure?> updateItemNote(int itemId, String note) async {
+    final result = await ref.read(orderRepositoryProvider).updateItemNote(itemId, note);
+    return _failure(result);
+  }
+
+  Future<Failure?> moveItem(int itemId, int targetSessionId) async {
+    final result = await ref.read(orderRepositoryProvider).moveItem(itemId, targetSessionId);
+    return _failure(result);
+  }
+
   Future<Failure?> markDelivered(int itemId) async {
     final result = await ref.read(markItemDeliveredUseCaseProvider).call(itemId);
     return _failure(result);

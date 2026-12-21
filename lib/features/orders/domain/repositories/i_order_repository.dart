@@ -70,13 +70,26 @@ abstract interface class IOrderRepository {
 
   /// Sets [OrderItemStatus.cancelled] on the item.
   /// Does NOT delete the record — cancelled items remain visible (strikethrough).
-  /// Liquor adjustments already written are NOT reversed.
+  /// A cancelled liquor bottle gives its debt back (negative liquor adjustment).
   Future<Result<OrderItemEntity>> cancelItem(int itemId);
 
   /// Reverses [cancelItem]: sets the item back to [OrderItemStatus.pending].
   /// Used for the "Deshacer" action right after cancelling. No-op (Ok) if the
   /// item is not currently cancelled.
   Future<Result<OrderItemEntity>> uncancelItem(int itemId);
+
+  /// Corrects how many units a line has (≥ 1). Extra units of an already
+  /// delivered line become a NEW pending line so they still reach Pedidos.
+  /// A liquor line adjusts the liquor debt by the difference, atomically.
+  /// Fails if the item is paid, cancelled or its table is closed.
+  Future<Result<void>> changeItemQuantity(int itemId, int quantity);
+
+  /// Sets (or clears, when blank) the note of an item that can still be edited.
+  Future<Result<void>> updateItemNote(int itemId, String note);
+
+  /// Moves an item to another open table (orders taken on the wrong one).
+  /// Payments stay where they were made.
+  Future<Result<void>> moveItem(int itemId, int targetSessionId);
 
   /// Permanently removes a single cancelled item from the database.
   /// Fails with [BusinessRuleFailure] if the item is not cancelled.

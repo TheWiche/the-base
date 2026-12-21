@@ -260,7 +260,7 @@ abstract final class ShiftClosingCalculator {
     final pending = data.items.where((i) => i.status == OrderItemStatus.pending).length;
     if (pending > 0) {
       throw ShiftClosingException(
-        'Aún hay $pending ${pending == 1 ? 'pedido pendiente' : 'pedidos pendientes'} en el Radar.',
+        'Aún hay $pending ${pending == 1 ? 'pedido pendiente' : 'pedidos pendientes'} sin entregar.',
       );
     }
 

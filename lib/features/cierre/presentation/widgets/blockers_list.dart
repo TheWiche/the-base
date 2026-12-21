@@ -85,7 +85,7 @@ class _BlockerCard extends StatelessWidget {
         ),
       PendingRadarBlocker(:final count) => (
           LucideIcons.clipboardList,
-          'Pedidos Pendientes en el Radar',
+          'Pedidos sin entregar',
           '$count ${count == 1 ? 'ítem pendiente' : 'ítems pendientes'} sin entregar.',
           AppColors.statusOrange,
           '/radar',

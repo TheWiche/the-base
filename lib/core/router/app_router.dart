@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
+import '../../features/base_management/presentation/providers/base_wallet_providers.dart';
 import '../../features/base_management/presentation/screens/base_wallet_screen.dart';
 import '../../features/cierre/presentation/screens/cierre_screen.dart';
 import '../../features/dashboard/presentation/providers/dashboard_providers.dart';
@@ -291,6 +292,17 @@ class _AppShell extends ConsumerWidget {
     final pendingTransfers = ref.watch(pendingTransfersProvider);
     final hasPending = pendingTransfers.isNotEmpty;
 
+    // Unknown while loading: only hide things once we know there is no shift.
+    final wallet = ref.watch(baseWalletProvider).valueOrNull;
+    final noShift = wallet != null && !wallet.hasInitialBase;
+    // Without a shift the only screen is the wallet ('/'), where it can start.
+    final redirectHome = noShift && location != '/';
+    if (redirectHome) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) context.go('/');
+      });
+    }
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         systemNavigationBarColor: Colors.transparent,
@@ -310,18 +322,19 @@ class _AppShell extends ConsumerWidget {
               child: MediaQuery.removePadding(
                 context: context,
                 removeTop: hasPending,
-                child: child,
+                child: redirectHome ? const SizedBox.shrink() : child,
               ),
             ),
-            _NavBar(
-              currentIndex: currentIdx,
-              radarCount: radarCount,
-              isDark: isDark,
-              onTap: (i) {
-                HapticFeedback.selectionClick();
-                context.go(_shellDests[i].route);
-              },
-            ),
+            if (!noShift)
+              _NavBar(
+                currentIndex: currentIdx,
+                radarCount: radarCount,
+                isDark: isDark,
+                onTap: (i) {
+                  HapticFeedback.selectionClick();
+                  context.go(_shellDests[i].route);
+                },
+              ),
           ],
         ),
       ),

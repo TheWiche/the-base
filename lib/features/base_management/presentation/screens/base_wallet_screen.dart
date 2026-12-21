@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/extensions/int_extensions.dart';
@@ -139,7 +140,8 @@ class _BaseWalletScreenState extends ConsumerState<BaseWalletScreen> {
         false;
   }
 
-  void _showSuccess(String message) => AppToast.success(context, message);
+  /// Success needs no notice: the numbers on screen change, so just a tap of feedback.
+  void _showSuccess(String message) => HapticFeedback.lightImpact();
 
   void _showError(String message) => AppToast.error(context, message);
 

@@ -8,7 +8,7 @@ abstract final class AppStrings {
 
   // ── Navigation ─────────────────────────────────────────────────────
   static const String navDashboard = 'Inicio';
-  static const String navRadar = 'El Radar';
+  static const String navRadar = 'Pedidos';
   static const String navTables = 'Mesas';
   static const String navProducts = 'Catálogo';
   static const String navCierre = 'Cierre';
@@ -33,7 +33,7 @@ abstract final class AppStrings {
   static const String tableAddProduct = 'Agregar Producto';
 
   // ── Orders / El Radar ──────────────────────────────────────────────
-  static const String radarTitle = 'El Radar';
+  static const String radarTitle = 'Pedidos';
   static const String radarEmpty = 'Sin pedidos pendientes';
   static const String radarViewChronological = 'Por Hora';
   static const String radarViewGrouped = 'Por Mesa';
@@ -75,7 +75,7 @@ abstract final class AppStrings {
   // ── Cierre Blindado ────────────────────────────────────────────────
   static const String cierreTitle = 'Cierre del Día';
   static const String cierreBlocked = 'No se puede generar el cierre';
-  static const String cierreBlockedRadar = 'Hay pedidos pendientes en El Radar.';
+  static const String cierreBlockedRadar = 'Hay pedidos sin entregar.';
   static const String cierreBlockedTables = 'Hay mesas con saldo pendiente.';
   static const String cierreBlockedTransfers = 'Hay transferencias sin legalizar.';
   static const String cierreGenerate = 'Generar Cierre';

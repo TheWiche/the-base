@@ -75,16 +75,6 @@ class WalletNoShiftBody extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         child: Column(
           children: [
-            // Acceso a Configuración sin necesidad de turno activo.
-            Align(
-              alignment: Alignment.centerRight,
-              child: IconButton(
-                tooltip: 'Configuración',
-                onPressed: () => context.push('/settings'),
-                icon: const Icon(LucideIcons.settings, size: 21),
-                color: scheme.onSurface,
-              ),
-            ),
             const Spacer(),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 320),
@@ -118,7 +108,7 @@ class WalletNoShiftBody extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    'Inicia tu turno para activar la billetera y comenzar a tomar pedidos.',
+                    'Inicia tu turno para tomar pedidos, cobrar y usar la billetera.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: 'Nunito',
@@ -136,7 +126,81 @@ class WalletNoShiftBody extends StatelessWidget {
               amount: baseAmount,
               onPressed: onIniciarTurno,
             ),
+            const SizedBox(height: 12),
+            // Lo que sí funciona sin turno.
+            const Row(
+              children: [
+                Expanded(
+                  child: _NoShiftLink(
+                    icon: LucideIcons.receiptText,
+                    label: 'Menú',
+                    route: '/products',
+                  ),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: _NoShiftLink(
+                    icon: LucideIcons.history,
+                    label: 'Historial de turnos',
+                    route: '/cierre/historial',
+                  ),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: _NoShiftLink(
+                    icon: LucideIcons.settings,
+                    label: 'Ajustes',
+                    route: '/settings',
+                  ),
+                ),
+              ],
+            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NoShiftLink extends StatelessWidget {
+  const _NoShiftLink({required this.icon, required this.label, required this.route});
+
+  final IconData icon;
+  final String label;
+  final String route;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: scheme.outline),
+      ),
+      child: InkWell(
+        onTap: () => context.push(route),
+        borderRadius: BorderRadius.circular(14),
+        child: SizedBox(
+          height: 72,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 20, color: AppColors.primary),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 12,
+                  height: 1.2,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

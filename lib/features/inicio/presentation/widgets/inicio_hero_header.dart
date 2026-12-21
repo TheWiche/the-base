@@ -107,29 +107,6 @@ class InicioHeroHeader extends ConsumerWidget {
               context.push('/settings');
             },
           ),
-          const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-              border: Border.all(color: Theme.of(context).colorScheme.outline),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(LucideIcons.receiptText, size: 14, color: AppColors.primary),
-                const SizedBox(width: 6),
-                Text(
-                  'THE BASE',
-                  style: AppTextStyles.statusBadge.copyWith(
-                    color: AppColors.primary,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );

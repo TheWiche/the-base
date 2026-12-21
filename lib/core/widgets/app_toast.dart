@@ -7,9 +7,10 @@ import '../theme/app_colors.dart';
 
 enum AppToastType { success, error, info }
 
-/// Aviso flotante como el de la PWA: una sola tarjeta centrada 80 px sobre el
-/// borde inferior, que sube 6 px al entrar, dura 3,2 s (4,8 s con acción) y se
-/// puede cerrar con la X. Un aviso nuevo reemplaza al anterior.
+/// Aviso flotante como el de la PWA: una sola píldora compacta centrada 80 px
+/// sobre el borde inferior (nunca arriba: ahí va el aviso de transferencias),
+/// que sube 6 px al entrar. Dura 2 s (4 s si es un error o lleva acción) y se
+/// cierra al tocarla. Un aviso nuevo reemplaza al anterior.
 abstract final class AppToast {
   static OverlayEntry? _current;
 
@@ -116,10 +117,9 @@ class _ToastWidgetState extends State<_ToastWidget> with SingleTickerProviderSta
   void initState() {
     super.initState();
     _ctrl.forward();
-    // Con acción "Deshacer" se deja más tiempo para que el usuario alcance a tocar.
-    final visible = widget.onAction != null
-        ? const Duration(milliseconds: 4800)
-        : const Duration(milliseconds: 3200);
+    // Los errores y los avisos con "Deshacer" duran más para alcanzar a leerlos o tocarlos.
+    final long = widget.onAction != null || widget.type == AppToastType.error;
+    final visible = Duration(milliseconds: long ? 4000 : 2000);
     _timer = Timer(visible, _close);
   }
 
@@ -162,7 +162,7 @@ class _ToastWidgetState extends State<_ToastWidget> with SingleTickerProviderSta
     final s = _style(Theme.of(context).colorScheme);
     final bottomInset = MediaQuery.of(context).viewPadding.bottom;
     final hasAction = widget.actionLabel != null && widget.onAction != null;
-    const textStyle = TextStyle(fontFamily: 'Nunito', fontSize: 14, fontWeight: FontWeight.w700);
+    const textStyle = TextStyle(fontFamily: 'Nunito', fontSize: 13, fontWeight: FontWeight.w700);
 
     return Positioned(
       left: 0,
@@ -182,68 +182,58 @@ class _ToastWidgetState extends State<_ToastWidget> with SingleTickerProviderSta
               ),
               child: Material(
                 color: Colors.transparent,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: s.bg,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.25),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(s.icon, color: s.fg, size: 18),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          widget.message,
-                          style: textStyle.copyWith(color: s.fg, height: 1.35),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _close,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: s.bg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.25),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
                         ),
-                      ),
-                      if (hasAction) ...[
-                        const SizedBox(width: 10),
-                        GestureDetector(
-                          onTap: _handleAction,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              widget.actionLabel!.toUpperCase(),
-                              style: TextStyle(
-                                fontFamily: 'Nunito',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.4,
-                                color: s.fg,
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(s.icon, color: s.fg, size: 16),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            widget.message,
+                            style: textStyle.copyWith(color: s.fg, height: 1.35),
+                          ),
+                        ),
+                        if (hasAction) ...[
+                          const SizedBox(width: 10),
+                          GestureDetector(
+                            onTap: _handleAction,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                widget.actionLabel!.toUpperCase(),
+                                style: TextStyle(
+                                  fontFamily: 'Nunito',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.4,
+                                  color: s.fg,
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
-                      const SizedBox(width: 6),
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _close,
-                        child: Padding(
-                          padding: const EdgeInsets.all(2),
-                          child: Icon(
-                            LucideIcons.x,
-                            color: s.fg.withValues(alpha: 0.75),
-                            size: 16,
-                            semanticLabel: 'Cerrar aviso',
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),

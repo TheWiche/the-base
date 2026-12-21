@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
@@ -9,7 +10,6 @@ import '../../../../core/settings/bar_settings_provider.dart';
 import '../../../../core/settings/financial_settings_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/theme_provider.dart';
-import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/master_ticket_view.dart';
 import '../../../../core/widgets/pwa_page_header.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
@@ -30,7 +30,7 @@ class SettingsScreen extends ConsumerWidget {
     final name = await showBarNameDialog(context, current);
     if (name == null || !context.mounted) return;
     ref.read(barNameProvider.notifier).setName(name);
-    AppToast.success(context, 'Nombre del bar actualizado');
+    HapticFeedback.lightImpact();
   }
 
   Future<void> _editBase(BuildContext context, WidgetRef ref, int current) async {
@@ -41,7 +41,7 @@ class SettingsScreen extends ConsumerWidget {
     );
     if (value == null || !context.mounted) return;
     ref.read(financialSettingsProvider.notifier).setBaseAmount(value);
-    AppToast.success(context, 'Base inicial predeterminada actualizada');
+    HapticFeedback.lightImpact();
   }
 
   Future<void> _editStep(BuildContext context, WidgetRef ref, int current) async {
@@ -52,7 +52,7 @@ class SettingsScreen extends ConsumerWidget {
     );
     if (value == null || !context.mounted) return;
     ref.read(financialSettingsProvider.notifier).setIncrementStep(value);
-    AppToast.success(context, 'Paso de incremento/reducción actualizado');
+    HapticFeedback.lightImpact();
   }
 
   Future<void> _purge(WidgetRef ref, bool resetCatalog) async {

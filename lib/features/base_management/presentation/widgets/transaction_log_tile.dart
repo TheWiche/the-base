@@ -69,7 +69,7 @@ class TransactionLogTile extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Text(
-            '${transaction.displayPrefix}${transaction.amount.toCop}',
+            '${transaction.displayPrefix}${transaction.displayAmount.toCop}',
             style: TextStyle(
               fontFamily: 'SpaceMono',
               fontSize: 14,
