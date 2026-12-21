@@ -138,6 +138,7 @@ class _CashPaymentScreenState extends ConsumerState<CashPaymentScreen> {
                             style: _mono(24, scheme.onSurface),
                             decoration: InputDecoration(
                               isCollapsed: true,
+                              contentPadding: EdgeInsets.zero,
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,

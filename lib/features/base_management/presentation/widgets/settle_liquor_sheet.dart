@@ -408,7 +408,7 @@ class WalletSettleLiquorSheetState extends State<WalletSettleLiquorSheet> {
               // Confirmation button
               SizedBox(
                 height: AppDimensions.buttonHeightMd,
-                child: FilledButton.icon(
+                child: FilledButton(
                   onPressed: isValid
                       ? () {
                           HapticFeedback.mediumImpact();
@@ -428,8 +428,7 @@ class WalletSettleLiquorSheetState extends State<WalletSettleLiquorSheet> {
                       borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
                     ),
                   ),
-                  icon: const Icon(LucideIcons.banknote),
-                  label: Text(
+                  child: Text(
                     isValid
                         ? 'Registrar Pago en Caja (${_amount.toCop})'
                         : 'Ingresa un monto válido',

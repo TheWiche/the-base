@@ -443,6 +443,7 @@ class _PreviewBody extends StatelessWidget {
                               ),
                               border: InputBorder.none,
                               isCollapsed: true,
+                              contentPadding: EdgeInsets.zero,
                             ),
                           ),
                         ),

@@ -237,7 +237,7 @@ class WalletDecreaseBaseSheetState extends State<WalletDecreaseBaseSheet> {
               // Botón de confirmación
               SizedBox(
                 height: AppDimensions.buttonHeightMd,
-                child: FilledButton.icon(
+                child: FilledButton(
                   onPressed: isValid
                       ? () {
                           HapticFeedback.mediumImpact();
@@ -251,8 +251,7 @@ class WalletDecreaseBaseSheetState extends State<WalletDecreaseBaseSheet> {
                       borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
                     ),
                   ),
-                  icon: const Icon(LucideIcons.circleCheck),
-                  label: Text(
+                  child: Text(
                     isValid ? 'Confirmar Descarga (${_amount.toCop})' : 'Ingresa un monto válido',
                     style: AppTextStyles.labelLarge.copyWith(
                       fontWeight: FontWeight.bold,

@@ -160,6 +160,7 @@ class ComprobantesScreen extends ConsumerWidget {
                     foregroundColor: AppColors.statusRed,
                     side: outline,
                     shape: shape,
+                    minimumSize: const Size(44, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
                   child: const Tooltip(

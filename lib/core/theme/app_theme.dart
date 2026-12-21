@@ -166,7 +166,7 @@ abstract final class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: scheme.primary,
           foregroundColor: scheme.onPrimary,
-          minimumSize: const Size.fromHeight(AppDimensions.buttonHeightMd),
+          minimumSize: const Size(64, AppDimensions.buttonHeightMd),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
@@ -180,7 +180,7 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: scheme.primary,
-          minimumSize: const Size.fromHeight(AppDimensions.buttonHeightMd),
+          minimumSize: const Size(64, AppDimensions.buttonHeightMd),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           side: BorderSide(
             color: paperBorder,
@@ -214,7 +214,7 @@ abstract final class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: scheme.primary,
           foregroundColor: scheme.onPrimary,
-          minimumSize: const Size.fromHeight(AppDimensions.buttonHeightMd),
+          minimumSize: const Size(64, AppDimensions.buttonHeightMd),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
@@ -342,7 +342,6 @@ abstract final class AppTheme {
         errorStyle: AppTextStyles.labelSmall.copyWith(
           color: AppColors.statusRed,
         ),
-        constraints: const BoxConstraints(minHeight: AppDimensions.inputHeight),
       ),
 
       // ── Chip (40px alto, papel crema, borde sutil) ──────────────────────────

@@ -70,6 +70,7 @@ class PwaTextField extends StatelessWidget {
               onSubmitted: onSubmitted,
               decoration: InputDecoration(
                 isCollapsed: true,
+                contentPadding: EdgeInsets.zero,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,

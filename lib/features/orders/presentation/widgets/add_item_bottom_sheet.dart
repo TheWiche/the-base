@@ -545,6 +545,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                         cursorColor: AppColors.primary,
                         decoration: InputDecoration(
                           isCollapsed: true,
+                          contentPadding: EdgeInsets.zero,
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,

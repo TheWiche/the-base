@@ -109,6 +109,7 @@ class _NewTableDialogState extends State<NewTableDialog> {
                   cursorColor: AppColors.primary,
                   decoration: InputDecoration(
                     isCollapsed: true,
+                    contentPadding: EdgeInsets.zero,
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,

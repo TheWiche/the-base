@@ -22,6 +22,7 @@ BoxDecoration _fieldBox(BuildContext context) => BoxDecoration(
 
 const _bareInput = InputDecoration(
   isCollapsed: true,
+  contentPadding: EdgeInsets.zero,
   border: InputBorder.none,
   enabledBorder: InputBorder.none,
   focusedBorder: InputBorder.none,
