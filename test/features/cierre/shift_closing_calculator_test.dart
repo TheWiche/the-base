@@ -9,6 +9,7 @@ import 'package:the_base/features/orders/domain/entities/order_item_entity.dart'
 import 'package:the_base/features/payments/domain/entities/payment_receipt_entity.dart';
 import 'package:the_base/features/tables/data/models/table_session.dart';
 import 'package:the_base/features/tables/domain/entities/table_session_entity.dart';
+import 'package:the_base/features/tips/data/models/tip_entry.dart';
 
 final _t0 = DateTime(2026, 5, 1, 18, 0);
 
@@ -135,6 +136,37 @@ void main() {
     test('starts at the initial base and ends at "now"', () {
       expect(report.startedAt, _t0);
       expect(report.endedAt, now);
+    });
+
+    test('noted tips add to the tips total without touching the wallet', () {
+      final base = _closableShift();
+      final withTips = ShiftData(
+        transactions: base.transactions,
+        sessions: base.sessions,
+        items: base.items,
+        receipts: base.receipts,
+        tips: [
+          TipEntry()
+            ..amount = 2000
+            ..createdAt = _t0,
+          TipEntry()
+            ..amount = 5000
+            ..tableSessionId = 1
+            ..tableNumber = 1
+            ..createdAt = _t0,
+        ],
+      );
+
+      final tipped = ShiftClosingCalculator.report(withTips, now: now);
+      expect(tipped.tipsTotal, report.tipsTotal + 7000);
+      expect(tipped.grossSales, report.grossSales);
+      expect(tipped.cashSales, report.cashSales);
+
+      final before = ShiftClosingCalculator.walletSummary(base);
+      final after = ShiftClosingCalculator.walletSummary(withTips);
+      expect(after.expectedCashInHand, before.expectedCashInHand);
+      expect(after.availableBalance, before.availableBalance);
+      expect(after.totalDebt, before.totalDebt);
     });
 
     test('empty shift gives zeros and no average', () {

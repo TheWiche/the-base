@@ -237,13 +237,13 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         amount: target.amount,
         selectedCount: selectedCount,
         hasUnpaid: hasUnpaid,
-        onPickMethod: (method, payer) {
+        onPickMethod: (method, payer, tip) {
           Navigator.of(ctx).pop();
-          _navigateToPayment(method: method, target: target, payerName: payer);
+          _navigateToPayment(method: method, target: target, payerName: payer, tip: tip);
         },
-        onExactCash: (payer) {
+        onExactCash: (payer, tip) {
           Navigator.of(ctx).pop();
-          _recordExactCash(target, payerName: payer);
+          _recordExactCash(target, payerName: payer, tip: tip);
         },
       ),
     );
@@ -253,6 +253,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     required PaymentMethod method,
     required _PaymentTarget target,
     String payerName = '',
+    int tip = 0,
   }) {
     if (_recordingExact || target.amount <= 0) return;
     final args = PaymentNavigationArgs(
@@ -262,6 +263,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       billSubtotal: target.amount,
       isGeneralAdvance: target.isGeneralAdvance,
       payerName: payerName.isEmpty ? null : payerName,
+      tip: tip,
     );
     final path =
         method == PaymentMethod.cash ? '/billing/$sessionId/cash' : '/billing/$sessionId/transfer';
@@ -269,7 +271,11 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   }
 
   /// Pago exacto: efectivo por el total sin escribir monto.
-  Future<void> _recordExactCash(_PaymentTarget target, {String payerName = ''}) async {
+  Future<void> _recordExactCash(
+    _PaymentTarget target, {
+    String payerName = '',
+    int tip = 0,
+  }) async {
     if (_recordingExact || target.amount <= 0) return;
     setState(() => _recordingExact = true);
     // El toast debe salir aunque esta pantalla se cierre al saldar la cuenta.
@@ -286,6 +292,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               paymentMethod: PaymentMethod.cash,
               isGeneralAdvance: target.isGeneralAdvance,
               note: payerName.isEmpty ? null : payerName,
+              tip: tip,
             ),
           );
       if (failure != null) {

@@ -9,6 +9,7 @@ import '../../features/orders/data/models/order_item.dart';
 import '../../features/products/data/models/product.dart';
 import '../../features/shift_history/data/models/shift_snapshot.dart';
 import '../../features/tables/data/models/table_session.dart';
+import '../../features/tips/data/models/tip_entry.dart';
 
 /// Singleton wrapper around the single Isar database instance for The Base.
 ///
@@ -67,6 +68,9 @@ final class IsarService {
 
     // ── shift_history ─────────────────────────────────────────────────
     ShiftSnapshotSchema,
+
+    // ── tips ─────────────────────────────────────────────────────────
+    TipEntrySchema,
   ];
 
   // ── Lifecycle ────────────────────────────────────────────────────────────
@@ -114,6 +118,7 @@ final class IsarService {
       await isar.tableSessions.clear();
       await isar.orderItems.clear();
       await isar.paymentReceipts.clear();
+      await isar.tips.clear();
       await isar.waiterBaseTransactions.clear();
       if (includeProducts) {
         await isar.products.clear();

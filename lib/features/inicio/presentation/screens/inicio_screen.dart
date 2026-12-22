@@ -9,6 +9,7 @@ import '../../../dashboard/presentation/providers/dashboard_providers.dart';
 import '../../../orders/presentation/providers/order_providers.dart';
 import '../../../tables/domain/entities/table_session_entity.dart';
 import '../../../tables/presentation/widgets/new_table_dialog.dart';
+import '../../../tips/presentation/widgets/tips_card.dart';
 import '../widgets/base_vs_deuda_card.dart';
 import '../widgets/inicio_hero_header.dart';
 import '../widgets/inicio_stats.dart';
@@ -174,6 +175,19 @@ class _InicioScreenState extends ConsumerState<InicioScreen> with SingleTickerPr
               ),
             ),
           ),
+
+          if (hasShift)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppDimensions.pagePaddingH,
+                  AppDimensions.space12,
+                  AppDimensions.pagePaddingH,
+                  0,
+                ),
+                child: TipsCard(),
+              ),
+            ),
 
           const SliverToBoxAdapter(
             child: SizedBox(height: AppDimensions.space20),

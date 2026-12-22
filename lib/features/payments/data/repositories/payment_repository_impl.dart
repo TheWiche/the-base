@@ -14,6 +14,7 @@ import '../../../orders/data/models/order_item.dart';
 import '../../../orders/domain/entities/order_item_entity.dart';
 import '../../../tables/data/models/table_session.dart';
 import '../../../tables/domain/entities/table_session_entity.dart';
+import '../../../tips/data/models/tip_entry.dart';
 import '../../domain/entities/payment_receipt_entity.dart';
 import '../../domain/repositories/i_payment_repository.dart';
 
@@ -137,6 +138,17 @@ final class PaymentRepositoryImpl implements IPaymentRepository {
         }
 
         await session.payments.save();
+
+        // Optional tip: recorded apart, same transaction, never in the wallet math.
+        if (params.tip > 0) {
+          await db.tips.put(
+            TipEntry()
+              ..amount = params.tip
+              ..tableSessionId = session.id
+              ..tableNumber = session.tableNumber
+              ..createdAt = now,
+          );
+        }
 
         // 2b. If selective item billing, mark items (or units) as paid ───────
         if (!params.isGeneralAdvance && params.selectedItemIds.isNotEmpty) {

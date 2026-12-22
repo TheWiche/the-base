@@ -125,6 +125,7 @@ final class RecordPaymentParams {
     this.transferMethod,
     this.photoSourcePath,
     this.tipAmount = 0,
+    this.tip = 0,
     this.isGeneralAdvance = false,
     @Deprecated('Mixed payments are no longer supported. Do not set to true.') this.isMixed = false,
     @Deprecated('Mixed payments are no longer supported.') this.cashAmount,
@@ -169,6 +170,10 @@ final class RecordPaymentParams {
 
   /// Explicit tip from the customer (transfers only). Default 0.
   final int tipAmount;
+
+  /// Optional tip received with this payment. Saved apart (see `TipEntry`) in the
+  /// same transaction and never added to the wallet math. Default 0.
+  final int tip;
 
   /// True when this payment is an arbitrary general advance to the table.
   final bool isGeneralAdvance;

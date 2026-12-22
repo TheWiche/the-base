@@ -76,45 +76,59 @@ void main() {
     PaymentMethod? method;
     String? payer;
     String? exactPayer;
+    int? tip;
+    int? exactTip;
     await tester.pumpWidget(
       _wrap(
         BillingPaymentMethodContent(
           amount: 15000,
           selectedCount: 1,
           hasUnpaid: true,
-          onPickMethod: (m, name) {
+          onPickMethod: (m, name, t) {
             method = m;
             payer = name;
+            tip = t;
           },
-          onExactCash: (name) => exactPayer = name,
+          onExactCash: (name, t) {
+            exactPayer = name;
+            exactTip = t;
+          },
         ),
       ),
     );
 
-    await tester.enterText(find.byType(TextField), '  Luis ');
+    await tester.enterText(find.byType(TextField).first, '  Luis ');
+    await tester.enterText(find.byType(TextField).last, '2500');
     await tester.tap(find.text('TRANSFERENCIA'));
     expect(method, PaymentMethod.transfer);
     expect(payer, 'Luis');
+    expect(tip, 2500);
 
     await tester.tap(find.text('PAGO EXACTO'));
     expect(exactPayer, 'Luis');
+    expect(exactTip, 2500);
   });
 
-  testWidgets('the payer name is optional', (tester) async {
+  testWidgets('payer and tip are optional', (tester) async {
     String? payer;
+    int? tip;
     await tester.pumpWidget(
       _wrap(
         BillingPaymentMethodContent(
           amount: 15000,
           selectedCount: 1,
           hasUnpaid: true,
-          onPickMethod: (_, name) => payer = name,
-          onExactCash: (_) {},
+          onPickMethod: (_, name, t) {
+            payer = name;
+            tip = t;
+          },
+          onExactCash: (_, __) {},
         ),
       ),
     );
 
     await tester.tap(find.text('EFECTIVO'));
     expect(payer, '');
+    expect(tip, 0);
   });
 }

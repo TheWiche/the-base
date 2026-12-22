@@ -3,6 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/pwa_formatters.dart';
+import '../../../../core/widgets/thousands_dots_formatter.dart';
 import '../../domain/entities/payment_receipt_entity.dart';
 import 'billing_style.dart';
 
@@ -160,9 +162,10 @@ class BillingPaymentMethodContent extends StatefulWidget {
   final int selectedCount;
   final bool hasUnpaid;
 
-  /// Both callbacks receive the optional name of who pays (empty when left blank).
-  final void Function(PaymentMethod method, String payerName) onPickMethod;
-  final void Function(String payerName) onExactCash;
+  /// Both callbacks receive the optional name of who pays (empty when left blank)
+  /// and the optional tip (0 when left blank).
+  final void Function(PaymentMethod method, String payerName, int tip) onPickMethod;
+  final void Function(String payerName, int tip) onExactCash;
 
   @override
   State<BillingPaymentMethodContent> createState() => BillingPaymentMethodContentState();
@@ -170,10 +173,14 @@ class BillingPaymentMethodContent extends StatefulWidget {
 
 class BillingPaymentMethodContentState extends State<BillingPaymentMethodContent> {
   final _payer = TextEditingController();
+  final _tip = TextEditingController();
+
+  int get _tipValue => parseDigits(_tip.text);
 
   @override
   void dispose() {
     _payer.dispose();
+    _tip.dispose();
     super.dispose();
   }
 
@@ -235,13 +242,45 @@ class BillingPaymentMethodContentState extends State<BillingPaymentMethodContent
               ),
             ),
           ),
+          const SizedBox(height: 8),
+          Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.centerLeft,
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: scheme.outline),
+            ),
+            child: TextField(
+              controller: _tip,
+              keyboardType: TextInputType.number,
+              inputFormatters: [ThousandsDotsInputFormatter()],
+              style: billingSheetStyle(14, FontWeight.w600, scheme.onSurface),
+              cursorColor: AppColors.primary,
+              decoration: InputDecoration(
+                isCollapsed: true,
+                contentPadding: EdgeInsets.zero,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                hintText: 'Propina (opcional)',
+                hintStyle: billingSheetStyle(
+                  14,
+                  FontWeight.w600,
+                  scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 12),
           BillingMethodTile(
             icon: LucideIcons.banknote,
             label: 'EFECTIVO',
             description: 'Calcula el vuelto automáticamente.',
             color: AppColors.statusGreen,
-            onTap: () => widget.onPickMethod(PaymentMethod.cash, _payer.text.trim()),
+            onTap: () => widget.onPickMethod(PaymentMethod.cash, _payer.text.trim(), _tipValue),
           ),
           const SizedBox(height: 12),
           BillingMethodTile(
@@ -249,7 +288,7 @@ class BillingPaymentMethodContentState extends State<BillingPaymentMethodContent
             label: 'TRANSFERENCIA',
             description: 'Foto del comprobante y listo.',
             color: AppColors.statusBlue,
-            onTap: () => widget.onPickMethod(PaymentMethod.transfer, _payer.text.trim()),
+            onTap: () => widget.onPickMethod(PaymentMethod.transfer, _payer.text.trim(), _tipValue),
           ),
           const SizedBox(height: 12),
           BillingMethodTile(
@@ -257,7 +296,7 @@ class BillingPaymentMethodContentState extends State<BillingPaymentMethodContent
             label: 'PAGO EXACTO',
             description: 'Registra ${amount.toCop} en efectivo, sin escribir monto.',
             color: AppColors.primary,
-            onTap: () => widget.onExactCash(_payer.text.trim()),
+            onTap: () => widget.onExactCash(_payer.text.trim(), _tipValue),
           ),
         ],
       ),

@@ -94,6 +94,7 @@ final class PaymentNavigationArgs {
     required this.billSubtotal,
     this.isGeneralAdvance = false,
     this.payerName,
+    this.tip = 0,
   });
 
   final int sessionId;
@@ -106,6 +107,9 @@ final class PaymentNavigationArgs {
 
   /// Optional name of who pays; saved in the receipt note.
   final String? payerName;
+
+  /// Optional tip received with this payment (0 = none).
+  final int tip;
 }
 
 // ── Per-session financial providers ──────────────────────────────────────────

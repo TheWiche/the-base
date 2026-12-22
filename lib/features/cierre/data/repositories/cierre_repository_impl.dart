@@ -12,6 +12,7 @@ import '../../../billing/data/models/payment_receipt.dart';
 import '../../../orders/data/models/order_item.dart';
 import '../../../shift_history/data/models/shift_snapshot.dart';
 import '../../../tables/data/models/table_session.dart';
+import '../../../tips/data/models/tip_entry.dart';
 import '../../domain/entities/shift_report.dart';
 import '../../domain/repositories/i_cierre_repository.dart';
 import '../shift_closing_calculator.dart';
@@ -30,6 +31,7 @@ final class CierreRepositoryImpl implements ICierreRepository {
         sessions: await db.tableSessions.where().findAll(),
         items: await db.orderItems.where().findAll(),
         receipts: await db.paymentReceipts.where().findAll(),
+        tips: await db.tips.where().findAll(),
       );
 
   @override
@@ -55,6 +57,7 @@ final class CierreRepositoryImpl implements ICierreRepository {
           _db.tableSessions.watchLazy().listen((_) => emit()),
           _db.orderItems.watchLazy().listen((_) => emit()),
           _db.paymentReceipts.watchLazy().listen((_) => emit()),
+          _db.tips.watchLazy().listen((_) => emit()),
         ]);
       },
       onCancel: () async {
@@ -84,6 +87,7 @@ final class CierreRepositoryImpl implements ICierreRepository {
         await db.tableSessions.clear();
         await db.orderItems.clear();
         await db.paymentReceipts.clear();
+        await db.tips.clear();
       });
 
       // The next shift numbers its tables from 1 again.

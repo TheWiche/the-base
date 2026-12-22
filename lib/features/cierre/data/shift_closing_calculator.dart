@@ -8,6 +8,7 @@ import '../../payments/domain/entities/payment_receipt_entity.dart';
 import '../../shift_history/data/models/shift_snapshot.dart';
 import '../../tables/data/models/table_session.dart';
 import '../../tables/domain/entities/table_session_entity.dart';
+import '../../tips/data/models/tip_entry.dart';
 import '../domain/entities/shift_report.dart';
 
 /// Todo lo operativo del turno, tal como está guardado en la base.
@@ -17,12 +18,16 @@ final class ShiftData {
     required this.sessions,
     required this.items,
     required this.receipts,
+    this.tips = const [],
   });
 
   final List<WaiterBaseTransaction> transactions;
   final List<TableSession> sessions;
   final List<OrderItem> items;
   final List<PaymentReceipt> receipts;
+
+  /// Propinas anotadas en el turno. Solo suman al reporte: no tocan las cuentas.
+  final List<TipEntry> tips;
 }
 
 /// El cierre no puede continuar: el motivo viene listo para mostrarse.
@@ -198,6 +203,10 @@ abstract final class ShiftClosingCalculator {
             ? row.copyWith(transfer: row.transfer + r.amountPaid)
             : row.copyWith(cash: row.cash + net);
       }
+    }
+
+    for (final tip in data.tips) {
+      tipsTotal += tip.amount;
     }
 
     int byTotal(ShiftReportLine a, ShiftReportLine b) {
