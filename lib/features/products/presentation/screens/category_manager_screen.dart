@@ -123,9 +123,9 @@ class CategoryManagerScreen extends ConsumerWidget {
     ref.read(categoryOrderProvider.notifier).remove(cat);
   }
 
-  /// Selector de ícono: grilla curada de íconos temáticos del bar.
+  /// Selector de ícono: íconos temáticos del bar en cuatro secciones.
   Future<void> _pickIcon(BuildContext context, WidgetRef ref, String cat) async {
-    final current = ref.read(categoryIconsProvider)[cat] ?? defaultIconKeyFor(cat);
+    final current = resolveIconKey(ref.read(categoryIconsProvider)[cat] ?? defaultIconKeyFor(cat));
     final selected = await showPwaSheet<String>(
       context: context,
       builder: (ctx) => _IconPicker(category: cat, currentKey: current),
@@ -317,34 +317,50 @@ class _IconPicker extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 6,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            children: [
-              for (final entry in kCategoryIconChoices.entries)
-                InkWell(
-                  onTap: () => Navigator.of(context).pop(entry.key),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(
-                        alpha: entry.key == currentKey ? 0.2 : 0.06,
-                      ),
+          for (final group in kCategoryIconGroups) ...[
+            const SizedBox(height: 16),
+            Text(
+              group.title.toUpperCase(),
+              style: TextStyle(
+                fontFamily: 'Nunito',
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 6,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              children: [
+                for (final entry in group.icons.entries)
+                  Tooltip(
+                    message: entry.value.label,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).pop(entry.key),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: entry.key == currentKey ? AppColors.primary : Colors.transparent,
-                        width: 2,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(
+                            alpha: entry.key == currentKey ? 0.2 : 0.06,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: entry.key == currentKey ? AppColors.primary : Colors.transparent,
+                            width: 2,
+                          ),
+                        ),
+                        child: Icon(entry.value.icon, size: 22, color: AppColors.primary),
                       ),
                     ),
-                    child: Icon(entry.value, size: 22, color: AppColors.primary),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ],
       ),
     );
