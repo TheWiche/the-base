@@ -3,14 +3,22 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
+import 'package:share_plus/share_plus.dart';
 import '../../../../core/errors/failures.dart';
+import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/settings/bar_settings_provider.dart';
+import '../../../../core/settings/category_order_provider.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/pwa_formatters.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/pwa_dialog.dart';
 import '../../../../core/widgets/pwa_page_header.dart';
 import '../../../../core/widgets/pwa_sheet.dart';
+import '../../../../core/widgets/receipt_widgets.dart';
+import '../../../payments/domain/payment_history.dart';
+import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../tables/domain/entities/table_session_entity.dart';
+import '../../../tables/presentation/widgets/payment_history_view.dart';
 import '../../domain/entities/order_item_entity.dart';
 import '../providers/order_providers.dart';
 import '../widgets/add_item_bottom_sheet.dart';
@@ -38,9 +46,14 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
 
   bool _closing = false;
 
+  /// 0 = Consumo (tiquete), 1 = Pagos (historial de pagos de la mesa).
+  int _tab = 0;
+
   @override
   Widget build(BuildContext context) {
     final itemsAsync = ref.watch(tableOrderProvider(widget.sessionId));
+    final payments = ref.watch(sessionPaymentsProvider(widget.sessionId)).valueOrNull ?? const [];
+    final categoryOrder = ref.watch(categoryOrderProvider);
     final sessionLive = ref.watch(tableSessionByIdProvider(widget.sessionId));
     if (sessionLive != null) _session = sessionLive;
     final barName = ref.watch(barNameProvider);
@@ -51,18 +64,56 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildHeader(session),
+          if (session != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: PillToggle(
+                options: ['Consumo', 'Pagos (${payments.length})'],
+                selectedIndex: _tab,
+                onChanged: (i) => setState(() => _tab = i),
+              ),
+            ),
           Expanded(
             child: itemsAsync.when(
               loading: () => const OrderSpinner(),
               error: (error, _) => OrderErrorBody(error: error),
-              data: (items) => session == null
-                  ? const OrderSpinner()
-                  : OrderReceiptBody(
-                      barName: barName,
-                      session: session,
-                      items: items,
-                      onLongPressItem: _showItemMenu,
-                    ),
+              data: (items) {
+                if (session == null) return const OrderSpinner();
+                if (_tab == 1) {
+                  final history = buildPaymentHistory(items, payments, categoryOrder);
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                    children: [
+                      PaymentHistoryView(history: history),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () => _sharePayments(session, history),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(44),
+                          foregroundColor: Theme.of(context).colorScheme.onSurface,
+                          side: BorderSide(color: Theme.of(context).colorScheme.outline),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        icon: const Icon(LucideIcons.share2, size: 16),
+                        label: const Text(
+                          'Compartir pagos',
+                          style: TextStyle(
+                            fontFamily: 'Nunito',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }
+                return OrderReceiptBody(
+                  barName: barName,
+                  session: session,
+                  items: items,
+                  onLongPressItem: _showItemMenu,
+                );
+              },
             ),
           ),
           itemsAsync.maybeWhen(
@@ -299,6 +350,14 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
         .renameApodo(result.isEmpty ? null : result);
 
     if (failure != null && mounted) _showError(failure);
+  }
+
+  Future<void> _sharePayments(TableSessionEntity session, PaymentHistory history) async {
+    final text = paymentHistoryText(history, money: (v) => v.toCop, time: formatTimeHHmm);
+    await Share.share(
+      '${session.title}\n$text',
+      subject: 'Pagos Mesa ${session.tableNumber}',
+    );
   }
 
   Future<void> _closeTable() async {

@@ -146,7 +146,7 @@ class BillingGreenButton extends StatelessWidget {
 // ── Selector de método de pago ───────────────────────────────────────────────
 
 /// Contenido del sheet "¿Cómo paga …?" (`PaymentMethodSheet` de la PWA).
-class BillingPaymentMethodContent extends StatelessWidget {
+class BillingPaymentMethodContent extends StatefulWidget {
   const BillingPaymentMethodContent({
     super.key,
     required this.amount,
@@ -159,12 +159,30 @@ class BillingPaymentMethodContent extends StatelessWidget {
   final int amount;
   final int selectedCount;
   final bool hasUnpaid;
-  final void Function(PaymentMethod) onPickMethod;
-  final VoidCallback onExactCash;
+
+  /// Both callbacks receive the optional name of who pays (empty when left blank).
+  final void Function(PaymentMethod method, String payerName) onPickMethod;
+  final void Function(String payerName) onExactCash;
+
+  @override
+  State<BillingPaymentMethodContent> createState() => BillingPaymentMethodContentState();
+}
+
+class BillingPaymentMethodContentState extends State<BillingPaymentMethodContent> {
+  final _payer = TextEditingController();
+
+  @override
+  void dispose() {
+    _payer.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final amount = widget.amount;
+    final selectedCount = widget.selectedCount;
+    final hasUnpaid = widget.hasUnpaid;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -185,12 +203,45 @@ class BillingPaymentMethodContent extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 12),
+          Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.centerLeft,
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: scheme.outline),
+            ),
+            child: TextField(
+              controller: _payer,
+              maxLength: 40,
+              textCapitalization: TextCapitalization.words,
+              style: billingSheetStyle(14, FontWeight.w600, scheme.onSurface),
+              cursorColor: AppColors.primary,
+              decoration: InputDecoration(
+                isCollapsed: true,
+                contentPadding: EdgeInsets.zero,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                counterText: '',
+                hintText: '¿Quién paga? (opcional)',
+                hintStyle: billingSheetStyle(
+                  14,
+                  FontWeight.w600,
+                  scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           BillingMethodTile(
             icon: LucideIcons.banknote,
             label: 'EFECTIVO',
             description: 'Calcula el vuelto automáticamente.',
             color: AppColors.statusGreen,
-            onTap: () => onPickMethod(PaymentMethod.cash),
+            onTap: () => widget.onPickMethod(PaymentMethod.cash, _payer.text.trim()),
           ),
           const SizedBox(height: 12),
           BillingMethodTile(
@@ -198,7 +249,7 @@ class BillingPaymentMethodContent extends StatelessWidget {
             label: 'TRANSFERENCIA',
             description: 'Foto del comprobante y listo.',
             color: AppColors.statusBlue,
-            onTap: () => onPickMethod(PaymentMethod.transfer),
+            onTap: () => widget.onPickMethod(PaymentMethod.transfer, _payer.text.trim()),
           ),
           const SizedBox(height: 12),
           BillingMethodTile(
@@ -206,7 +257,7 @@ class BillingPaymentMethodContent extends StatelessWidget {
             label: 'PAGO EXACTO',
             description: 'Registra ${amount.toCop} en efectivo, sin escribir monto.',
             color: AppColors.primary,
-            onTap: onExactCash,
+            onTap: () => widget.onExactCash(_payer.text.trim()),
           ),
         ],
       ),

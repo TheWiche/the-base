@@ -237,13 +237,13 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         amount: target.amount,
         selectedCount: selectedCount,
         hasUnpaid: hasUnpaid,
-        onPickMethod: (method) {
+        onPickMethod: (method, payer) {
           Navigator.of(ctx).pop();
-          _navigateToPayment(method: method, target: target);
+          _navigateToPayment(method: method, target: target, payerName: payer);
         },
-        onExactCash: () {
+        onExactCash: (payer) {
           Navigator.of(ctx).pop();
-          _recordExactCash(target);
+          _recordExactCash(target, payerName: payer);
         },
       ),
     );
@@ -252,6 +252,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   void _navigateToPayment({
     required PaymentMethod method,
     required _PaymentTarget target,
+    String payerName = '',
   }) {
     if (_recordingExact || target.amount <= 0) return;
     final args = PaymentNavigationArgs(
@@ -260,6 +261,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       selectedQuantities: target.quantities,
       billSubtotal: target.amount,
       isGeneralAdvance: target.isGeneralAdvance,
+      payerName: payerName.isEmpty ? null : payerName,
     );
     final path =
         method == PaymentMethod.cash ? '/billing/$sessionId/cash' : '/billing/$sessionId/transfer';
@@ -267,7 +269,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   }
 
   /// Pago exacto: efectivo por el total sin escribir monto.
-  Future<void> _recordExactCash(_PaymentTarget target) async {
+  Future<void> _recordExactCash(_PaymentTarget target, {String payerName = ''}) async {
     if (_recordingExact || target.amount <= 0) return;
     setState(() => _recordingExact = true);
     // El toast debe salir aunque esta pantalla se cierre al saldar la cuenta.
@@ -283,6 +285,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               billSubtotal: amount,
               paymentMethod: PaymentMethod.cash,
               isGeneralAdvance: target.isGeneralAdvance,
+              note: payerName.isEmpty ? null : payerName,
             ),
           );
       if (failure != null) {

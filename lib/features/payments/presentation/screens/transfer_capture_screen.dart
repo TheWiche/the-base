@@ -103,6 +103,7 @@ class _TransferCaptureScreenState extends ConsumerState<TransferCaptureScreen> {
             transferMethod: _method,
             photoSourcePath: effectivePath,
             isGeneralAdvance: widget.args.isGeneralAdvance,
+            note: widget.args.payerName,
           ),
         );
 

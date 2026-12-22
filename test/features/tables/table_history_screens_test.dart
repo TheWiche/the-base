@@ -245,7 +245,7 @@ void main() {
         (tester) async {
       await pumpDetail(tester);
 
-      await tester.tap(find.text('Modo Cronológico'));
+      await tester.tap(find.text('Cronológico'));
       await tester.pumpAndSettle();
 
       expect(find.text('BITÁCORA CRONOLÓGICA'), findsOneWidget);
@@ -254,6 +254,19 @@ void main() {
       expect(find.text('Cancelado: 1x Club'), findsOneWidget);
       expect(find.text('Pago Efectivo'), findsOneWidget);
       expect(find.text('Cuenta cerrada y liquidada'), findsOneWidget);
+      expect(find.text('CONSUMO AGRUPADO'), findsNothing);
+    });
+
+    testWidgets('Pagos mode lists each payment with its tip and the total paid', (tester) async {
+      await pumpDetail(tester);
+
+      expect(find.text('Pagos (1)'), findsOneWidget);
+      await tester.tap(find.text('Pagos (1)'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Efectivo'), findsOneWidget);
+      expect(find.text('Propina \$ 1.000'), findsOneWidget);
+      expect(find.text('Total pagado'), findsOneWidget);
       expect(find.text('CONSUMO AGRUPADO'), findsNothing);
     });
 

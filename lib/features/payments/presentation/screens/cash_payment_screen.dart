@@ -247,6 +247,7 @@ class _CashPaymentScreenState extends ConsumerState<CashPaymentScreen> {
             billSubtotal: _subtotal,
             paymentMethod: PaymentMethod.cash,
             isGeneralAdvance: widget.args.isGeneralAdvance,
+            note: widget.args.payerName,
           ),
         );
 

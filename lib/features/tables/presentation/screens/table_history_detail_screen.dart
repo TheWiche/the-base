@@ -9,6 +9,7 @@ import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/settings/bar_settings_provider.dart';
 import '../../../../core/settings/category_order_provider.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/pwa_formatters.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/master_ticket_view.dart';
 import '../../../../core/widgets/pwa_page_header.dart';
@@ -16,11 +17,13 @@ import '../../../../core/widgets/receipt_widgets.dart';
 import '../../../orders/domain/entities/order_item_entity.dart';
 import '../../../orders/presentation/providers/order_providers.dart';
 import '../../../orders/presentation/widgets/receipt_view.dart';
+import '../../../payments/domain/payment_history.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../domain/entities/table_session_entity.dart';
 import '../widgets/history_agrupado_view.dart';
 import '../widgets/history_chrome.dart';
 import '../widgets/history_cronologico_view.dart';
+import '../widgets/payment_history_view.dart';
 import '../widgets/reopen_table_dialog.dart';
 
 /// Detalle de una mesa cerrada (`TableHistoryDetailScreen` de la PWA): tiquete
@@ -36,7 +39,7 @@ class TableHistoryDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _TableHistoryDetailScreenState extends ConsumerState<TableHistoryDetailScreen> {
-  int _mode = 0; // 0 = Agrupado, 1 = Cronológico
+  int _mode = 0; // 0 = Agrupado, 1 = Cronológico, 2 = Pagos
 
   void _back() => context.canPop() ? context.pop() : context.go('/tables/historial');
 
@@ -45,7 +48,16 @@ class _TableHistoryDetailScreenState extends ConsumerState<TableHistoryDetailScr
     List<OrderItemEntity> items,
     int totalAccount,
     int totalPaid,
+    PaymentHistory paymentHistory,
   ) async {
+    if (_mode == 2) {
+      final text = paymentHistoryText(paymentHistory, money: (v) => v.toCop, time: formatTimeHHmm);
+      await Share.share(
+        '${ref.read(barNameProvider)} · Mesa ${session.tableNumber}\n$text',
+        subject: 'Pagos Mesa ${session.tableNumber}',
+      );
+      return;
+    }
     final base = buildReceiptText(
       barName: ref.read(barNameProvider),
       tableNumber: session.tableNumber,
@@ -127,6 +139,7 @@ class _TableHistoryDetailScreenState extends ConsumerState<TableHistoryDetailScr
     final active = items.where((i) => !i.isCancelled);
     final totalAccount = active.fold<int>(0, (s, i) => s + i.lineTotal);
     final totalPaid = payments.fold<int>(0, (s, p) => s + p.netReceived);
+    final paymentHistory = buildPaymentHistory(items, payments, categoryOrder);
 
     return Scaffold(
       body: Column(
@@ -140,7 +153,7 @@ class _TableHistoryDetailScreenState extends ConsumerState<TableHistoryDetailScr
                 icon: LucideIcons.copy,
                 tooltip: 'Compartir o copiar factura',
                 size: 19,
-                onTap: () => _share(session, items, totalAccount, totalPaid),
+                onTap: () => _share(session, items, totalAccount, totalPaid, paymentHistory),
               ),
               PwaHeaderIconButton(
                 icon: LucideIcons.rotateCcw,
@@ -155,7 +168,7 @@ class _TableHistoryDetailScreenState extends ConsumerState<TableHistoryDetailScr
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
               children: [
                 PillToggle(
-                  options: const ['Modo Agrupado', 'Modo Cronológico'],
+                  options: ['Agrupado', 'Cronológico', 'Pagos (${payments.length})'],
                   selectedIndex: _mode,
                   onChanged: (i) => setState(() => _mode = i),
                 ),
@@ -166,7 +179,9 @@ class _TableHistoryDetailScreenState extends ConsumerState<TableHistoryDetailScr
                     children: [
                       HistoryReceiptHeader(barName: barName, session: session),
                       const DashedDivider(padding: EdgeInsets.symmetric(vertical: 12)),
-                      if (_mode == 0)
+                      if (_mode == 2)
+                        PaymentHistoryView(history: paymentHistory)
+                      else if (_mode == 0)
                         HistoryAgrupadoView(
                           items: items,
                           payments: payments,

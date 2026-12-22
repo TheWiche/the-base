@@ -93,6 +93,7 @@ final class PaymentNavigationArgs {
     this.selectedQuantities = const {},
     required this.billSubtotal,
     this.isGeneralAdvance = false,
+    this.payerName,
   });
 
   final int sessionId;
@@ -102,6 +103,9 @@ final class PaymentNavigationArgs {
   final Map<int, int> selectedQuantities;
   final int billSubtotal;
   final bool isGeneralAdvance;
+
+  /// Optional name of who pays; saved in the receipt note.
+  final String? payerName;
 }
 
 // ── Per-session financial providers ──────────────────────────────────────────
