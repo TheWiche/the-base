@@ -6,23 +6,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/errors/failures.dart';
+import '../../../../core/settings/category_order_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/widgets/pwa_sheet.dart';
 import '../../../orders/domain/entities/pending_radar_item.dart';
 import '../../../orders/presentation/providers/order_providers.dart';
 import '../../domain/entities/radar_bar_batch.dart';
+import '../../domain/radar_calc.dart';
 import '../providers/radar_providers.dart';
+import '../widgets/bar_batch_sheet.dart';
 import '../widgets/bar_mode_view.dart';
-import '../widgets/chronological_radar_view.dart';
+import '../widgets/calc_bar.dart';
 import '../widgets/grouped_table_view.dart';
 import '../widgets/radar_style.dart';
 
-/// El Radar — KDS y despacho de pedidos (`RadarScreen` de la PWA).
+String _batchKey(RadarBarBatch b) => '${b.productName.toLowerCase()}|${b.note ?? ''}';
+
+/// Pedidos — KDS y despacho (`RadarScreen` de la PWA).
 ///
-/// Tres modos:
-///   1. Cronológico: por orden de llegada con tiempo individual.
-///   2. Por Mesas: agrupado por mesa (comanda).
-///   3. Modo Barra: consolidado por producto idéntico (preparación en masa).
+/// Dos modos:
+///   1. Por Mesas (por defecto): agrupado por mesa (comanda).
+///   2. Barra: tarjetas pequeñas por producto, agrupadas por categoría del menú.
+///
+/// El botón "Calcular" cambia el toque: en vez de entregar, cuenta lo que se va a
+/// recoger y suma el valor. No guarda nada.
 ///
 /// Lo entregado se oculta al instante y solo reaparece si la escritura falla
 /// (o si, 8 s después, la base sigue sin reflejarlo): así una fila nunca
@@ -39,12 +47,118 @@ class _RadarScreenState extends ConsumerState<RadarScreen> {
   final _hiddenIds = <int>{};
   final _safetyTimers = <Timer>[];
 
+  // Calculadora: solo cuenta, nunca toca los datos.
+  bool _calcOn = false;
+  final RadarSelection _selection = {};
+
+  // Hoja de un producto de la barra: se mantiene al día mientras queden unidades.
+  final _openBatch = ValueNotifier<RadarBarBatch?>(null);
+  String? _openKey;
+  bool _sheetOpen = false;
+
   @override
   void dispose() {
     for (final t in _safetyTimers) {
       t.cancel();
     }
+    _openBatch.dispose();
     super.dispose();
+  }
+
+  void _setUnits(int id, int units) => setState(() {
+        if (units <= 0) {
+          _selection.remove(id);
+        } else {
+          _selection[id] = units;
+        }
+      });
+
+  void _toggleItem(int id, int quantity) {
+    HapticFeedback.selectionClick();
+    _setUnits(id, (_selection[id] ?? 0) > 0 ? 0 : quantity);
+  }
+
+  void _toggleTable(RadarTableGroup group) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      final allPicked =
+          group.items.every((ri) => (_selection[ri.item.id] ?? 0) >= ri.item.quantity);
+      for (final ri in group.items) {
+        if (allPicked) {
+          _selection.remove(ri.item.id);
+        } else {
+          _selection[ri.item.id] = ri.item.quantity;
+        }
+      }
+    });
+  }
+
+  int _batchUnits(RadarBarBatch batch) =>
+      batch.items.fold(0, (sum, ri) => sum + (_selection[ri.item.id] ?? 0));
+
+  void _setBatchUnits(RadarBarBatch batch, int units) => setState(() {
+        for (final ri in batch.items) {
+          _selection.remove(ri.item.id);
+        }
+        _selection.addAll(
+          distributeUnits(
+              [for (final ri in batch.items) (id: ri.item.id, quantity: ri.item.quantity)], units),
+        );
+      });
+
+  void _toggleBatch(RadarBarBatch batch) {
+    HapticFeedback.selectionClick();
+    _setBatchUnits(batch, _batchUnits(batch) > 0 ? 0 : batch.totalQuantity);
+  }
+
+  void _selectAll(List<PendingRadarItem> visible) => setState(() {
+        _selection
+          ..clear()
+          ..addEntries([for (final ri in visible) MapEntry(ri.item.id, ri.item.quantity)]);
+      });
+
+  void _toggleCalc() {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _calcOn = !_calcOn;
+      _selection.clear();
+    });
+  }
+
+  void _openBatchSheet(RadarBarBatch batch) {
+    HapticFeedback.selectionClick();
+    _openKey = _batchKey(batch);
+    _openBatch.value = batch;
+    _sheetOpen = true;
+    showPwaSheet<void>(
+      context: context,
+      builder: (ctx) => ValueListenableBuilder<RadarBarBatch?>(
+        valueListenable: _openBatch,
+        builder: (ctx, current, _) => current == null
+            ? const SizedBox.shrink()
+            : BarBatchSheet(
+                batch: current,
+                onDeliver: (ids) {
+                  HapticFeedback.heavyImpact();
+                  _runDelivery(ids, () => ref.read(deliverItemsBatchProvider)(ids));
+                },
+              ),
+      ),
+    ).whenComplete(() {
+      _sheetOpen = false;
+      _openKey = null;
+    });
+  }
+
+  /// Keeps the open sheet in step with the live data and closes it once the product is gone.
+  void _syncOpenBatch(List<RadarBarBatch> batches) {
+    if (_openKey == null) return;
+    final open = batches.where((b) => _batchKey(b) == _openKey).firstOrNull;
+    if (open == null) {
+      if (_sheetOpen) Navigator.of(context, rootNavigator: true).maybePop();
+    } else {
+      _openBatch.value = open;
+    }
   }
 
   void _hide(Iterable<int> ids) => setState(() => _hiddenIds.addAll(ids));
@@ -91,13 +205,20 @@ class _RadarScreenState extends ConsumerState<RadarScreen> {
     });
 
     final deliverOne = ref.read(deliverItemProvider);
-    final deliverMany = ref.read(deliverItemsBatchProvider);
     final deliverTable = ref.read(deliverTableProvider);
+    final categoryOrder = ref.watch(categoryOrderProvider);
 
     final visible = radarAsync.maybeWhen(
       data: (items) => items.where((ri) => !_hiddenIds.contains(ri.item.id)).toList(),
       orElse: () => const <PendingRadarItem>[],
     );
+    final batches = visible.toBarBatches();
+    if (_openKey != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncOpenBatch(batches);
+      });
+    }
+    final summary = summarizeSelection(visible, _selection);
 
     return Scaffold(
       body: Column(
@@ -105,6 +226,8 @@ class _RadarScreenState extends ConsumerState<RadarScreen> {
           _RadarHeader(count: visible.length),
           _RadarViewSelector(
             currentMode: viewMode,
+            calcOn: _calcOn,
+            onToggleCalc: _toggleCalc,
             onModeChanged: (mode) {
               HapticFeedback.selectionClick();
               ref.read(radarViewModeProvider.notifier).state = mode;
@@ -125,14 +248,28 @@ class _RadarScreenState extends ConsumerState<RadarScreen> {
               error: (error, _) => _RadarErrorBody(error: error),
               data: (_) {
                 if (visible.isEmpty) return const _EmptyRadarBody();
+                final bottom = _calcOn ? 24.0 : 96.0;
                 return switch (viewMode) {
                   RadarViewMode.barra => BarModeView(
-                      batches: visible.toBarBatches(),
-                      onDeliverBatch: (ids) => _runDelivery(ids, () => deliverMany(ids)),
-                      onDeliverSubBatch: (ids) => _runDelivery(ids, () => deliverMany(ids)),
+                      groups: groupBatchesByCategory(batches, categoryOrder),
+                      onOpenBatch: _openBatchSheet,
+                      calcOn: _calcOn,
+                      selectedUnits: _batchUnits,
+                      onToggleBatch: _toggleBatch,
+                      onSetBatchUnits: _setBatchUnits,
+                      bottomPadding: bottom,
                     ),
                   RadarViewMode.mesas => GroupedTableView(
                       groups: visible.toTableGroups(),
+                      bottomPadding: bottom,
+                      calc: _calcOn
+                          ? TableCalc(
+                              selection: _selection,
+                              onToggleItem: _toggleItem,
+                              onSetUnits: _setUnits,
+                              onToggleTable: _toggleTable,
+                            )
+                          : null,
                       onDelivered: (id) => _runDelivery([id], () => deliverOne(id)),
                       onDeliverAll: (sessionId) => _runDelivery(
                         [
@@ -142,14 +279,17 @@ class _RadarScreenState extends ConsumerState<RadarScreen> {
                         () => deliverTable(sessionId),
                       ),
                     ),
-                  RadarViewMode.cronologico => ChronologicalRadarView(
-                      items: visible,
-                      onDelivered: (id) => _runDelivery([id], () => deliverOne(id)),
-                    ),
                 };
               },
             ),
           ),
+          if (_calcOn && visible.isNotEmpty)
+            CalcBar(
+              summary: summary,
+              pendingTotal: pendingValue(visible),
+              onSelectAll: () => _selectAll(visible),
+              onClear: () => setState(_selection.clear),
+            ),
         ],
       ),
     );
@@ -180,7 +320,7 @@ class _RadarHeader extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'El Radar',
+              'Pedidos',
               style: radarText(20, FontWeight.w800, scheme.onSurface),
             ),
           ),
@@ -208,30 +348,77 @@ class _RadarViewSelector extends StatelessWidget {
   const _RadarViewSelector({
     required this.currentMode,
     required this.onModeChanged,
+    required this.calcOn,
+    required this.onToggleCalc,
   });
 
   final RadarViewMode currentMode;
   final ValueChanged<RadarViewMode> onModeChanged;
+  final bool calcOn;
+  final VoidCallback onToggleCalc;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: scheme.outline),
-        ),
+      child: IntrinsicHeight(
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _segment(context, RadarViewMode.cronologico, 'Cronológico', LucideIcons.clock),
-            const SizedBox(width: 4),
-            _segment(context, RadarViewMode.mesas, 'Por Mesas', LucideIcons.receiptText),
-            const SizedBox(width: 4),
-            _segment(context, RadarViewMode.barra, 'Modo Barra', LucideIcons.wine),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: scheme.outline),
+                ),
+                child: Row(
+                  children: [
+                    _segment(context, RadarViewMode.mesas, 'Por Mesas', LucideIcons.receiptText),
+                    const SizedBox(width: 4),
+                    _segment(context, RadarViewMode.barra, 'Barra', LucideIcons.wine),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onToggleCalc,
+              child: Semantics(
+                button: true,
+                toggled: calcOn,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: calcOn ? AppColors.primary : scheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: calcOn ? AppColors.primary : scheme.outline),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        LucideIcons.calculator,
+                        size: 16,
+                        color: calcOn ? Colors.white : scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Calcular',
+                        style: radarText(
+                          13,
+                          FontWeight.w700,
+                          calcOn ? Colors.white : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -330,7 +517,7 @@ class _RadarErrorBody extends StatelessWidget {
             const Icon(LucideIcons.circleAlert, color: AppColors.statusRed, size: 48),
             const SizedBox(height: 12),
             Text(
-              'Error al cargar el radar',
+              'Error al cargar los pedidos',
               style: radarText(18, FontWeight.w800, AppColors.statusRed),
             ),
             const SizedBox(height: 8),

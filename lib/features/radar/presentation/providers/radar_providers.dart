@@ -11,9 +11,6 @@ import '../../domain/entities/radar_bar_batch.dart';
 // ── Modos de visualización de El Radar ────────────────────────────────────────
 
 enum RadarViewMode {
-  /// Orden de llegada cronológico con tiempo transcurrido individual.
-  cronologico,
-
   /// Agrupado por mesa/apodo en formato comanda de papel (tiquete).
   mesas,
 
@@ -21,7 +18,7 @@ enum RadarViewMode {
   barra,
 }
 
-final radarViewModeProvider = StateProvider<RadarViewMode>((ref) => RadarViewMode.barra);
+final radarViewModeProvider = StateProvider<RadarViewMode>((ref) => RadarViewMode.mesas);
 
 // ── Clock ticker for live elapsed-time display ────────────────────────────────
 //
@@ -50,14 +47,6 @@ final radarGroupedProvider = Provider.autoDispose<List<RadarTableGroup>>((ref) {
 final radarBarBatchesProvider = Provider.autoDispose<List<RadarBarBatch>>((ref) {
   return ref.watch(pendingRadarItemsProvider).maybeWhen(
         data: (items) => items.toBarBatches(),
-        orElse: () => [],
-      );
-});
-
-/// Flat list of items sorted chronologically (Modo Cronológico).
-final radarChronologicalProvider = Provider.autoDispose<List<PendingRadarItem>>((ref) {
-  return ref.watch(pendingRadarItemsProvider).maybeWhen(
-        data: (items) => items,
         orElse: () => [],
       );
 });

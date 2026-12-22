@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
+import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../orders/domain/entities/order_item_entity.dart';
 import '../../../orders/domain/entities/pending_radar_item.dart';
+import '../../domain/radar_calc.dart';
 import '../providers/radar_providers.dart';
 import 'radar_style.dart';
 
@@ -22,11 +24,17 @@ class GroupedTableView extends ConsumerStatefulWidget {
     required this.groups,
     required this.onDelivered,
     required this.onDeliverAll,
+    this.calc,
+    this.bottomPadding = 96,
   });
 
   final List<RadarTableGroup> groups;
   final void Function(int itemId) onDelivered;
   final void Function(int sessionId) onDeliverAll;
+
+  /// Non-null while calculating: rows are picked instead of delivered.
+  final TableCalc? calc;
+  final double bottomPadding;
 
   @override
   ConsumerState<GroupedTableView> createState() => _GroupedTableViewState();
@@ -63,16 +71,32 @@ class _GroupedTableViewState extends ConsumerState<GroupedTableView> {
     });
 
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, widget.bottomPadding),
       itemCount: widget.groups.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) => _TableGroupCard(
         group: widget.groups[index],
         onDelivered: widget.onDelivered,
         onDeliverAll: widget.onDeliverAll,
+        calc: widget.calc,
       ),
     );
   }
+}
+
+/// While calculating, rows are picked instead of delivered.
+class TableCalc {
+  const TableCalc({
+    required this.selection,
+    required this.onToggleItem,
+    required this.onSetUnits,
+    required this.onToggleTable,
+  });
+
+  final RadarSelection selection;
+  final void Function(int id, int quantity) onToggleItem;
+  final void Function(int id, int units) onSetUnits;
+  final void Function(RadarTableGroup group) onToggleTable;
 }
 
 class _TableGroupCard extends StatelessWidget {
@@ -80,11 +104,13 @@ class _TableGroupCard extends StatelessWidget {
     required this.group,
     required this.onDelivered,
     required this.onDeliverAll,
+    this.calc,
   });
 
   final RadarTableGroup group;
   final void Function(int itemId) onDelivered;
   final void Function(int sessionId) onDeliverAll;
+  final TableCalc? calc;
 
   @override
   Widget build(BuildContext context) {
@@ -155,27 +181,49 @@ class _TableGroupCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
+          if (calc != null) ...[
+            InkWell(
+              onTap: () => calc!.onToggleTable(group),
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.primary),
+                ),
+                child: Text(
+                  'Contar toda la mesa · ${pendingValue(group.items).toCop}',
+                  style: radarText(13, FontWeight.w700, AppColors.primary),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+
           // ── Líneas pendientes ──────────────────────────────────────────
           for (var i = 0; i < group.items.length; i++) ...[
             if (i > 0) Divider(height: 1, thickness: 1, color: scheme.outline),
             _GroupLine(
               key: ValueKey(group.items[i].item.id),
-              item: group.items[i].item,
+              radarItem: group.items[i],
+              calc: calc,
               onDelivered: () {
                 HapticFeedback.mediumImpact();
                 onDelivered(group.items[i].item.id);
               },
             ),
           ],
-          const SizedBox(height: 12),
-
-          RadarWideButton(
-            label: 'Entregar todo (${group.items.length})',
-            onTap: () {
-              HapticFeedback.heavyImpact();
-              onDeliverAll(sessionId);
-            },
-          ),
+          if (calc == null) ...[
+            const SizedBox(height: 12),
+            RadarWideButton(
+              label: 'Entregar todo (${group.items.length})',
+              onTap: () {
+                HapticFeedback.heavyImpact();
+                onDeliverAll(sessionId);
+              },
+            ),
+          ],
         ],
       ),
     );
@@ -183,17 +231,26 @@ class _TableGroupCard extends StatelessWidget {
 }
 
 class _GroupLine extends StatelessWidget {
-  const _GroupLine({super.key, required this.item, required this.onDelivered});
+  const _GroupLine({super.key, required this.radarItem, required this.onDelivered, this.calc});
 
-  final OrderItemEntity item;
+  final PendingRadarItem radarItem;
   final VoidCallback onDelivered;
+  final TableCalc? calc;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final item = radarItem.item;
     final uCol = radarUrgencyColor(item.urgency);
-    return Padding(
+    final requested = calc?.selection[item.id] ?? 0;
+    final picked = requested < item.quantity ? requested : item.quantity;
+
+    final row = Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        color: picked > 0 ? AppColors.primary.withValues(alpha: 0.12) : null,
+        borderRadius: BorderRadius.circular(8),
+      ),
       child: Row(
         children: [
           RadarMinutesPill(text: '${item.elapsedMinutes}m', color: uCol),
@@ -215,23 +272,61 @@ class _GroupLine extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Tooltip(
-            message: 'Entregar',
-            child: Material(
-              color: AppColors.statusGreen,
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                onTap: onDelivered,
+          if (calc == null)
+            Tooltip(
+              message: 'Entregar',
+              child: Material(
+                color: AppColors.statusGreen,
                 borderRadius: BorderRadius.circular(12),
-                child: const Padding(
-                  padding: EdgeInsets.all(8),
-                  child: Icon(LucideIcons.check, size: 17, color: Colors.white),
+                child: InkWell(
+                  onTap: onDelivered,
+                  borderRadius: BorderRadius.circular(12),
+                  child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Icon(LucideIcons.check, size: 17, color: Colors.white),
+                  ),
                 ),
               ),
+            )
+          else if (picked == 0)
+            Text(
+              lineValue(radarItem).toCop,
+              style: radarText(12.5, FontWeight.w700, scheme.onSurfaceVariant),
+            )
+          else
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RadarRoundButton(
+                  icon: LucideIcons.minus,
+                  label: 'Contar una menos',
+                  onTap: () => calc!.onSetUnits(item.id, picked - 1),
+                ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 32),
+                  child: Text(
+                    '$picked/${item.quantity}',
+                    textAlign: TextAlign.center,
+                    style: radarText(13, FontWeight.w900, scheme.onSurface),
+                  ),
+                ),
+                RadarRoundButton(
+                  icon: LucideIcons.plus,
+                  label: 'Contar una más',
+                  onTap:
+                      picked >= item.quantity ? null : () => calc!.onSetUnits(item.id, picked + 1),
+                ),
+              ],
             ),
-          ),
         ],
       ),
+    );
+
+    if (calc == null) return row;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => calc!.onToggleItem(item.id, item.quantity),
+      child: row,
     );
   }
 }

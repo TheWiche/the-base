@@ -33,6 +33,9 @@ final class RadarBarBatch {
   const RadarBarBatch({
     required this.productName,
     this.note,
+    this.menuCategory,
+    required this.category,
+    required this.items,
     required this.totalQuantity,
     required this.tableDestinations,
     required this.oldestOrderedAt,
@@ -40,6 +43,13 @@ final class RadarBarBatch {
 
   final String productName;
   final String? note;
+
+  /// Menu category captured when the item was ordered ("Micheladas", …).
+  final String? menuCategory;
+  final ProductCategory category;
+
+  /// The pending lines behind this batch, oldest first.
+  final List<PendingRadarItem> items;
   final int totalQuantity;
   final List<RadarBarSubBatch> tableDestinations;
   final DateTime oldestOrderedAt;
@@ -115,9 +125,15 @@ extension PendingRadarItemBarGrouping on List<PendingRadarItem> {
       final batchOldest =
           tableDestinations.map((td) => td.oldestOrderedAt).reduce((a, b) => a.isBefore(b) ? a : b);
 
+      final lines = [...group.items]..sort((a, b) => a.item.orderedAt.compareTo(b.item.orderedAt));
+      final menuCategory = lines.first.item.menuCategory?.trim();
+
       return RadarBarBatch(
         productName: group.productName,
         note: group.note,
+        menuCategory: (menuCategory == null || menuCategory.isEmpty) ? null : menuCategory,
+        category: lines.first.item.category,
+        items: lines,
         totalQuantity: batchTotalQty,
         tableDestinations: tableDestinations,
         oldestOrderedAt: batchOldest,

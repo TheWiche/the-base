@@ -118,3 +118,37 @@ class RadarMinutesPill extends StatelessWidget {
     );
   }
 }
+
+/// Round 32 px outlined button of the calculator stepper (− / +).
+class RadarRoundButton extends StatelessWidget {
+  const RadarRoundButton({super.key, required this.icon, required this.label, this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: label,
+      child: Opacity(
+        opacity: onTap == null ? 0.35 : 1,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: scheme.outline),
+            ),
+            child: Icon(icon, size: 15, color: scheme.onSurface),
+          ),
+        ),
+      ),
+    );
+  }
+}
