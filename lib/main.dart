@@ -13,6 +13,7 @@ import 'core/router/app_router.dart';
 import 'core/services/table_counter_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
+import 'features/bar_link/presentation/widgets/bar_link_sync.dart';
 import 'features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'features/orders/data/models/order_item.dart';
 import 'features/orders/presentation/providers/order_providers.dart';
@@ -137,6 +138,7 @@ class TheBaseApp extends ConsumerWidget {
           // Impeller + MIUI GPU drivers, making lists look broken/infinite.
           scrollBehavior: const _NoStretchScrollBehavior(),
           routerConfig: router,
+          builder: (_, child) => BarLinkSync(child: child!),
         ),
       ),
     );

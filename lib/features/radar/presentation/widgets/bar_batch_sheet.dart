@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../bar_link/presentation/providers/bar_link_provider.dart';
+import '../../../bar_link/presentation/widgets/bar_chips.dart';
 import '../../domain/entities/radar_bar_batch.dart';
 import 'radar_style.dart';
 
 /// How a product at the bar splits across tables, with delivery per table or all
 /// at once (`BarBatchSheet` de la PWA).
-class BarBatchSheet extends StatelessWidget {
+class BarBatchSheet extends ConsumerWidget {
   const BarBatchSheet({
     super.key,
     required this.batch,
@@ -18,7 +21,8 @@ class BarBatchSheet extends StatelessWidget {
   final void Function(List<int> itemIds) onDeliver;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final link = ref.watch(barLinkProvider);
     final scheme = Theme.of(context).colorScheme;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -92,9 +96,17 @@ class BarBatchSheet extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: radarText(14, FontWeight.w700, scheme.onSurface),
                           ),
-                          Text(
-                            'Hace ${DateTime.now().difference(sub.oldestOrderedAt).inMinutes}m',
-                            style: radarText(12, FontWeight.w400, scheme.onSurfaceVariant),
+                          Wrap(
+                            spacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                'Hace ${DateTime.now().difference(sub.oldestOrderedAt).inMinutes}m',
+                                style: radarText(12, FontWeight.w400, scheme.onSurfaceVariant),
+                              ),
+                              if (sub.itemIds.every(link.readyItemIds.contains)) const ReadyChip(),
+                              if (sub.itemIds.any(link.outItemIds.contains)) const OutChip(),
+                            ],
                           ),
                         ],
                       ),

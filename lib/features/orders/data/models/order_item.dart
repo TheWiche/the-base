@@ -62,6 +62,10 @@ class OrderItem {
   /// Optional menu subcategory ("Cerveza", "Soda", …).
   String? subcategory;
 
+  /// The waiter's choice about the bar screen: true = prepare it, false = only noted
+  /// down (or withdrawn), null = noted while the phone was not linked to a bar.
+  bool? toBar;
+
   // ── Back-link to parent session ───────────────────────────────────────────
   @Backlink(to: 'orderItems')
   final tableSession = IsarLink<TableSession>();

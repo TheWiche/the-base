@@ -14,6 +14,7 @@ import '../../domain/entities/order_item_entity.dart';
 import '../../domain/entities/pending_radar_item.dart';
 import '../../domain/repositories/i_order_repository.dart';
 import '../models/order_item.dart';
+import '../order_item_mapper.dart';
 
 /// Isar-backed implementation of [IOrderRepository].
 ///
@@ -167,7 +168,8 @@ final class OrderRepositoryImpl implements IOrderRepository {
         ..isPaid = false
         ..note = params.note?.trim().isEmpty ?? true ? null : params.note!.trim()
         ..menuCategory = params.menuCategory
-        ..subcategory = params.subcategory;
+        ..subcategory = params.subcategory
+        ..toBar = params.toBar;
 
       // ── Atomic write: item + optional liquor adjustment ─────────────────
       await IsarService.write((db) async {
@@ -247,7 +249,8 @@ final class OrderRepositoryImpl implements IOrderRepository {
             ..isPaid = false
             ..note = (note == null || note.isEmpty) ? null : note
             ..menuCategory = params.menuCategory
-            ..subcategory = params.subcategory;
+            ..subcategory = params.subcategory
+            ..toBar = params.toBar;
 
           await db.orderItems.put(orderModel);
           session.orderItems.add(orderModel);
@@ -355,7 +358,7 @@ final class OrderRepositoryImpl implements IOrderRepository {
   }
 
   @override
-  Future<Result<void>> changeItemQuantity(int itemId, int quantity) async {
+  Future<Result<void>> changeItemQuantity(int itemId, int quantity, {bool? toBar}) async {
     if (quantity < 1) {
       return const Err(BusinessRuleFailure(message: 'La cantidad debe ser al menos 1.'));
     }
@@ -371,9 +374,10 @@ final class OrderRepositoryImpl implements IOrderRepository {
       final session = await _db.tableSessions.get(line.tableSessionId);
 
       await IsarService.write((db) async {
-        if (diff > 0 && line.status == OrderItemStatus.delivered) {
-          // Already served: the extra units are a new order and must show up
-          // in Pedidos again.
+        final otherChoice = toBar != null && toBar != line.toBar;
+        if (diff > 0 && (line.status == OrderItemStatus.delivered || otherChoice)) {
+          // Already served, or with another choice for the bar: the extra units
+          // are a new order and must show up in Pedidos.
           final extra = OrderItem()
             ..tableSessionId = line.tableSessionId
             ..productName = line.productName
@@ -386,7 +390,8 @@ final class OrderRepositoryImpl implements IOrderRepository {
             ..isPaid = false
             ..note = line.note
             ..menuCategory = line.menuCategory
-            ..subcategory = line.subcategory;
+            ..subcategory = line.subcategory
+            ..toBar = toBar;
           extra.id = await db.orderItems.put(extra);
           extra.tableSession.value = session;
           await extra.tableSession.save();
@@ -424,6 +429,27 @@ final class OrderRepositoryImpl implements IOrderRepository {
       if (blocker != null) return Err(blocker);
       final clean = note.trim();
       item!.note = clean.isEmpty ? null : clean;
+      await IsarService.write((db) async {
+        await db.orderItems.put(item);
+      });
+      return const Ok(null);
+    } on IsarError catch (e, st) {
+      return Err(DatabaseFailure(message: e.message, stackTrace: st));
+    } catch (e, st) {
+      return Err(DatabaseFailure(message: e.toString(), stackTrace: st));
+    }
+  }
+
+  @override
+  Future<Result<void>> setItemToBar(int itemId, bool toBar) async {
+    try {
+      final item = await _db.orderItems.get(itemId);
+      final blocker = await _editBlocker(item);
+      if (blocker != null) return Err(blocker);
+      if (item!.status != OrderItemStatus.pending) {
+        return const Err(BusinessRuleFailure(message: 'Este producto ya fue entregado.'));
+      }
+      item.toBar = toBar;
       await IsarService.write((db) async {
         await db.orderItems.put(item);
       });
@@ -952,26 +978,6 @@ extension _TableSessionMapper on TableSession {
         openedAt: openedAt,
         closedAt: closedAt,
         verificationCode: verificationCode,
-      );
-}
-
-extension _OrderItemMapper on OrderItem {
-  OrderItemEntity toEntity() => OrderItemEntity(
-        id: id,
-        tableSessionId: tableSessionId,
-        productName: productName,
-        productCatalogId: productCatalogId,
-        price: price,
-        quantity: quantity,
-        category: category,
-        orderedAt: orderedAt,
-        deliveredAt: deliveredAt,
-        status: status,
-        isPaid: isPaid,
-        paymentReceiptId: paymentReceiptId,
-        note: note,
-        menuCategory: menuCategory,
-        subcategory: subcategory,
       );
 }
 

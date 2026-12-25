@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/settings/category_icon_provider.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../bar_link/presentation/providers/bar_link_provider.dart';
 import '../../domain/entities/radar_bar_batch.dart';
 import '../../domain/radar_calc.dart';
 import '../providers/radar_providers.dart';
@@ -38,6 +39,7 @@ class BarModeView extends ConsumerWidget {
     // Reconstrucción periódica con el reloj (minutos transcurridos).
     ref.watch(radarClockProvider);
     final icons = ref.watch(categoryIconsProvider);
+    final link = ref.watch(barLinkProvider);
     final scheme = Theme.of(context).colorScheme;
 
     return LayoutBuilder(
@@ -93,6 +95,8 @@ class BarModeView extends ConsumerWidget {
                         child: BarProductCard(
                           key: ValueKey('${batch.productName.toLowerCase()}|${batch.note ?? ''}'),
                           batch: batch,
+                          readyItemIds: link.readyItemIds,
+                          outItemIds: link.outItemIds,
                           onOpen: () => onOpenBatch(batch),
                           calc: calcOn
                               ? BarCardCalc(

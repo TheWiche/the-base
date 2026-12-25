@@ -22,6 +22,7 @@ final class OrderItemEntity {
     this.note,
     this.menuCategory,
     this.subcategory,
+    this.toBar,
   });
 
   final int id;
@@ -53,6 +54,10 @@ final class OrderItemEntity {
 
   /// Optional menu subcategory ("Cerveza", "Soda", …).
   final String? subcategory;
+
+  /// The waiter's choice about the bar screen: true = prepare it, false = only noted
+  /// down (or withdrawn), null = noted while the phone was not linked to a bar.
+  final bool? toBar;
 
   /// Menu category for grouping — falls back to "Otros" when unknown.
   String get menuCategoryOrOther =>
@@ -112,6 +117,7 @@ final class OrderItemEntity {
     String? note,
     String? menuCategory,
     String? subcategory,
+    bool? toBar,
   }) =>
       OrderItemEntity(
         id: id ?? this.id,
@@ -129,11 +135,12 @@ final class OrderItemEntity {
         note: note ?? this.note,
         menuCategory: menuCategory ?? this.menuCategory,
         subcategory: subcategory ?? this.subcategory,
+        toBar: toBar ?? this.toBar,
       );
 
   /// Builds the params to re-order this exact line as a fresh pending item
-  /// (used by "repetir ítem" / "repetir ronda").
-  AddItemParams toAddItemParams() => AddItemParams(
+  /// (used by "repetir ítem" / "repetir ronda"). [toBar] is asked again every time.
+  AddItemParams toAddItemParams({bool? toBar}) => AddItemParams(
         tableSessionId: tableSessionId,
         productName: productName,
         price: price,
@@ -143,6 +150,7 @@ final class OrderItemEntity {
         note: note,
         menuCategory: menuCategory,
         subcategory: subcategory,
+        toBar: toBar,
       );
 
   @override
@@ -204,6 +212,7 @@ final class AddItemParams {
     this.note,
     this.menuCategory,
     this.subcategory,
+    this.toBar,
   })  : assert(price > 0, 'price must be positive'),
         assert(quantity >= 1, 'quantity must be at least 1');
 
@@ -226,6 +235,9 @@ final class AddItemParams {
 
   /// Optional menu subcategory ("Cerveza", "Soda", …).
   final String? subcategory;
+
+  /// See [OrderItemEntity.toBar].
+  final bool? toBar;
 
   int get lineTotal => price * quantity;
 

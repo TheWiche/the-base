@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
+import '../../features/bar_link/presentation/providers/bar_link_provider.dart';
+import '../../features/bar_link/presentation/screens/bar_screen.dart';
 import '../../features/base_management/presentation/providers/base_wallet_providers.dart';
 import '../../features/base_management/presentation/screens/base_wallet_screen.dart';
 import '../../features/cierre/presentation/screens/cierre_screen.dart';
@@ -48,6 +50,7 @@ abstract final class AppRoutes {
   static const String transferCapture = '/billing/:sessionId/transfer';
   static const String cierre = '/cierre';
   static const String settings = '/settings';
+  static const String barScreen = '/barra';
 }
 
 // ── Shell destinations — order defines tab position ───────────────────────────
@@ -263,6 +266,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
 
       GoRoute(
+        path: AppRoutes.barScreen,
+        pageBuilder: (context, state) => _slidePage(state.pageKey, const BarScreen()),
+      ),
+
+      GoRoute(
         path: '/reportes',
         pageBuilder: (context, state) => _slidePage(state.pageKey, const ReportsScreen()),
       ),
@@ -282,6 +290,15 @@ class _AppShell extends ConsumerWidget {
     final location = GoRouterState.of(context).uri.toString();
     final currentIdx = _indexFromLocation(location);
     final radarCount = ref.watch(pendingRadarCountProvider);
+    final barDot = ref.watch(
+      barLinkProvider.select(
+        (s) => s.outItemIds.isNotEmpty
+            ? AppColors.statusRed
+            : s.readyItemIds.isNotEmpty
+                ? AppColors.statusGreen
+                : null,
+      ),
+    );
 
     // Derive isDark directly from Riverpod — bypasses any Theme.of(context)
     // inconsistency in the bottomNavigationBar slot on MIUI/Xiaomi devices.
@@ -329,6 +346,7 @@ class _AppShell extends ConsumerWidget {
               _NavBar(
                 currentIndex: currentIdx,
                 radarCount: radarCount,
+                barDot: barDot,
                 isDark: isDark,
                 onTap: (i) {
                   HapticFeedback.selectionClick();
@@ -360,12 +378,16 @@ class _NavBar extends StatelessWidget {
   const _NavBar({
     required this.currentIndex,
     required this.radarCount,
+    required this.barDot,
     required this.isDark,
     required this.onTap,
   });
 
   final int currentIndex;
   final int radarCount;
+
+  /// The bar has orders ready (green) or ran out of something (red).
+  final Color? barDot;
   final bool isDark;
   final ValueChanged<int> onTap;
 
@@ -440,6 +462,25 @@ class _NavBar extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              if (barDot != null)
+                                Positioned(
+                                  top: -4,
+                                  left: -8,
+                                  child: Semantics(
+                                    label: barDot == AppColors.statusRed
+                                        ? 'En la barra se acabó algo'
+                                        : 'Hay pedidos listos en la barra',
+                                    child: Container(
+                                      width: 12,
+                                      height: 12,
+                                      decoration: BoxDecoration(
+                                        color: barDot,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: bg, width: 2),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                             ],
                           );
                         }

@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../bar_link/domain/sold_out.dart';
 import '../../../products/domain/entities/product_entity.dart';
 import 'add_item_sub_sheets.dart';
 import 'sub_sheet_parts.dart';
@@ -13,6 +14,7 @@ class ComposableBaseContent extends StatefulWidget {
     required this.product,
     required this.available,
     required this.onPick,
+    this.soldOut = const [],
   });
 
   final ProductEntity product;
@@ -20,24 +22,38 @@ class ComposableBaseContent extends StatefulWidget {
   /// Productos disponibles del menú (de aquí salen las bases).
   final List<ProductEntity> available;
 
-  /// Se llama con la base elegida, su categoría y el modificador (si hay).
-  final void Function(ProductEntity base, String baseCategory, String? note) onPick;
+  /// Lo que la barra avisó que se acabó.
+  final List<String> soldOut;
+
+  /// Se llama con la base elegida, su categoría y el modificador (si hay). Con `false`
+  /// (por ejemplo, se acabó y el mesero prefiere otra) la hoja sigue abierta.
+  final Future<bool> Function(ProductEntity base, String baseCategory, String? note) onPick;
 
   @override
   State<ComposableBaseContent> createState() => _ComposableBaseContentState();
 }
 
 class SheetBaseGrid extends StatelessWidget {
-  const SheetBaseGrid({super.key, required this.options, required this.onPick});
+  const SheetBaseGrid({
+    super.key,
+    required this.options,
+    required this.onPick,
+    this.soldOut = const [],
+  });
 
   final List<ProductEntity> options;
+  final List<String> soldOut;
   final void Function(ProductEntity) onPick;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    Widget cell(ProductEntity opt) => InkWell(
+    Widget cell(ProductEntity opt) {
+      final out = isSoldOut(opt.name, soldOut);
+      return Opacity(
+        opacity: out ? 0.6 : 1,
+        child: InkWell(
           onTap: () => onPick(opt),
           borderRadius: BorderRadius.circular(14),
           child: Container(
@@ -51,11 +67,22 @@ class SheetBaseGrid extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    baseLabel(opt.name),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: sheetT(13.5, FontWeight.w700, scheme.onSurface),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        baseLabel(opt.name),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: sheetT(13.5, FontWeight.w700, scheme.onSurface, height: 1.3),
+                      ),
+                      if (out)
+                        Text(
+                          'Se acabó',
+                          style: sheetT(11, FontWeight.w900, AppColors.statusRed, height: 1.3),
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -63,7 +90,9 @@ class SheetBaseGrid extends StatelessWidget {
               ],
             ),
           ),
-        );
+        ),
+      );
+    }
 
     return Column(
       children: [
@@ -152,9 +181,10 @@ class _ComposableBaseContentState extends State<ComposableBaseContent> {
             const SizedBox(height: 8),
             SheetBaseGrid(
               options: widget.available.where((x) => x.category == baseCat).toList(),
-              onPick: (opt) {
-                Navigator.of(context).pop();
-                widget.onPick(opt, baseCat, _note);
+              soldOut: widget.soldOut,
+              onPick: (opt) async {
+                final navigator = Navigator.of(context);
+                if (await widget.onPick(opt, baseCat, _note)) navigator.pop();
               },
             ),
           ],

@@ -1,12 +1,15 @@
 package com.thebase.app
 
 import android.content.ContentValues
+import android.content.Intent
 import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.view.View
+import android.view.WindowManager
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -15,6 +18,7 @@ import java.io.FileInputStream
 
 class MainActivity : FlutterActivity() {
     private val channelName = "com.thebase.app/gallery"
+    private val deviceChannelName = "com.thebase.app/device"
     private val subDir = "TheBase_Transferencias"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -64,6 +68,40 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, deviceChannelName)
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "installApk" -> {
+                            installApk(File(call.argument<String>("path")!!))
+                            result.success(null)
+                        }
+                        "keepScreenOn" -> {
+                            val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                            if (call.argument<Boolean>("on") == true) {
+                                window.addFlags(flag)
+                            } else {
+                                window.clearFlags(flag)
+                            }
+                            result.success(null)
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (e: Exception) {
+                    result.error("DEVICE", e.message, null)
+                }
+            }
+    }
+
+    /// Opens Android's installer. If this app may not install packages yet, Android itself
+    /// offers the setting and goes on when the user comes back.
+    private fun installApk(apk: File) {
+        val uri = FileProvider.getUriForFile(this, "$packageName.updates", apk)
+        startActivity(
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        )
     }
 
     /// Copies [sourcePath] into the public Pictures/TheBase_Transferencias folder

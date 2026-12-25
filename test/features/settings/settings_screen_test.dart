@@ -77,7 +77,7 @@ void main() {
       expect(find.text('ACERCA DE LA APP'), findsOneWidget);
       expect(find.text('v1.15.1'), findsOneWidget);
       expect(find.text('31'), findsOneWidget);
-      expect(find.text('The Base · v1.15.1 · Offline-First'), findsOneWidget);
+      expect(find.text('The Base · v1.15.1 · Funciona sin conexión'), findsOneWidget);
     });
 
     testWidgets('theme toggle persists the chosen mode', (tester) async {

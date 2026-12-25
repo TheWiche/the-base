@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../bar_link/presentation/widgets/bar_chips.dart';
 import '../../../orders/domain/entities/order_item_entity.dart';
 import '../../domain/entities/radar_bar_batch.dart';
 import '../../domain/radar_calc.dart';
@@ -31,9 +32,15 @@ class BarProductCard extends StatelessWidget {
     required this.batch,
     required this.onOpen,
     this.calc,
+    this.readyItemIds = const {},
+    this.outItemIds = const {},
   });
 
   final RadarBarBatch batch;
+
+  /// Lines the bar already prepared, and lines it cannot prepare.
+  final Set<int> readyItemIds;
+  final Set<int> outItemIds;
   final VoidCallback onOpen;
   final BarCardCalc? calc;
 
@@ -47,6 +54,9 @@ class BarProductCard extends StatelessWidget {
     final critical = urgency == RadarUrgency.critical;
     final tables = batch.tableDestinations.map((d) => 'M${d.tableNumber}').join(' · ');
     final value = batch.items.fold<int>(0, (sum, ri) => sum + lineValue(ri));
+    final readyUnits = batch.items
+        .where((ri) => readyItemIds.contains(ri.item.id))
+        .fold<int>(0, (sum, ri) => sum + ri.item.quantity);
 
     final background = selected
         ? AppColors.primary.withValues(alpha: 0.14)
@@ -111,6 +121,18 @@ class BarProductCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: radarText(11.5, FontWeight.w600, AppColors.primaryDark,
                       height: 1.2, italic: true),
+                ),
+              ],
+              if (batch.items.any((ri) => outItemIds.contains(ri.item.id))) ...[
+                const SizedBox(height: 4),
+                const OutChip(),
+              ],
+              if (readyUnits > 0) ...[
+                const SizedBox(height: 4),
+                ReadyChip(
+                  label: readyUnits == batch.totalQuantity
+                      ? 'Listo'
+                      : '$readyUnits ${readyUnits == 1 ? 'listo' : 'listos'}',
                 ),
               ],
               const SizedBox(height: 6),

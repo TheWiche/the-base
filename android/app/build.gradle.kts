@@ -48,6 +48,21 @@ android {
     }
 }
 
+// Flutter adds 1000, 2000 or 4000 to the versionCode of each per-processor APK. Android then
+// takes the universal APK of a NEWER release for an older one and refuses to install it. All
+// the APKs of a release share the versionCode, so any of them updates any other.
+// Runs after Flutter's own afterEvaluate, which sets those numbers.
+afterEvaluate {
+    @Suppress("DEPRECATION")
+    android.applicationVariants.all {
+        val sharedVersionCode = versionCode
+        outputs.all {
+            (this as com.android.build.gradle.api.ApkVariantOutput).versionCodeOverride =
+                sharedVersionCode
+        }
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

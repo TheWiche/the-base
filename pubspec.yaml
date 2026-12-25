@@ -1,7 +1,7 @@
 name: the_base
 description: The Base — Billetera del Mesero. Offline-first waiter billing and KDS system.
 publish_to: "none"
-version: 1.17.0+34
+version: 1.18.0+5035
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -39,6 +39,8 @@ dependencies:
   lucide_icons_flutter: ^4.0.5
   package_info_plus: ^9.0.1
   url_launcher: ^6.3.3
+  webview_flutter: ^4.14.1
+  webview_flutter_android: ^4.14.1
 
 dev_dependencies:
   flutter_test:

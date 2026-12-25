@@ -81,8 +81,12 @@ abstract interface class IOrderRepository {
   /// Corrects how many units a line has (≥ 1). Extra units of an already
   /// delivered line become a NEW pending line so they still reach Pedidos.
   /// A liquor line adjusts the liquor debt by the difference, atomically.
+  /// Extra units whose [toBar] choice is not the one the line had also become a new line.
   /// Fails if the item is paid, cancelled or its table is closed.
-  Future<Result<void>> changeItemQuantity(int itemId, int quantity);
+  Future<Result<void>> changeItemQuantity(int itemId, int quantity, {bool? toBar});
+
+  /// Sends a noted line to the bar, or withdraws one the bar should not prepare.
+  Future<Result<void>> setItemToBar(int itemId, bool toBar);
 
   /// Sets (or clears, when blank) the note of an item that can still be edited.
   Future<Result<void>> updateItemNote(int itemId, String note);

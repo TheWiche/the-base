@@ -13,6 +13,7 @@ import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/widgets/master_ticket_view.dart';
 import '../../../../core/widgets/pwa_page_header.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
+import '../../../bar_link/presentation/widgets/bar_link_section.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../providers/app_info_provider.dart';
 import '../widgets/settings_dialogs.dart';
@@ -123,6 +124,8 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
+                const BarLinkSection(),
+                const SizedBox(height: 20),
                 const CatalogSection(),
                 const SizedBox(height: 20),
                 AppUpdateSection(installedVersion: info?.version),
@@ -181,7 +184,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'The Base · v${info?.version ?? '—'} · Offline-First',
+                  'The Base · v${info?.version ?? '—'} · Funciona sin conexión',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: 'SpaceMono',

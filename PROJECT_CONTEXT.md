@@ -2,7 +2,7 @@
 
 ## 1. Visión General del Proyecto
 - **Propósito:** *The Base* (nombre de código de repositorio: *Bonanza*) es una solución móvil integral **offline-first** diseñada para meseros y personal de servicio en bares, discotecas y restaurantes. Resuelve de raíz el descontrol de cuentas, la pérdida de dinero en efectivo, el retraso en la entrega de pedidos de barra/cocina y el fraude o confusión en transferencias bancarias (Nequi, Daviplata, Bancolombia, etc.). Funciona como la billetera operativa y KDS (Kitchen Display System) personal del mesero en su propio dispositivo Android.
-- **Estado Actual:** **Producción / MVP Avanzado (Versión 1.10.0+24)**. La aplicación móvil se encuentra completamente construida, compilada en APK distribuible (`the-base.apk`), cuenta con una landing page web estática desplegada mediante GitHub Actions y opera con persistencia local robusta e inmutable de turnos.
+- **Estado Actual:** **Producción / MVP Avanzado (Versión 1.18.0+5035)**. La aplicación móvil se encuentra completamente construida, compilada en APK distribuible (`the-base.apk`), cuenta con una landing page web estática desplegada mediante GitHub Actions y opera con persistencia local robusta e inmutable de turnos.
 
 ---
 
@@ -22,6 +22,7 @@
 
 ### Backend / Servicios
 - **Arquitectura de Ejecución:** **100% Local / Offline-First / Zero-Cloud Runtime**. No depende de servidores HTTP externos, microservicios remotos ni conexión a internet para el flujo de trabajo del mesero.
+- **Pantalla de la barra (opcional):** `lib/features/bar_link/` envía por WebSocket los pedidos que el mesero elige (nunca precios ni apodos de mesa) al Worker de Cloudflare que comparte con la PWA. El servidor y la pantalla `/barra` viven en el repositorio `the-base-pwa`; las reglas de `domain/` deben coincidir con las de allá. Sin código conectado no usa la red.
 - **Landing Web Auxiliar:** Subproyecto en `landing/` construido con Vite 5, JavaScript moderno, CSS modular, generación dinámica de códigos QR con `qrcode: ^1.5.4`, e integración con la API de GitHub Releases para la descarga del APK. Desplegado automáticamente a GitHub Pages vía `.github/workflows/deploy-landing.yml`.
 
 ### Persistencia de Datos
@@ -112,6 +113,7 @@ bonanza/
 │   │   ├── theme/              # Paleta "Tiquete" (AppColors), dimensiones, estilos tipográficos y ThemeProvider
 │   │   └── widgets/            # Componentes reutilizables (ReceiptPaper, DashedDivider, AnimatedAmount, AppToast)
 │   └── features/               # Módulos de funcionalidad organizados por Clean Architecture
+│       ├── bar_link/           # Conexión opcional con la pantalla de la barra (mismo servidor que la PWA)
 │       ├── base_management/    # Billetera del mesero: base inicial, aumentos/reducciones, deuda de licor y saldo disponible
 │       ├── billing/            # Modelos de comprobantes de pago compartidos
 │       ├── catalog/            # Catálogo estático auxiliar
@@ -217,7 +219,7 @@ bonanza/
 1. **Instalación Monousuario / Sin Sincronización Multi-terminal:**
    - La base de datos es exclusivamente local en el dispositivo. No existe replicación P2P, mesh WiFi ni sincronización en la nube entre múltiples dispositivos en tiempo real. Cada mesero opera su propia terminal independiente.
 2. **Descarte de Integración con Supabase:**
-   - En el código existen vestigios y campos reservados (`supabasePhotoUrl` en `PaymentReceipt`, `NetworkFailure` y `StorageFailure` en `failures.dart`). No se cuenta con el SDK de Supabase instalado ni con sincronización remota activa; la app se consolidó como 100% offline.
+   - En el código existen vestigios y campos reservados (`supabasePhotoUrl` en `PaymentReceipt`, `NetworkFailure` y `StorageFailure` en `failures.dart`). No se cuenta con el SDK de Supabase instalado ni con sincronización remota activa; la app se consolidó como offline, con la pantalla de la barra como único extra opcional en línea.
 3. **Plataforma Objetivo Única (Android):**
    - Aunque el código es Flutter, la configuración nativa de íconos (`pubspec.yaml`), el canal nativo `MainActivity.kt` (`saveToGallery`), la gestión de barra de sistema transparente y los fixes contra bugs de rendering de Impeller en GPUs Xiaomi/MIUI (`_NoStretchScrollBehavior`) están diseñados y probados exclusivamente para **Android**.
 4. **Pérdida de Desglose Histórico de Productos en Cierre:**
@@ -251,7 +253,7 @@ bonanza/
    - Los blockers de Cierre Blindado no deben desactivarse ni flexibilizarse.
 5. **Librerías y Enfoques Prohibidos:**
    - **PROHIBIDO:** Usar `google_fonts` descargando fuentes en runtime vía red. Todas las fuentes deben consumirse desde `assets/fonts/` (Nunito o Space Mono).
-   - **PROHIBIDO:** Introducir dependencias de backend en la nube que rompan el principio de operación 100% desconectada de la red.
+   - **PROHIBIDO:** Introducir dependencias de backend en la nube que rompan el principio de operación desconectada de la red. Lo que use internet (menú remoto, actualizaciones, pantalla de la barra) es opcional y nunca bloquea el trabajo.
    - **PROHIBIDO:** Añadir efectos de `stretch-overscroll` que rompan el renderizado en GPUs Xiaomi/MIUI con Impeller. Conservar siempre `_NoStretchScrollBehavior`.
    - **PROHIBIDO:** Modificar la barra inferior de navegación para volverla opaca o alterar su comportamiento EdgeToEdge transparente.
 6. **Nomenclatura y Tipado:**

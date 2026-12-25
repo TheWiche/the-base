@@ -88,6 +88,11 @@ const OrderItemSchema = CollectionSchema(
       id: 13,
       name: r'tableSessionId',
       type: IsarType.long,
+    ),
+    r'toBar': PropertySchema(
+      id: 14,
+      name: r'toBar',
+      type: IsarType.bool,
     )
   },
   estimateSize: _orderItemEstimateSize,
@@ -224,6 +229,7 @@ void _orderItemSerialize(
   writer.writeByte(offsets[11], object.status.index);
   writer.writeString(offsets[12], object.subcategory);
   writer.writeLong(offsets[13], object.tableSessionId);
+  writer.writeBool(offsets[14], object.toBar);
 }
 
 OrderItem _orderItemDeserialize(
@@ -234,8 +240,7 @@ OrderItem _orderItemDeserialize(
 ) {
   final object = OrderItem();
   object.category =
-      _OrderItemcategoryValueEnumMap[reader.readByteOrNull(offsets[0])] ??
-          ProductCategory.standard;
+      _OrderItemcategoryValueEnumMap[reader.readByteOrNull(offsets[0])] ?? ProductCategory.standard;
   object.deliveredAt = reader.readDateTimeOrNull(offsets[1]);
   object.id = id;
   object.isPaid = reader.readBool(offsets[2]);
@@ -248,10 +253,10 @@ OrderItem _orderItemDeserialize(
   object.productName = reader.readString(offsets[9]);
   object.quantity = reader.readLong(offsets[10]);
   object.status =
-      _OrderItemstatusValueEnumMap[reader.readByteOrNull(offsets[11])] ??
-          OrderItemStatus.pending;
+      _OrderItemstatusValueEnumMap[reader.readByteOrNull(offsets[11])] ?? OrderItemStatus.pending;
   object.subcategory = reader.readStringOrNull(offsets[12]);
   object.tableSessionId = reader.readLong(offsets[13]);
+  object.toBar = reader.readBoolOrNull(offsets[14]);
   return object;
 }
 
@@ -292,6 +297,8 @@ P _orderItemDeserializeProp<P>(
       return (reader.readStringOrNull(offset)) as P;
     case 13:
       return (reader.readLong(offset)) as P;
+    case 14:
+      return (reader.readBoolOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
   }
@@ -326,12 +333,10 @@ List<IsarLinkBase<dynamic>> _orderItemGetLinks(OrderItem object) {
 
 void _orderItemAttach(IsarCollection<dynamic> col, Id id, OrderItem object) {
   object.id = id;
-  object.tableSession
-      .attach(col, col.isar.collection<TableSession>(), r'tableSession', id);
+  object.tableSession.attach(col, col.isar.collection<TableSession>(), r'tableSession', id);
 }
 
-extension OrderItemQueryWhereSort
-    on QueryBuilder<OrderItem, OrderItem, QWhere> {
+extension OrderItemQueryWhereSort on QueryBuilder<OrderItem, OrderItem, QWhere> {
   QueryBuilder<OrderItem, OrderItem, QAfterWhere> anyId() {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(const IdWhereClause.any());
@@ -371,8 +376,7 @@ extension OrderItemQueryWhereSort
   }
 }
 
-extension OrderItemQueryWhere
-    on QueryBuilder<OrderItem, OrderItem, QWhereClause> {
+extension OrderItemQueryWhere on QueryBuilder<OrderItem, OrderItem, QWhereClause> {
   QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> idEqualTo(Id id) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(IdWhereClause.between(
@@ -413,8 +417,7 @@ extension OrderItemQueryWhere
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> idLessThan(Id id,
-      {bool include = false}) {
+  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> idLessThan(Id id, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IdWhereClause.lessThan(upper: id, includeUpper: include),
@@ -438,8 +441,8 @@ extension OrderItemQueryWhere
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause>
-      tableSessionIdEqualToAnyIsPaid(int tableSessionId) {
+  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> tableSessionIdEqualToAnyIsPaid(
+      int tableSessionId) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(IndexWhereClause.equalTo(
         indexName: r'tableSessionId_isPaid',
@@ -448,8 +451,8 @@ extension OrderItemQueryWhere
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause>
-      tableSessionIdNotEqualToAnyIsPaid(int tableSessionId) {
+  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> tableSessionIdNotEqualToAnyIsPaid(
+      int tableSessionId) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
@@ -483,8 +486,7 @@ extension OrderItemQueryWhere
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause>
-      tableSessionIdGreaterThanAnyIsPaid(
+  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> tableSessionIdGreaterThanAnyIsPaid(
     int tableSessionId, {
     bool include = false,
   }) {
@@ -498,8 +500,7 @@ extension OrderItemQueryWhere
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause>
-      tableSessionIdLessThanAnyIsPaid(
+  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> tableSessionIdLessThanAnyIsPaid(
     int tableSessionId, {
     bool include = false,
   }) {
@@ -513,8 +514,7 @@ extension OrderItemQueryWhere
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause>
-      tableSessionIdBetweenAnyIsPaid(
+  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> tableSessionIdBetweenAnyIsPaid(
     int lowerTableSessionId,
     int upperTableSessionId, {
     bool includeLower = true,
@@ -531,8 +531,8 @@ extension OrderItemQueryWhere
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause>
-      tableSessionIdIsPaidEqualTo(int tableSessionId, bool isPaid) {
+  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> tableSessionIdIsPaidEqualTo(
+      int tableSessionId, bool isPaid) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(IndexWhereClause.equalTo(
         indexName: r'tableSessionId_isPaid',
@@ -541,8 +541,8 @@ extension OrderItemQueryWhere
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause>
-      tableSessionIdEqualToIsPaidNotEqualTo(int tableSessionId, bool isPaid) {
+  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> tableSessionIdEqualToIsPaidNotEqualTo(
+      int tableSessionId, bool isPaid) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
@@ -576,8 +576,7 @@ extension OrderItemQueryWhere
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> orderedAtEqualTo(
-      DateTime orderedAt) {
+  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> orderedAtEqualTo(DateTime orderedAt) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(IndexWhereClause.equalTo(
         indexName: r'orderedAt',
@@ -586,8 +585,7 @@ extension OrderItemQueryWhere
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> orderedAtNotEqualTo(
-      DateTime orderedAt) {
+  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> orderedAtNotEqualTo(DateTime orderedAt) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
@@ -666,8 +664,7 @@ extension OrderItemQueryWhere
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> statusEqualTo(
-      OrderItemStatus status) {
+  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> statusEqualTo(OrderItemStatus status) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(IndexWhereClause.equalTo(
         indexName: r'status',
@@ -676,8 +673,7 @@ extension OrderItemQueryWhere
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> statusNotEqualTo(
-      OrderItemStatus status) {
+  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> statusNotEqualTo(OrderItemStatus status) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
@@ -756,8 +752,7 @@ extension OrderItemQueryWhere
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> isPaidEqualTo(
-      bool isPaid) {
+  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> isPaidEqualTo(bool isPaid) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(IndexWhereClause.equalTo(
         indexName: r'isPaid',
@@ -766,8 +761,7 @@ extension OrderItemQueryWhere
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> isPaidNotEqualTo(
-      bool isPaid) {
+  QueryBuilder<OrderItem, OrderItem, QAfterWhereClause> isPaidNotEqualTo(bool isPaid) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
@@ -802,10 +796,8 @@ extension OrderItemQueryWhere
   }
 }
 
-extension OrderItemQueryFilter
-    on QueryBuilder<OrderItem, OrderItem, QFilterCondition> {
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> categoryEqualTo(
-      ProductCategory value) {
+extension OrderItemQueryFilter on QueryBuilder<OrderItem, OrderItem, QFilterCondition> {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> categoryEqualTo(ProductCategory value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'category',
@@ -857,8 +849,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      deliveredAtIsNull() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> deliveredAtIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
         property: r'deliveredAt',
@@ -866,8 +857,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      deliveredAtIsNotNull() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> deliveredAtIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNotNull(
         property: r'deliveredAt',
@@ -875,8 +865,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> deliveredAtEqualTo(
-      DateTime? value) {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> deliveredAtEqualTo(DateTime? value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'deliveredAt',
@@ -885,8 +874,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      deliveredAtGreaterThan(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> deliveredAtGreaterThan(
     DateTime? value, {
     bool include = false,
   }) {
@@ -929,8 +917,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> idEqualTo(
-      Id value) {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> idEqualTo(Id value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'id',
@@ -982,8 +969,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> isPaidEqualTo(
-      bool value) {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> isPaidEqualTo(bool value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'isPaid',
@@ -992,8 +978,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      menuCategoryIsNull() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> menuCategoryIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
         property: r'menuCategory',
@@ -1001,8 +986,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      menuCategoryIsNotNull() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> menuCategoryIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNotNull(
         property: r'menuCategory',
@@ -1023,8 +1007,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      menuCategoryGreaterThan(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> menuCategoryGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1039,8 +1022,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      menuCategoryLessThan(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> menuCategoryLessThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1074,8 +1056,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      menuCategoryStartsWith(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> menuCategoryStartsWith(
     String value, {
     bool caseSensitive = true,
   }) {
@@ -1088,8 +1069,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      menuCategoryEndsWith(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> menuCategoryEndsWith(
     String value, {
     bool caseSensitive = true,
   }) {
@@ -1102,8 +1082,8 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      menuCategoryContains(String value, {bool caseSensitive = true}) {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> menuCategoryContains(String value,
+      {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.contains(
         property: r'menuCategory',
@@ -1113,8 +1093,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> menuCategoryMatches(
-      String pattern,
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> menuCategoryMatches(String pattern,
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.matches(
@@ -1125,8 +1104,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      menuCategoryIsEmpty() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> menuCategoryIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'menuCategory',
@@ -1135,8 +1113,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      menuCategoryIsNotEmpty() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> menuCategoryIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
         property: r'menuCategory',
@@ -1249,8 +1226,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> noteContains(
-      String value,
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> noteContains(String value,
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.contains(
@@ -1261,8 +1237,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> noteMatches(
-      String pattern,
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> noteMatches(String pattern,
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.matches(
@@ -1291,8 +1266,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> orderedAtEqualTo(
-      DateTime value) {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> orderedAtEqualTo(DateTime value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'orderedAt',
@@ -1301,8 +1275,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      orderedAtGreaterThan(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> orderedAtGreaterThan(
     DateTime value, {
     bool include = false,
   }) {
@@ -1345,8 +1318,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      paymentReceiptIdIsNull() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> paymentReceiptIdIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
         property: r'paymentReceiptId',
@@ -1354,8 +1326,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      paymentReceiptIdIsNotNull() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> paymentReceiptIdIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNotNull(
         property: r'paymentReceiptId',
@@ -1363,8 +1334,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      paymentReceiptIdEqualTo(int? value) {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> paymentReceiptIdEqualTo(int? value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'paymentReceiptId',
@@ -1373,8 +1343,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      paymentReceiptIdGreaterThan(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> paymentReceiptIdGreaterThan(
     int? value, {
     bool include = false,
   }) {
@@ -1387,8 +1356,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      paymentReceiptIdLessThan(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> paymentReceiptIdLessThan(
     int? value, {
     bool include = false,
   }) {
@@ -1401,8 +1369,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      paymentReceiptIdBetween(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> paymentReceiptIdBetween(
     int? lower,
     int? upper, {
     bool includeLower = true,
@@ -1419,8 +1386,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> priceEqualTo(
-      int value) {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> priceEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'price',
@@ -1472,8 +1438,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productCatalogIdIsNull() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productCatalogIdIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
         property: r'productCatalogId',
@@ -1481,8 +1446,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productCatalogIdIsNotNull() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productCatalogIdIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNotNull(
         property: r'productCatalogId',
@@ -1490,8 +1454,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productCatalogIdEqualTo(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productCatalogIdEqualTo(
     String? value, {
     bool caseSensitive = true,
   }) {
@@ -1504,8 +1467,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productCatalogIdGreaterThan(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productCatalogIdGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1520,8 +1482,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productCatalogIdLessThan(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productCatalogIdLessThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1536,8 +1497,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productCatalogIdBetween(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productCatalogIdBetween(
     String? lower,
     String? upper, {
     bool includeLower = true,
@@ -1556,8 +1516,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productCatalogIdStartsWith(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productCatalogIdStartsWith(
     String value, {
     bool caseSensitive = true,
   }) {
@@ -1570,8 +1529,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productCatalogIdEndsWith(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productCatalogIdEndsWith(
     String value, {
     bool caseSensitive = true,
   }) {
@@ -1584,8 +1542,8 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productCatalogIdContains(String value, {bool caseSensitive = true}) {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productCatalogIdContains(String value,
+      {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.contains(
         property: r'productCatalogId',
@@ -1595,8 +1553,8 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productCatalogIdMatches(String pattern, {bool caseSensitive = true}) {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productCatalogIdMatches(String pattern,
+      {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.matches(
         property: r'productCatalogId',
@@ -1606,8 +1564,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productCatalogIdIsEmpty() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productCatalogIdIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'productCatalogId',
@@ -1616,8 +1573,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productCatalogIdIsNotEmpty() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productCatalogIdIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
         property: r'productCatalogId',
@@ -1639,8 +1595,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productNameGreaterThan(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productNameGreaterThan(
     String value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1689,8 +1644,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productNameStartsWith(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productNameStartsWith(
     String value, {
     bool caseSensitive = true,
   }) {
@@ -1716,8 +1670,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productNameContains(
-      String value,
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productNameContains(String value,
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.contains(
@@ -1728,8 +1681,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productNameMatches(
-      String pattern,
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productNameMatches(String pattern,
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.matches(
@@ -1740,8 +1692,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productNameIsEmpty() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productNameIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'productName',
@@ -1750,8 +1701,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      productNameIsNotEmpty() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> productNameIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
         property: r'productName',
@@ -1760,8 +1710,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> quantityEqualTo(
-      int value) {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> quantityEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'quantity',
@@ -1813,8 +1762,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> statusEqualTo(
-      OrderItemStatus value) {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> statusEqualTo(OrderItemStatus value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'status',
@@ -1866,8 +1814,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      subcategoryIsNull() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> subcategoryIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
         property: r'subcategory',
@@ -1875,8 +1822,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      subcategoryIsNotNull() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> subcategoryIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNotNull(
         property: r'subcategory',
@@ -1897,8 +1843,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      subcategoryGreaterThan(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> subcategoryGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1947,8 +1892,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      subcategoryStartsWith(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> subcategoryStartsWith(
     String value, {
     bool caseSensitive = true,
   }) {
@@ -1974,8 +1918,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> subcategoryContains(
-      String value,
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> subcategoryContains(String value,
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.contains(
@@ -1986,8 +1929,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> subcategoryMatches(
-      String pattern,
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> subcategoryMatches(String pattern,
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.matches(
@@ -1998,8 +1940,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      subcategoryIsEmpty() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> subcategoryIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'subcategory',
@@ -2008,8 +1949,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      subcategoryIsNotEmpty() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> subcategoryIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.greaterThan(
         property: r'subcategory',
@@ -2018,8 +1958,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      tableSessionIdEqualTo(int value) {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> tableSessionIdEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'tableSessionId',
@@ -2028,8 +1967,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      tableSessionIdGreaterThan(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> tableSessionIdGreaterThan(
     int value, {
     bool include = false,
   }) {
@@ -2042,8 +1980,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      tableSessionIdLessThan(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> tableSessionIdLessThan(
     int value, {
     bool include = false,
   }) {
@@ -2056,8 +1993,7 @@ extension OrderItemQueryFilter
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      tableSessionIdBetween(
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> tableSessionIdBetween(
     int lower,
     int upper, {
     bool includeLower = true,
@@ -2073,13 +2009,36 @@ extension OrderItemQueryFilter
       ));
     });
   }
+
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> toBarIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'toBar',
+      ));
+    });
+  }
+
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> toBarIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'toBar',
+      ));
+    });
+  }
+
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> toBarEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'toBar',
+        value: value,
+      ));
+    });
+  }
 }
 
-extension OrderItemQueryObject
-    on QueryBuilder<OrderItem, OrderItem, QFilterCondition> {}
+extension OrderItemQueryObject on QueryBuilder<OrderItem, OrderItem, QFilterCondition> {}
 
-extension OrderItemQueryLinks
-    on QueryBuilder<OrderItem, OrderItem, QFilterCondition> {
+extension OrderItemQueryLinks on QueryBuilder<OrderItem, OrderItem, QFilterCondition> {
   QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> tableSession(
       FilterQuery<TableSession> q) {
     return QueryBuilder.apply(this, (query) {
@@ -2087,8 +2046,7 @@ extension OrderItemQueryLinks
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition>
-      tableSessionIsNull() {
+  QueryBuilder<OrderItem, OrderItem, QAfterFilterCondition> tableSessionIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.linkLength(r'tableSession', 0, true, 0, true);
     });
@@ -2174,8 +2132,7 @@ extension OrderItemQuerySortBy on QueryBuilder<OrderItem, OrderItem, QSortBy> {
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterSortBy>
-      sortByPaymentReceiptIdDesc() {
+  QueryBuilder<OrderItem, OrderItem, QAfterSortBy> sortByPaymentReceiptIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'paymentReceiptId', Sort.desc);
     });
@@ -2199,8 +2156,7 @@ extension OrderItemQuerySortBy on QueryBuilder<OrderItem, OrderItem, QSortBy> {
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterSortBy>
-      sortByProductCatalogIdDesc() {
+  QueryBuilder<OrderItem, OrderItem, QAfterSortBy> sortByProductCatalogIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'productCatalogId', Sort.desc);
     });
@@ -2265,10 +2221,21 @@ extension OrderItemQuerySortBy on QueryBuilder<OrderItem, OrderItem, QSortBy> {
       return query.addSortBy(r'tableSessionId', Sort.desc);
     });
   }
+
+  QueryBuilder<OrderItem, OrderItem, QAfterSortBy> sortByToBar() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'toBar', Sort.asc);
+    });
+  }
+
+  QueryBuilder<OrderItem, OrderItem, QAfterSortBy> sortByToBarDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'toBar', Sort.desc);
+    });
+  }
 }
 
-extension OrderItemQuerySortThenBy
-    on QueryBuilder<OrderItem, OrderItem, QSortThenBy> {
+extension OrderItemQuerySortThenBy on QueryBuilder<OrderItem, OrderItem, QSortThenBy> {
   QueryBuilder<OrderItem, OrderItem, QAfterSortBy> thenByCategory() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'category', Sort.asc);
@@ -2359,8 +2326,7 @@ extension OrderItemQuerySortThenBy
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterSortBy>
-      thenByPaymentReceiptIdDesc() {
+  QueryBuilder<OrderItem, OrderItem, QAfterSortBy> thenByPaymentReceiptIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'paymentReceiptId', Sort.desc);
     });
@@ -2384,8 +2350,7 @@ extension OrderItemQuerySortThenBy
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QAfterSortBy>
-      thenByProductCatalogIdDesc() {
+  QueryBuilder<OrderItem, OrderItem, QAfterSortBy> thenByProductCatalogIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'productCatalogId', Sort.desc);
     });
@@ -2450,10 +2415,21 @@ extension OrderItemQuerySortThenBy
       return query.addSortBy(r'tableSessionId', Sort.desc);
     });
   }
+
+  QueryBuilder<OrderItem, OrderItem, QAfterSortBy> thenByToBar() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'toBar', Sort.asc);
+    });
+  }
+
+  QueryBuilder<OrderItem, OrderItem, QAfterSortBy> thenByToBarDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'toBar', Sort.desc);
+    });
+  }
 }
 
-extension OrderItemQueryWhereDistinct
-    on QueryBuilder<OrderItem, OrderItem, QDistinct> {
+extension OrderItemQueryWhereDistinct on QueryBuilder<OrderItem, OrderItem, QDistinct> {
   QueryBuilder<OrderItem, OrderItem, QDistinct> distinctByCategory() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'category');
@@ -2479,8 +2455,7 @@ extension OrderItemQueryWhereDistinct
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QDistinct> distinctByNote(
-      {bool caseSensitive = true}) {
+  QueryBuilder<OrderItem, OrderItem, QDistinct> distinctByNote({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'note', caseSensitive: caseSensitive);
     });
@@ -2507,13 +2482,11 @@ extension OrderItemQueryWhereDistinct
   QueryBuilder<OrderItem, OrderItem, QDistinct> distinctByProductCatalogId(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'productCatalogId',
-          caseSensitive: caseSensitive);
+      return query.addDistinctBy(r'productCatalogId', caseSensitive: caseSensitive);
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QDistinct> distinctByProductName(
-      {bool caseSensitive = true}) {
+  QueryBuilder<OrderItem, OrderItem, QDistinct> distinctByProductName({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'productName', caseSensitive: caseSensitive);
     });
@@ -2531,8 +2504,7 @@ extension OrderItemQueryWhereDistinct
     });
   }
 
-  QueryBuilder<OrderItem, OrderItem, QDistinct> distinctBySubcategory(
-      {bool caseSensitive = true}) {
+  QueryBuilder<OrderItem, OrderItem, QDistinct> distinctBySubcategory({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'subcategory', caseSensitive: caseSensitive);
     });
@@ -2543,18 +2515,22 @@ extension OrderItemQueryWhereDistinct
       return query.addDistinctBy(r'tableSessionId');
     });
   }
+
+  QueryBuilder<OrderItem, OrderItem, QDistinct> distinctByToBar() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'toBar');
+    });
+  }
 }
 
-extension OrderItemQueryProperty
-    on QueryBuilder<OrderItem, OrderItem, QQueryProperty> {
+extension OrderItemQueryProperty on QueryBuilder<OrderItem, OrderItem, QQueryProperty> {
   QueryBuilder<OrderItem, int, QQueryOperations> idProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'id');
     });
   }
 
-  QueryBuilder<OrderItem, ProductCategory, QQueryOperations>
-      categoryProperty() {
+  QueryBuilder<OrderItem, ProductCategory, QQueryOperations> categoryProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'category');
     });
@@ -2602,8 +2578,7 @@ extension OrderItemQueryProperty
     });
   }
 
-  QueryBuilder<OrderItem, String?, QQueryOperations>
-      productCatalogIdProperty() {
+  QueryBuilder<OrderItem, String?, QQueryOperations> productCatalogIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'productCatalogId');
     });
@@ -2636,6 +2611,12 @@ extension OrderItemQueryProperty
   QueryBuilder<OrderItem, int, QQueryOperations> tableSessionIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'tableSessionId');
+    });
+  }
+
+  QueryBuilder<OrderItem, bool?, QQueryOperations> toBarProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'toBar');
     });
   }
 }

@@ -4,6 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/pwa_text_field.dart';
+import '../../../bar_link/domain/sold_out.dart';
+import '../../../bar_link/presentation/widgets/bar_choice_buttons.dart';
 import 'add_item_sub_sheets.dart';
 import 'sub_sheet_parts.dart';
 
@@ -17,6 +19,8 @@ class CartReviewContent extends StatelessWidget {
     required this.onChangeQty,
     required this.onEditNote,
     required this.onSubmit,
+    this.linkedToBar = false,
+    this.soldOut = const [],
   });
 
   final List<CartEntry> cart;
@@ -25,7 +29,15 @@ class CartReviewContent extends StatelessWidget {
   final bool submitting;
   final void Function(CartEntry entry, int delta) onChangeQty;
   final void Function(CartEntry entry) onEditNote;
-  final VoidCallback onSubmit;
+
+  /// Con la pantalla de la barra conectada se elige si el pedido se envía o solo se anota.
+  final bool linkedToBar;
+
+  /// Lo que la barra avisó que se acabó.
+  final List<String> soldOut;
+
+  /// `toBar` solo llega cuando el teléfono está conectado a la barra.
+  final void Function(bool? toBar) onSubmit;
 
   @override
   Widget build(BuildContext context) {
@@ -131,11 +143,22 @@ class CartReviewContent extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                SheetPrimaryButton(
-                  icon: LucideIcons.check,
-                  label: 'Agregar a la mesa ($count)',
-                  onTap: (cart.isEmpty || submitting) ? null : onSubmit,
-                ),
+                if (linkedToBar)
+                  BarChoiceButtons(
+                    sendLabel: 'Enviar a la barra ($count)',
+                    enabled: cart.isNotEmpty && !submitting,
+                    soldOut: {
+                      for (final e in cart)
+                        if (isSoldOut(e.name, soldOut)) e.name,
+                    }.toList(),
+                    onChoose: onSubmit,
+                  )
+                else
+                  SheetPrimaryButton(
+                    icon: LucideIcons.check,
+                    label: 'Agregar a la mesa ($count)',
+                    onTap: (cart.isEmpty || submitting) ? null : () => onSubmit(null),
+                  ),
               ],
             ),
           ),

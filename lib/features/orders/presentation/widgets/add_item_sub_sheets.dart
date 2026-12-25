@@ -30,12 +30,6 @@ class CartEntry {
   final String? subcategory;
 }
 
-/// "Cerveza Águila" → "Águila"; "Soda Hatsu Sola" → "Hatsu".
-String baseLabel(String name) => name
-    .replaceFirst(RegExp(r'^(Cerveza|Soda|Gaseosa)\s+'), '')
-    .replaceFirst(RegExp(r'\s+Sola$'), '')
-    .trim();
-
 String baseGroupTitle(String category) {
   final c = category.toLowerCase();
   if (c.contains('fría') || c.contains('cerve')) return 'CERVEZA';

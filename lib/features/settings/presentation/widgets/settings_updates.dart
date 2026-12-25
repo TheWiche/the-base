@@ -6,12 +6,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/pwa_formatters.dart';
 import '../../../../core/widgets/app_toast.dart';
-import '../../../../core/widgets/pwa_dialog.dart';
-import '../../../../core/widgets/pwa_dialog_actions.dart';
 import '../../../products/domain/catalog_sync.dart';
 import '../../domain/app_update.dart';
 import '../providers/maintenance_providers.dart';
 import 'settings_section.dart';
+import 'update_dialog.dart';
 
 /// Abre [url] fuera de la app (navegador / gestor de descargas).
 typedef UrlOpener = Future<bool> Function(Uri url);
@@ -123,7 +122,7 @@ class _CatalogSectionState extends ConsumerState<CatalogSection> {
         case CatalogUpToDate():
           AppToast.infoOn(overlay, 'El menú ya está al día (v${res.version})');
         case CatalogOffline():
-          AppToast.infoOn(overlay, 'Sin conexión a internet. Sigues operando offline.');
+          AppToast.infoOn(overlay, 'Sin conexión a internet. Puedes seguir trabajando.');
         case CatalogSyncError():
           AppToast.errorOn(overlay, res.message);
       }
@@ -196,7 +195,7 @@ class CatalogSyncInfoView {
   final DateTime? lastSyncAt;
 }
 
-/// "ACTUALIZACIÓN DE LA APP": busca un release nuevo y abre la descarga del APK.
+/// "ACTUALIZACIÓN DE LA APP": busca un release nuevo y lo instala.
 class AppUpdateSection extends ConsumerStatefulWidget {
   const AppUpdateSection({super.key, required this.installedVersion, this.opener = openExternally});
 
@@ -278,7 +277,7 @@ class _AppUpdateSectionState extends ConsumerState<AppUpdateSection> {
                   ),
                   icon: const Icon(LucideIcons.download, size: 15),
                   label: Text(
-                    'Descargar v${pending.version}',
+                    'Actualizar a v${pending.version}',
                     style: const TextStyle(
                       fontFamily: 'Nunito',
                       fontSize: 13,
@@ -292,62 +291,4 @@ class _AppUpdateSectionState extends ConsumerState<AppUpdateSection> {
       ),
     );
   }
-}
-
-/// Diálogo "Nueva versión disponible" con las notas del release.
-Future<void> showUpdateDialog(
-  BuildContext context,
-  AppRelease release, {
-  UrlOpener opener = openExternally,
-}) {
-  return showPwaDialog<void>(
-    context: context,
-    builder: (dialogContext) {
-      final scheme = Theme.of(dialogContext).colorScheme;
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Nueva versión v${release.version}',
-            style: TextStyle(
-              fontFamily: 'Nunito',
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              color: scheme.onSurface,
-            ),
-          ),
-          if (release.notes.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 180),
-              child: SingleChildScrollView(
-                child: Text(release.notes, style: _body(dialogContext, size: 13.5)),
-              ),
-            ),
-          ],
-          const SizedBox(height: 8),
-          Text(
-            'Se descargará el APK. Ábrelo desde las descargas para instalarlo sobre la versión '
-            'actual: tus datos se conservan.',
-            style: _body(dialogContext, size: 13),
-          ),
-          const SizedBox(height: 16),
-          PwaDialogActions(
-            confirmLabel: 'Descargar',
-            onConfirm: () async {
-              final navigator = Navigator.of(dialogContext);
-              final overlay = Overlay.of(dialogContext, rootOverlay: true);
-              final opened = await opener(Uri.parse(release.downloadUrl));
-              if (!opened) {
-                AppToast.errorOn(overlay, 'No se pudo abrir la descarga');
-                return;
-              }
-              navigator.pop();
-            },
-          ),
-        ],
-      );
-    },
-  );
 }

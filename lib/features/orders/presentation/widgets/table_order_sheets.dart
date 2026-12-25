@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 import '../../../../core/theme/app_colors.dart';
+import '../../../bar_link/presentation/widgets/bar_choice_buttons.dart';
 import '../../../tables/domain/entities/table_session_entity.dart';
 import '../../domain/entities/order_item_entity.dart';
 
@@ -19,16 +20,22 @@ class OrderItemActionSheet extends StatefulWidget {
     required this.onRepeat,
     required this.onCancel,
     required this.onDelete,
+    this.linkedToBar = false,
+    this.onToBar,
   });
 
   final OrderItemEntity item;
 
   /// Otras mesas abiertas, como destinos de "Mover".
   final List<TableSessionEntity> otherTables;
-  final void Function(int quantity) onQuantity;
+
+  /// Con la barra conectada se elige qué se envía; si no, `toBar` llega null.
+  final bool linkedToBar;
+  final void Function(bool toBar)? onToBar;
+  final void Function(int quantity, bool? toBar) onQuantity;
   final void Function(String note) onNote;
   final void Function(TableSessionEntity target) onMove;
-  final VoidCallback onRepeat;
+  final void Function(bool? toBar) onRepeat;
   final VoidCallback onCancel;
   final VoidCallback onDelete;
 
@@ -217,10 +224,16 @@ class OrderItemActionSheetState extends State<OrderItemActionSheet> {
                           ),
                         ),
                       ),
-                    if (_quantity != item.quantity) ...[
+                    if (widget.linkedToBar && _quantity > item.quantity) ...[
+                      const SizedBox(height: 12),
+                      BarChoiceButtons(
+                        sendLabel: 'Enviar ${_quantity - item.quantity} más a la barra',
+                        onChoose: (toBar) => widget.onQuantity(_quantity, toBar),
+                      ),
+                    ] else if (_quantity != item.quantity) ...[
                       const SizedBox(height: 12),
                       FilledButton(
-                        onPressed: () => widget.onQuantity(_quantity),
+                        onPressed: () => widget.onQuantity(_quantity, null),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(48),
                           backgroundColor: AppColors.primary,
@@ -240,6 +253,13 @@ class OrderItemActionSheetState extends State<OrderItemActionSheet> {
                   ],
                 ),
               ),
+            if (widget.linkedToBar && editable && item.isActive)
+              action(
+                item.toBar ?? false ? LucideIcons.notebookPen : LucideIcons.send,
+                item.toBar ?? false ? 'Quitar de la barra (solo anotar)' : 'Enviar a la barra',
+                AppColors.primary,
+                () => widget.onToBar?.call(!(item.toBar ?? false)),
+              ),
             if (editable)
               action(
                 LucideIcons.stickyNote,
@@ -248,7 +268,19 @@ class OrderItemActionSheetState extends State<OrderItemActionSheet> {
                 () => setState(() => _view = _ItemView.note),
               ),
             if (!item.isCancelled)
-              action(LucideIcons.repeat, 'Repetir', AppColors.primary, widget.onRepeat),
+              action(
+                LucideIcons.repeat,
+                widget.linkedToBar ? 'Repetir y enviar a la barra' : 'Repetir',
+                AppColors.primary,
+                () => widget.onRepeat(widget.linkedToBar ? true : null),
+              ),
+            if (!item.isCancelled && widget.linkedToBar)
+              action(
+                LucideIcons.repeat,
+                'Repetir, solo anotar',
+                AppColors.primary,
+                () => widget.onRepeat(false),
+              ),
             if (editable)
               action(
                 LucideIcons.arrowRightLeft,
@@ -348,11 +380,17 @@ class OrderRepeatRoundContent extends StatelessWidget {
     required this.count,
     required this.onCancel,
     required this.onConfirm,
+    this.linkedToBar = false,
+    this.soldOut = const [],
   });
 
   final int count;
+  final bool linkedToBar;
+
+  /// Productos de la ronda que la barra ya no tiene.
+  final List<String> soldOut;
   final VoidCallback onCancel;
-  final VoidCallback onConfirm;
+  final void Function(bool? toBar) onConfirm;
 
   @override
   Widget build(BuildContext context) {
@@ -384,6 +422,14 @@ class OrderRepeatRoundContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+        if (linkedToBar) ...[
+          BarChoiceButtons(
+            sendLabel: 'Repetir y enviar a la barra',
+            soldOut: soldOut,
+            onChoose: onConfirm,
+          ),
+          const SizedBox(height: 12),
+        ],
         Row(
           children: [
             Expanded(
@@ -402,23 +448,25 @@ class OrderRepeatRoundContent extends StatelessWidget {
                         TextStyle(fontFamily: 'Nunito', fontSize: 16, fontWeight: FontWeight.w700)),
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FilledButton(
-                onPressed: onConfirm,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(46),
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+            if (!linkedToBar) ...[
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => onConfirm(null),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(46),
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
+                  child: const Text('Repetir',
+                      style: TextStyle(
+                          fontFamily: 'Nunito', fontSize: 16, fontWeight: FontWeight.w800)),
                 ),
-                child: const Text('Repetir',
-                    style:
-                        TextStyle(fontFamily: 'Nunito', fontSize: 16, fontWeight: FontWeight.w800)),
               ),
-            ),
+            ],
           ],
         ),
       ],

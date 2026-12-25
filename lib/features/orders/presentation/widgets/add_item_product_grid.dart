@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../bar_link/domain/sold_out.dart';
 import '../../../products/domain/entities/product_entity.dart';
 import 'add_item_style.dart';
 import 'add_item_sub_sheets.dart';
@@ -17,6 +18,7 @@ class AddItemProductGrid extends StatelessWidget {
     required this.hasUniformPrice,
     required this.onPick,
     required this.onQuickNote,
+    this.soldOut = const [],
   });
 
   final List<ProductEntity> shown;
@@ -24,6 +26,9 @@ class AddItemProductGrid extends StatelessWidget {
   final bool searching;
   final String searchQuery;
   final bool hasUniformPrice;
+
+  /// Products the bar no longer has.
+  final List<String> soldOut;
   final void Function(ProductEntity) onPick;
   final void Function(ProductEntity) onQuickNote;
 
@@ -49,6 +54,7 @@ class AddItemProductGrid extends StatelessWidget {
         product: p,
         inCartQty: inCart,
         showPrice: !hasUniformPrice,
+        soldOut: isSoldOut(p.name, soldOut),
         onPick: () => onPick(p),
         onQuickNote: () => onQuickNote(p),
       );
@@ -84,11 +90,13 @@ class AddItemProductCard extends StatelessWidget {
     required this.showPrice,
     required this.onPick,
     required this.onQuickNote,
+    this.soldOut = false,
   });
 
   final ProductEntity product;
   final int inCartQty;
   final bool showPrice;
+  final bool soldOut;
   final VoidCallback onPick;
   final VoidCallback onQuickNote;
 
@@ -98,7 +106,7 @@ class AddItemProductCard extends StatelessWidget {
     final inCart = inCartQty > 0;
     final composable = product.isComposable;
 
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: addItemCardColor(context),
@@ -143,6 +151,12 @@ class AddItemProductCard extends StatelessWidget {
                       ],
                     ],
                   ),
+                  if (soldOut)
+                    Text(
+                      'Se acabó',
+                      style:
+                          addItemSheetText(12, FontWeight.w900, AppColors.statusRed, height: 1.4),
+                    ),
                   if (showPrice) ...[
                     const SizedBox(height: 4),
                     Text(
@@ -214,6 +228,7 @@ class AddItemProductCard extends StatelessWidget {
         ],
       ),
     );
+    return soldOut ? Opacity(opacity: 0.6, child: card) : card;
   }
 }
 

@@ -3,9 +3,10 @@ import 'package:permission_handler/permission_handler.dart';
 
 /// Singleton wrapper around flutter_local_notifications.
 ///
-/// Handles two alert types:
+/// Handles these alert types:
 ///   • Radar alert — fires when pending-order count crosses the threshold.
 ///   • Transfer alert — fires when unlegalized transfers go from 0 to >0.
+///   • Bar alerts — what the bar screen answers: ready, sold out, or calling the waiter.
 ///
 /// Periodic reminders are driven by the [_NotificationListenerWidget] timer
 /// (defined in main.dart) and call [showRadarAlert] / [showTransferAlert]
@@ -21,6 +22,9 @@ final class NotificationService {
 
   static const _idRadar = 1;
   static const _idTransfer = 2;
+  static const _idBarReady = 3;
+  static const _idBarOut = 4;
+  static const _idBarCall = 5;
 
   static Future<void> initialize() async {
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -71,6 +75,19 @@ final class NotificationService {
   static Future<void> cancelRadarAlert() async {
     await _plugin.cancel(_idRadar);
   }
+
+  static Future<void> showBarReady() =>
+      _plugin.show(_idBarReady, 'Pedido listo', 'Hay pedidos listos en la barra', _details());
+
+  static Future<void> cancelBarReady() => _plugin.cancel(_idBarReady);
+
+  static Future<void> showBarOut(String message) =>
+      _plugin.show(_idBarOut, 'La barra', message, _details());
+
+  static Future<void> showBarCall() =>
+      _plugin.show(_idBarCall, 'La barra te llama', 'Te están esperando en la barra', _details());
+
+  static Future<void> cancelBarCall() => _plugin.cancel(_idBarCall);
 
   static NotificationDetails _details({bool ongoing = false}) {
     return NotificationDetails(

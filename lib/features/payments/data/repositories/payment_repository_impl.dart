@@ -184,7 +184,10 @@ final class PaymentRepositoryImpl implements IPaymentRepository {
                   ..status = OrderItemStatus.delivered
                   ..isPaid = true
                   ..paymentReceiptId = primaryReceiptId
-                  ..note = item.note,
+                  ..note = item.note
+                  ..menuCategory = item.menuCategory
+                  ..subcategory = item.subcategory
+                  ..toBar = item.toBar,
               );
             }
           }

@@ -10,6 +10,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/pwa_sheet.dart';
+import '../../../bar_link/domain/sold_out.dart';
+import '../../../bar_link/presentation/providers/bar_link_provider.dart';
+import '../../../bar_link/presentation/widgets/sold_out_dialog.dart';
 import '../../../products/domain/entities/product_entity.dart';
 import '../../../products/presentation/providers/product_providers.dart';
 import '../../domain/entities/order_item_entity.dart';
@@ -143,7 +146,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
     });
   }
 
-  void _submitCart() {
+  void _submitCart(bool? toBar) {
     if (_cart.isEmpty || _isSubmitting) return;
     setState(() => _isSubmitting = true);
     for (final e in _cart) {
@@ -156,12 +159,23 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
         note: e.note,
         menuCategory: e.menuCategory,
         subcategory: e.subcategory,
+        toBar: toBar,
       ));
     }
     Navigator.of(context).pop();
   }
 
   // ── Product pick ──────────────────────────────────────────────────────────
+
+  /// Lo que la barra ya no tiene solo se anota si el mesero dice que ya lo sirvió.
+  Future<bool> _confirmIfSoldOut(String name) async {
+    if (!isSoldOut(name, ref.read(barLinkProvider).soldOut)) return true;
+    return await askSoldOut(context, name) && mounted;
+  }
+
+  Future<void> _unlessSoldOut(ProductEntity p, void Function(ProductEntity) add) async {
+    if (await _confirmIfSoldOut(p.name)) add(p);
+  }
 
   void _pickProduct(ProductEntity p) {
     if (!p.isAvailable) return;
@@ -237,23 +251,22 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
       builder: (_) => ComposableBaseContent(
         product: p,
         available: all.where((x) => x.isAvailable).toList(),
-        onPick: (opt, baseCat, note) => _addToCart(
-          '${_composedPrefix(p.name)} · ${baseLabel(opt.name)}',
-          p.price,
-          ProductCategory.standard,
-          note: note,
-          menuCategory: p.category,
-          subcategory: baseCat,
-        ),
+        soldOut: ref.read(barLinkProvider).soldOut,
+        onPick: (opt, baseCat, note) async {
+          if (!await _confirmIfSoldOut(opt.name)) return false;
+          _addToCart(
+            composedName(p.name, opt.name),
+            p.price,
+            ProductCategory.standard,
+            note: note,
+            menuCategory: p.category,
+            subcategory: baseCat,
+          );
+          return true;
+        },
       ),
     );
   }
-
-  /// Nombre compacto de la línea compuesta: "Michelada de Cerveza" → "M. Cerveza"
-  /// (así "M. Cerveza · Águila Light" cabe en el tiquete).
-  String _composedPrefix(String productName) => productName
-      .replaceFirst(RegExp(r'^Michelada\s+(de\s+)?', caseSensitive: false), 'M. ')
-      .trim();
 
   // ── Custom item ("¿Algo fuera del menú?") ─────────────────────────────────
 
@@ -288,25 +301,32 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
             setState(() {});
           }
 
-          return CartReviewContent(
-            cart: _cart,
-            count: _cartCount,
-            total: _cartTotal,
-            submitting: _isSubmitting,
-            onChangeQty: (e, delta) {
-              _changeCartQty(e, delta);
-              refresh();
-            },
-            onEditNote: (e) async {
-              final note = await _promptNote(e);
-              if (note != null) {
-                _setCartNote(e, note.isEmpty ? null : note);
-                refresh();
-              }
-            },
-            onSubmit: () {
-              Navigator.of(ctx).pop();
-              _submitCart();
+          return Consumer(
+            builder: (_, ref, __) {
+              final link = ref.watch(barLinkProvider);
+              return CartReviewContent(
+                cart: _cart,
+                count: _cartCount,
+                total: _cartTotal,
+                submitting: _isSubmitting,
+                linkedToBar: link.isLinked,
+                soldOut: link.soldOut,
+                onChangeQty: (e, delta) {
+                  _changeCartQty(e, delta);
+                  refresh();
+                },
+                onEditNote: (e) async {
+                  final note = await _promptNote(e);
+                  if (note != null) {
+                    _setCartNote(e, note.isEmpty ? null : note);
+                    refresh();
+                  }
+                },
+                onSubmit: (toBar) {
+                  Navigator.of(ctx).pop();
+                  _submitCart(toBar);
+                },
+              );
             },
           );
         },
@@ -394,6 +414,7 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
     final order = ref.watch(categoryOrderProvider);
     final session = ref.watch(tableSessionByIdProvider(widget.tableSessionId));
     final barName = ref.watch(barNameProvider);
+    final soldOut = ref.watch(barLinkProvider.select((s) => s.soldOut));
 
     // Todas las categorías con productos disponibles, en el orden configurado.
     final present = <String>{for (final p in available) p.category};
@@ -643,8 +664,9 @@ class _AddItemBottomSheetState extends ConsumerState<AddItemBottomSheet> {
                           searching: searching,
                           searchQuery: _searchQuery,
                           hasUniformPrice: uniformPrice != null,
-                          onPick: _pickProduct,
-                          onQuickNote: _openQuickNoteSheet,
+                          soldOut: soldOut,
+                          onPick: (p) => _unlessSoldOut(p, _pickProduct),
+                          onQuickNote: (p) => _unlessSoldOut(p, _openQuickNoteSheet),
                         ),
                       ),
                     ),

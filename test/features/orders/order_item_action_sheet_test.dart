@@ -8,6 +8,7 @@ OrderItemEntity _item({
   OrderItemStatus status = OrderItemStatus.pending,
   bool isPaid = false,
   String? note,
+  bool? toBar,
 }) =>
     OrderItemEntity(
       id: 1,
@@ -20,6 +21,7 @@ OrderItemEntity _item({
       status: status,
       isPaid: isPaid,
       note: note,
+      toBar: toBar,
     );
 
 TableSessionEntity _table(int id) => TableSessionEntity(
@@ -33,9 +35,12 @@ Future<void> _pump(
   WidgetTester tester,
   OrderItemEntity item, {
   List<TableSessionEntity> tables = const [],
-  void Function(int)? onQuantity,
+  void Function(int, bool?)? onQuantity,
   void Function(String)? onNote,
   void Function(TableSessionEntity)? onMove,
+  void Function(bool?)? onRepeat,
+  void Function(bool)? onToBar,
+  bool linkedToBar = false,
 }) async {
   tester.view.physicalSize = const Size(800, 1600);
   tester.view.devicePixelRatio = 1;
@@ -46,10 +51,12 @@ Future<void> _pump(
         body: OrderItemActionSheet(
           item: item,
           otherTables: tables,
-          onQuantity: onQuantity ?? (_) {},
+          onQuantity: onQuantity ?? (_, __) {},
           onNote: onNote ?? (_) {},
           onMove: onMove ?? (_) {},
-          onRepeat: () {},
+          onRepeat: onRepeat ?? (_) {},
+          linkedToBar: linkedToBar,
+          onToBar: onToBar,
           onCancel: () {},
           onDelete: () {},
         ),
@@ -62,7 +69,7 @@ void main() {
   testWidgets('stepper saves the new quantity and warns when a delivered line grows',
       (tester) async {
     int? saved;
-    await _pump(tester, _item(status: OrderItemStatus.delivered), onQuantity: (q) => saved = q);
+    await _pump(tester, _item(status: OrderItemStatus.delivered), onQuantity: (q, _) => saved = q);
 
     expect(find.text('Guardar cantidad (3)'), findsNothing);
     await tester.tap(find.bySemanticsLabel('Agregar uno'));
@@ -115,5 +122,44 @@ void main() {
     expect(find.text('Cantidad'), findsNothing);
     expect(find.text('Cancelar ítem'), findsNothing);
     expect(find.text('Repetir'), findsOneWidget);
+  });
+
+  group('linked to a bar screen', () {
+    testWidgets('extra units ask whether the bar has to prepare them', (tester) async {
+      final saved = <(int, bool?)>[];
+      await _pump(
+        tester,
+        _item(toBar: true),
+        linkedToBar: true,
+        onQuantity: (q, toBar) => saved.add((q, toBar)),
+      );
+      await tester.tap(find.bySemanticsLabel('Agregar uno'));
+      await tester.pump();
+      expect(find.text('Guardar cantidad (3)'), findsNothing);
+      await tester.tap(find.text('Enviar 1 más a la barra'));
+      await tester.tap(find.text('Solo anotar, la barra no lo ve'));
+      expect(saved, [(3, true), (3, false)]);
+    });
+
+    testWidgets('a line can be sent, withdrawn and repeated either way', (tester) async {
+      final toBar = <bool>[];
+      final repeated = <bool?>[];
+      Future<void> pump(bool? sent) => _pump(
+            tester,
+            _item(toBar: sent),
+            linkedToBar: true,
+            onToBar: toBar.add,
+            onRepeat: repeated.add,
+          );
+      await pump(false);
+      await tester.tap(find.text('Enviar a la barra'));
+      await pump(true);
+      await tester.tap(find.text('Quitar de la barra (solo anotar)'));
+      expect(toBar, [true, false]);
+
+      await tester.tap(find.text('Repetir y enviar a la barra'));
+      await tester.tap(find.text('Repetir, solo anotar'));
+      expect(repeated, [true, false]);
+    });
   });
 }

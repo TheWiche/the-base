@@ -6,6 +6,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../bar_link/presentation/providers/bar_link_provider.dart';
+import '../../../bar_link/presentation/widgets/bar_chips.dart';
 import '../../../orders/domain/entities/order_item_entity.dart';
 import '../../../orders/domain/entities/pending_radar_item.dart';
 import '../../domain/radar_calc.dart';
@@ -64,6 +66,7 @@ class _GroupedTableViewState extends ConsumerState<GroupedTableView> {
   Widget build(BuildContext context) {
     // Tick de 30s para mantener frescos los minutos transcurridos.
     ref.watch(radarClockProvider);
+    final link = ref.watch(barLinkProvider);
 
     // Se evalúa después del frame — build() debe permanecer libre de efectos.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -76,6 +79,7 @@ class _GroupedTableViewState extends ConsumerState<GroupedTableView> {
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) => _TableGroupCard(
         group: widget.groups[index],
+        link: link,
         onDelivered: widget.onDelivered,
         onDeliverAll: widget.onDeliverAll,
         calc: widget.calc,
@@ -102,12 +106,14 @@ class TableCalc {
 class _TableGroupCard extends StatelessWidget {
   const _TableGroupCard({
     required this.group,
+    required this.link,
     required this.onDelivered,
     required this.onDeliverAll,
     this.calc,
   });
 
   final RadarTableGroup group;
+  final BarLinkState link;
   final void Function(int itemId) onDelivered;
   final void Function(int sessionId) onDeliverAll;
   final TableCalc? calc;
@@ -172,6 +178,10 @@ class _TableGroupCard extends StatelessWidget {
                 ] else
                   mesaBadge(13, const EdgeInsets.symmetric(horizontal: 10, vertical: 4), 8),
                 const Spacer(),
+                if (group.items.every((ri) => link.readyItemIds.contains(ri.item.id))) ...[
+                  const ReadyChip(label: 'Todo listo'),
+                  const SizedBox(width: 8),
+                ],
                 Text(
                   'Hace ${oldest}m',
                   style: radarText(12, FontWeight.w900, radarMinutesColor(oldest)),
@@ -207,6 +217,7 @@ class _TableGroupCard extends StatelessWidget {
             _GroupLine(
               key: ValueKey(group.items[i].item.id),
               radarItem: group.items[i],
+              link: link,
               calc: calc,
               onDelivered: () {
                 HapticFeedback.mediumImpact();
@@ -231,9 +242,16 @@ class _TableGroupCard extends StatelessWidget {
 }
 
 class _GroupLine extends StatelessWidget {
-  const _GroupLine({super.key, required this.radarItem, required this.onDelivered, this.calc});
+  const _GroupLine({
+    super.key,
+    required this.radarItem,
+    required this.link,
+    required this.onDelivered,
+    this.calc,
+  });
 
   final PendingRadarItem radarItem;
+  final BarLinkState link;
   final VoidCallback onDelivered;
   final TableCalc? calc;
 
@@ -259,10 +277,23 @@ class _GroupLine extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${item.quantity}× ${item.productName}',
-                  style: radarText(14, FontWeight.w700, scheme.onSurface),
+                Wrap(
+                  spacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '${item.quantity}× ${item.productName}',
+                      style: radarText(14, FontWeight.w700, scheme.onSurface),
+                    ),
+                    if (link.readyItemIds.contains(item.id)) const ReadyChip(),
+                    if (link.outItemIds.contains(item.id)) const OutChip(),
+                  ],
                 ),
+                if (link.isLinked && item.toBar != true)
+                  Text(
+                    'Solo anotado: la barra no lo ve',
+                    style: radarText(11, FontWeight.w700, scheme.onSurfaceVariant),
+                  ),
                 if (item.note != null && item.note!.isNotEmpty)
                   Text(
                     '↳ ${item.note}',

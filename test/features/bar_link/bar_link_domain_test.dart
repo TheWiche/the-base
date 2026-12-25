@@ -1,0 +1,65 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:the_base/features/bar_link/domain/bar_link.dart';
+import 'package:the_base/features/bar_link/domain/sold_out.dart';
+
+void main() {
+  test('bar codes are read however the waiter types them', () {
+    expect(parseBarCode('k7qm 4xpa'), 'K7QM4XPA');
+    expect(parseBarCode(' K7QM-4XPA '), 'K7QM4XPA');
+    expect(formatBarCode('K7QM4XPA'), 'K7QM-4XPA');
+    expect(parseBarCode('K7QM-4XP'), isNull);
+    expect(parseBarCode('K7QM-4XP0'), isNull); // 0, O, 1, I and L are never used
+  });
+
+  test('messages from the server are checked before being used', () {
+    final status = BarStatus.tryParse({
+      't': 'status',
+      'seq': 3,
+      'ready': [1, 2],
+      'screens': 1,
+      'out': [4],
+      'soldOut': ['Poker'],
+      'calledAt': 99,
+    })!;
+    expect(status.ready, [1, 2]);
+    expect(status.out, [4]);
+    expect(status.soldOut, ['Poker']);
+    expect(status.calledAt, 99);
+    // An older server does not send the last three.
+    final old = BarStatus.tryParse({'t': 'status', 'seq': 0, 'ready': <int>[], 'screens': 0})!;
+    expect(old.soldOut, isEmpty);
+    expect(old.calledAt, isNull);
+    expect(BarStatus.tryParse({'t': 'board'}), isNull);
+    expect(BarStatus.tryParse('pong'), isNull);
+  });
+
+  test('a saved line survives being written and read', () {
+    const line = WireLine(
+      key: 7,
+      table: 3,
+      product: 'Águila',
+      quantity: 2,
+      note: null,
+      orderedAt: 1000,
+      state: BarLineState.paid,
+    );
+    expect(WireLine.tryParse(line.toJson()), line);
+    expect(WireLine.tryParse({'key': 7}), isNull);
+  });
+
+  group('sold out', () {
+    test('composed names are short and use the base', () {
+      expect(composedName('Michelada de Cerveza', 'Cerveza Poker'), 'M. Cerveza · Poker');
+      expect(baseLabel('Soda Hatsu Sola'), 'Hatsu');
+    });
+
+    test('running out of a base also blocks what is made with it', () {
+      expect(isSoldOut('Cerveza Poker', ['cerveza poker ']), isTrue);
+      expect(isSoldOut('M. Cerveza · Poker', ['Cerveza Poker']), isTrue);
+      expect(isSoldOut('M. Cerveza · Águila', ['Cerveza Poker']), isFalse);
+      expect(isSoldOut('M. Cerveza · Águila', ['Michelada de Cerveza']), isTrue);
+      expect(isSoldOut('Cerveza Poker', ['M. Cerveza · Poker']), isFalse);
+      expect(isSoldOut('Poker', []), isFalse);
+    });
+  });
+}

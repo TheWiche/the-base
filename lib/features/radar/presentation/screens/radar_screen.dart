@@ -10,6 +10,7 @@ import '../../../../core/settings/category_order_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/pwa_sheet.dart';
+import '../../../bar_link/presentation/widgets/bar_link_status.dart';
 import '../../../orders/domain/entities/pending_radar_item.dart';
 import '../../../orders/presentation/providers/order_providers.dart';
 import '../../domain/entities/radar_bar_batch.dart';
@@ -233,6 +234,7 @@ class _RadarScreenState extends ConsumerState<RadarScreen> {
               ref.read(radarViewModeProvider.notifier).state = mode;
             },
           ),
+          const BarLinkStatus(),
           Expanded(
             child: radarAsync.when(
               loading: () => const Center(

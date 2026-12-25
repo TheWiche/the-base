@@ -15,6 +15,8 @@ import '../../../../core/widgets/pwa_dialog.dart';
 import '../../../../core/widgets/pwa_page_header.dart';
 import '../../../../core/widgets/pwa_sheet.dart';
 import '../../../../core/widgets/receipt_widgets.dart';
+import '../../../bar_link/domain/sold_out.dart';
+import '../../../bar_link/presentation/providers/bar_link_provider.dart';
 import '../../../payments/domain/payment_history.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../tables/domain/entities/table_session_entity.dart';
@@ -164,6 +166,15 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
 
   // ── Item actions ────────────────────────────────────────────────────────────
 
+  /// Says so instead of sending the bar something it does not have.
+  bool _isBlocked(OrderItemEntity item, bool? toBar) {
+    if (toBar != true || !isSoldOut(item.productName, ref.read(barLinkProvider).soldOut)) {
+      return false;
+    }
+    AppToast.error(context, 'Se acabó: ${item.productName}. No se envió a la barra.');
+    return true;
+  }
+
   void _openAddItem() {
     AddItemBottomSheet.show(
       context: context,
@@ -185,9 +196,14 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
       builder: (ctx) => OrderItemActionSheet(
         item: item,
         otherTables: otherTables,
-        onQuantity: (quantity) {
+        linkedToBar: ref.read(barLinkProvider).isLinked,
+        onToBar: (toBar) {
           Navigator.of(ctx).pop();
-          _changeQuantity(item, quantity);
+          _setToBar(item, toBar);
+        },
+        onQuantity: (quantity, toBar) {
+          Navigator.of(ctx).pop();
+          _changeQuantity(item, quantity, toBar);
         },
         onNote: (note) {
           Navigator.of(ctx).pop();
@@ -197,9 +213,9 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
           Navigator.of(ctx).pop();
           _moveItem(item, target);
         },
-        onRepeat: () {
+        onRepeat: (toBar) {
           Navigator.of(ctx).pop();
-          _repeatItem(item);
+          _repeatItem(item, toBar);
         },
         onCancel: () {
           Navigator.of(ctx).pop();
@@ -213,10 +229,23 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
     );
   }
 
-  Future<void> _changeQuantity(OrderItemEntity item, int quantity) async {
+  Future<void> _setToBar(OrderItemEntity item, bool toBar) async {
+    if (_isBlocked(item, toBar)) return;
+    final failure =
+        await ref.read(tableOrderProvider(widget.sessionId).notifier).setItemToBar(item.id, toBar);
+    if (!mounted) return;
+    if (failure != null) {
+      _showError(failure);
+      return;
+    }
+    HapticFeedback.lightImpact();
+  }
+
+  Future<void> _changeQuantity(OrderItemEntity item, int quantity, bool? toBar) async {
+    if (_isBlocked(item, toBar)) return;
     final failure = await ref
         .read(tableOrderProvider(widget.sessionId).notifier)
-        .changeItemQuantity(item.id, quantity);
+        .changeItemQuantity(item.id, quantity, toBar: toBar);
     if (!mounted) return;
     if (failure != null) {
       _showError(failure);
@@ -278,10 +307,11 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
     );
   }
 
-  Future<void> _repeatItem(OrderItemEntity item) async {
+  Future<void> _repeatItem(OrderItemEntity item, bool? toBar) async {
+    if (_isBlocked(item, toBar)) return;
     final failure = await ref
         .read(tableOrderProvider(widget.sessionId).notifier)
-        .repeatItems([item.toAddItemParams()]);
+        .repeatItems([item.toAddItemParams(toBar: toBar)]);
     if (!mounted) return;
     if (failure != null) {
       _showError(failure);
@@ -306,20 +336,30 @@ class _TableOrderScreenState extends ConsumerState<TableOrderScreen> {
     final lastKey = minuteKey(latestOrdered);
     final repeatable = nonCancelled.where((i) => minuteKey(i.orderedAt) == lastKey).toList();
 
-    final confirmed = await showPwaDialog<bool>(
+    final choice = await showPwaDialog<({bool? toBar})>(
       context: context,
-      builder: (ctx) => OrderRepeatRoundContent(
-        count: repeatable.length,
-        onCancel: () => Navigator.of(ctx).pop(false),
-        onConfirm: () => Navigator.of(ctx).pop(true),
+      builder: (ctx) => Consumer(
+        builder: (_, ref, __) {
+          final link = ref.watch(barLinkProvider);
+          return OrderRepeatRoundContent(
+            count: repeatable.length,
+            linkedToBar: link.isLinked,
+            soldOut: {
+              for (final i in repeatable)
+                if (isSoldOut(i.productName, link.soldOut)) i.productName,
+            }.toList(),
+            onCancel: () => Navigator.of(ctx).pop(),
+            onConfirm: (toBar) => Navigator.of(ctx).pop((toBar: toBar)),
+          );
+        },
       ),
     );
 
-    if (confirmed != true || !mounted) return;
+    if (choice == null || !mounted) return;
 
     final failure = await ref
         .read(tableOrderProvider(widget.sessionId).notifier)
-        .repeatItems(repeatable.map((i) => i.toAddItemParams()).toList());
+        .repeatItems(repeatable.map((i) => i.toAddItemParams(toBar: choice.toBar)).toList());
     if (!mounted) return;
     if (failure != null) {
       _showError(failure);
