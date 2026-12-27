@@ -14,7 +14,8 @@ final class BarSnapshot {
 
 /// What the bar has to know about this phone's orders.
 ///
-/// Charging part of a line splits its row in two (same order time, product and note). The bar
+/// Charging part of a line splits its row in two (same order time, product, price
+/// and note). The bar
 /// must keep seeing one single line with all its units, so rows are joined back here and
 /// identified by the oldest row, which is the original one.
 BarSnapshot buildBarSnapshot({
@@ -26,13 +27,14 @@ BarSnapshot buildBarSnapshot({
     for (final p in payments) (p.sessionId, p.paidAt.microsecondsSinceEpoch),
   };
 
-  final groups = <(int, int, String, String), List<OrderItemEntity>>{};
+  final groups = <(int, int, String, int, String), List<OrderItemEntity>>{};
   for (final item in items) {
     if (!tableBySession.containsKey(item.tableSessionId)) continue;
     final id = (
       item.tableSessionId,
       item.orderedAt.microsecondsSinceEpoch,
       item.productName,
+      item.price,
       item.note ?? '',
     );
     (groups[id] ??= []).add(item);
@@ -80,6 +82,7 @@ BarSnapshot buildBarSnapshot({
         table: tableBySession[first.tableSessionId]!,
         product: first.productName.trim(),
         quantity: quantity,
+        price: first.price,
         note: note.isEmpty ? null : note,
         orderedAt: first.orderedAt.millisecondsSinceEpoch,
         state: state,

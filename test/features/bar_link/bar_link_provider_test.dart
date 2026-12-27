@@ -18,6 +18,7 @@ WireLine _line(int key, String product) => WireLine(
       table: 1,
       product: product,
       quantity: 1,
+      price: 5000,
       note: null,
       orderedAt: 1000 + key,
       state: BarLineState.pending,

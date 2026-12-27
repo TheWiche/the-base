@@ -27,13 +27,14 @@ const int kCloseUnknownCode = 4404;
 ///   so without this a drink paid in advance would vanish from the bar unprepared.
 enum BarLineState { pending, cancelled, paid }
 
-/// What a phone sends. No prices, money or table nicknames ever travel.
+/// What a phone sends. The nickname of the table and the payments never travel.
 final class WireLine {
   const WireLine({
     required this.key,
     required this.table,
     required this.product,
     required this.quantity,
+    required this.price,
     required this.note,
     required this.orderedAt,
     required this.state,
@@ -55,6 +56,11 @@ final class WireLine {
             table: table,
             product: product,
             quantity: quantity,
+            // Absent on lines saved by v1.18.
+            price: switch (raw) {
+              {'price': final int price} => price,
+              _ => null,
+            },
             note: note,
             orderedAt: orderedAt,
             state: BarLineState.values.asNameMap()[state] ?? BarLineState.pending,
@@ -66,6 +72,9 @@ final class WireLine {
   final int table;
   final String product;
   final int quantity;
+
+  /// What the waiter charges for one unit.
+  final int? price;
   final String? note;
 
   /// Milliseconds since epoch.
@@ -77,6 +86,7 @@ final class WireLine {
         'table': table,
         'product': product,
         'quantity': quantity,
+        if (price != null) 'price': price,
         'note': note,
         'orderedAt': orderedAt,
         'state': state.name,
@@ -89,12 +99,13 @@ final class WireLine {
       table == other.table &&
       product == other.product &&
       quantity == other.quantity &&
+      price == other.price &&
       note == other.note &&
       orderedAt == other.orderedAt &&
       state == other.state;
 
   @override
-  int get hashCode => Object.hash(key, table, product, quantity, note, orderedAt, state);
+  int get hashCode => Object.hash(key, table, product, quantity, price, note, orderedAt, state);
 }
 
 /// What the server tells a phone. `seq` is the last list received on this connection.

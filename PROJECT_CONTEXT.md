@@ -2,7 +2,7 @@
 
 ## 1. Visión General del Proyecto
 - **Propósito:** *The Base* (nombre de código de repositorio: *Bonanza*) es una solución móvil integral **offline-first** diseñada para meseros y personal de servicio en bares, discotecas y restaurantes. Resuelve de raíz el descontrol de cuentas, la pérdida de dinero en efectivo, el retraso en la entrega de pedidos de barra/cocina y el fraude o confusión en transferencias bancarias (Nequi, Daviplata, Bancolombia, etc.). Funciona como la billetera operativa y KDS (Kitchen Display System) personal del mesero en su propio dispositivo Android.
-- **Estado Actual:** **Producción / MVP Avanzado (Versión 1.18.0+5035)**. La aplicación móvil se encuentra completamente construida, compilada en APK distribuible (`the-base.apk`), cuenta con una landing page web estática desplegada mediante GitHub Actions y opera con persistencia local robusta e inmutable de turnos.
+- **Estado Actual:** **Producción / MVP Avanzado (Versión 1.19.0+5036)**. La aplicación móvil se encuentra completamente construida, compilada en APK distribuible (`the-base.apk`), cuenta con una landing page web estática desplegada mediante GitHub Actions y opera con persistencia local robusta e inmutable de turnos.
 
 ---
 
@@ -22,7 +22,7 @@
 
 ### Backend / Servicios
 - **Arquitectura de Ejecución:** **100% Local / Offline-First / Zero-Cloud Runtime**. No depende de servidores HTTP externos, microservicios remotos ni conexión a internet para el flujo de trabajo del mesero.
-- **Pantalla de la barra (opcional):** `lib/features/bar_link/` envía por WebSocket los pedidos que el mesero elige (nunca precios ni apodos de mesa) al Worker de Cloudflare que comparte con la PWA. El servidor y la pantalla `/barra` viven en el repositorio `the-base-pwa`; las reglas de `domain/` deben coincidir con las de allá. Sin código conectado no usa la red.
+- **Pantalla de la barra (opcional):** `lib/features/bar_link/` envía por WebSocket los pedidos que el mesero elige (producto, precio, cantidad y nota; nunca apodos de mesa ni pagos) al Worker de Cloudflare que comparte con la PWA. El servidor y la pantalla `/barra` viven en el repositorio `the-base-pwa`; las reglas de `domain/` deben coincidir con las de allá. Sin código conectado no usa la red.
 - **Landing Web Auxiliar:** Subproyecto en `landing/` construido con Vite 5, JavaScript moderno, CSS modular, generación dinámica de códigos QR con `qrcode: ^1.5.4`, e integración con la API de GitHub Releases para la descarga del APK. Desplegado automáticamente a GitHub Pages vía `.github/workflows/deploy-landing.yml`.
 
 ### Persistencia de Datos

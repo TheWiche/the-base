@@ -39,12 +39,17 @@ void main() {
       table: 3,
       product: 'Águila',
       quantity: 2,
+      price: 6000,
       note: null,
       orderedAt: 1000,
       state: BarLineState.paid,
     );
     expect(WireLine.tryParse(line.toJson()), line);
     expect(WireLine.tryParse({'key': 7}), isNull);
+    // Saved by v1.18, before prices were sent.
+    final old = WireLine.tryParse(line.toJson()..remove('price'));
+    expect(old?.product, 'Águila');
+    expect(old?.price, isNull);
   });
 
   group('sold out', () {

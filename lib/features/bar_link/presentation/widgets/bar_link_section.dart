@@ -57,7 +57,7 @@ class BarLinkSection extends ConsumerWidget {
       title = 'Enviar mis pedidos a la barra';
       detail = link.codeRevoked
           ? 'La barra cambió su código. Pide el nuevo.'
-          : 'Opcional. Usa internet y no envía precios.';
+          : 'Opcional. Usa internet. El apodo de la mesa no se envía.';
     }
 
     return SettingsSection(

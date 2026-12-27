@@ -70,14 +70,16 @@ void main() {
     tableId = _ok(await orders.openTable(tableNumber: 3, apodo: 'Los cumpleañeros')).id;
   });
 
-  test('never sends prices or the nickname, nor what the waiter did not choose to send', () async {
+  test('sends the price but never the nickname, nor what the waiter did not choose to send',
+      () async {
     await add();
     await add(product: 'Soda', toBar: null);
     final snapshot = await readBarSnapshot();
     expect(snapshot.lines, hasLength(1));
     expect(snapshot.lines.single.table, 3);
     final sent = jsonEncode([for (final l in snapshot.lines) l.toJson()]);
-    expect(sent, isNot(contains('5000')));
+    expect(snapshot.lines.single.price, 5000);
+    expect(sent, contains('"price":5000'));
     expect(sent, isNot(contains('cumple')));
     expect(snapshot.keyByItemId, hasLength(1));
     // "Only note it": reaches the server as something not to prepare, which it ignores.

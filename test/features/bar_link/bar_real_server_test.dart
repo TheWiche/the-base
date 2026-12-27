@@ -73,6 +73,7 @@ void main() {
             table: 4,
             product: product,
             quantity: 2,
+            price: 9500,
             note: 'sin hielo',
             orderedAt: DateTime.now().millisecondsSinceEpoch,
             state: BarLineState.pending,
@@ -86,6 +87,7 @@ void main() {
       expect(waiters().single['name'], 'Camilo');
       expect(lines().first, containsPair('product', 'Poker'));
       expect(lines().first, containsPair('table', 4));
+      expect(lines().first, containsPair('price', 9500));
       expect(state().screens, 1);
       expect(await checkWaiter(code, 'other phone', 'camilo'), WaiterCheck.nameTaken);
 
