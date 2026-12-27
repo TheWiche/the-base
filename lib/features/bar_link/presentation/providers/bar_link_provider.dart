@@ -194,7 +194,8 @@ class BarLinkNotifier extends Notifier<BarLinkState> {
     if (state.config?.code == code) {
       _disconnect();
     } else if (state.isLinked) {
-      _forget();
+      // Another bar: the one it leaves must not keep waiting for this phone.
+      unlink();
     }
     final config = BarLinkConfig(code: code, name: name, deviceId: deviceId);
     _save(_waiterKey, {'name': name, 'deviceId': deviceId});

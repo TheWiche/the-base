@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
+import '../../features/bar_link/domain/bar_link.dart';
 import '../../features/bar_link/presentation/providers/bar_link_provider.dart';
 import '../../features/bar_link/presentation/screens/bar_screen.dart';
+import '../../features/bar_link/presentation/screens/join_bar_screen.dart';
 import '../../features/base_management/presentation/providers/base_wallet_providers.dart';
 import '../../features/base_management/presentation/screens/base_wallet_screen.dart';
 import '../../features/cierre/presentation/screens/cierre_screen.dart';
@@ -268,6 +270,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.barScreen,
         pageBuilder: (context, state) => _slidePage(state.pageKey, const BarScreen()),
+      ),
+
+      // Invitation link, opened from outside the app.
+      GoRoute(
+        path: kInvitePath,
+        pageBuilder: (context, state) => _slidePage(
+          state.pageKey,
+          JoinBarScreen(code: readBarInvite(state.uri.toString())),
+        ),
       ),
 
       GoRoute(

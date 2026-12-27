@@ -14,6 +14,9 @@ const String kBarServerUrl = String.fromEnvironment(
 /// The screen itself is a web page, the same one a TV or a laptop opens.
 const String kBarScreenUrl = 'https://the-base-pwa.pages.dev/barra';
 
+/// Where an invitation opens: `https://the-base-pwa.pages.dev/unirse#K7QM-4XPA`.
+const String kInvitePath = '/unirse';
+
 const String kBarCodeAlphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const int kBarCodeLength = 8;
 const int kMaxWaiterName = 20;
@@ -150,6 +153,15 @@ String? parseBarCode(String raw) {
   final clean = raw.toUpperCase().replaceAll(RegExp(r'[\s-]'), '');
   if (clean.length != kBarCodeLength) return null;
   return clean.split('').every(kBarCodeAlphabet.contains) ? clean : null;
+}
+
+/// Accepts the code alone, the link, or the whole message where the link came.
+String? readBarInvite(String text) {
+  final link = RegExp(
+    r'/unirse[^\s#]*?(?:[?&]c=|#)([^\s&#]+)',
+    caseSensitive: false,
+  ).firstMatch(text);
+  return parseBarCode(link?.group(1) ?? text);
 }
 
 String formatBarCode(String code) => '${code.substring(0, 4)}-${code.substring(4)}';

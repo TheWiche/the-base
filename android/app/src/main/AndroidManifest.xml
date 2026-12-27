@@ -44,9 +44,32 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- Lleva a go_router el enlace que entrega InviteActivity -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="true" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <!-- Invitación a la barra. Android la abre sin preguntar porque la PWA publica
+             /.well-known/assetlinks.json con la firma de esta app. -->
+        <activity
+            android:name=".InviteActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="https"
+                    android:host="the-base-pwa.pages.dev"
+                    android:path="/unirse" />
             </intent-filter>
         </activity>
         <!-- Le presta al instalador de Android el APK descargado -->

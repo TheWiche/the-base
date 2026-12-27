@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
@@ -39,9 +40,15 @@ class _BarScreenState extends State<BarScreen> {
           onWebResourceError: (error) {
             if (error.isForMainFrame ?? false) _update(() => _failed = true);
           },
-          onNavigationRequest: (request) => Uri.parse(request.url).host == _host
-              ? NavigationDecision.navigate
-              : NavigationDecision.prevent,
+          onNavigationRequest: (request) {
+            final url = Uri.parse(request.url);
+            if (url.host == _host) return NavigationDecision.navigate;
+            // Sharing the invitation to the bar.
+            if (url.host == 'wa.me') {
+              unawaited(launchUrl(url, mode: LaunchMode.externalApplication));
+            }
+            return NavigationDecision.prevent;
+          },
           // "Salir" in the page goes to the start of the PWA: here it means back to this app.
           onUrlChange: (change) {
             final url = Uri.tryParse(change.url ?? '');

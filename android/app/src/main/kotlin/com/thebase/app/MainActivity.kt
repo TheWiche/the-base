@@ -22,6 +22,8 @@ class MainActivity : FlutterActivity() {
     private val subDir = "TheBase_Transferencias"
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Reopened from the recent apps: the invitation that started it was already used.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) intent.data = null
         super.onCreate(savedInstanceState)
 
         // Force the Android Window to a fully transparent navigation bar at the

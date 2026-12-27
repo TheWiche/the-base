@@ -22,7 +22,7 @@
 
 ### Backend / Servicios
 - **Arquitectura de Ejecución:** **100% Local / Offline-First / Zero-Cloud Runtime**. No depende de servidores HTTP externos, microservicios remotos ni conexión a internet para el flujo de trabajo del mesero.
-- **Pantalla de la barra (opcional):** `lib/features/bar_link/` envía por WebSocket los pedidos que el mesero elige (producto, precio, cantidad y nota; nunca apodos de mesa ni pagos) al Worker de Cloudflare que comparte con la PWA. El servidor y la pantalla `/barra` viven en el repositorio `the-base-pwa`; las reglas de `domain/` deben coincidir con las de allá. Sin código conectado no usa la red.
+- **Pantalla de la barra (opcional):** `lib/features/bar_link/` envía por WebSocket los pedidos que el mesero elige (producto, precio, cantidad y nota; nunca apodos de mesa ni pagos) al Worker de Cloudflare que comparte con la PWA. El servidor y la pantalla `/barra` viven en el repositorio `the-base-pwa`; las reglas de `domain/` deben coincidir con las de allá. Sin código conectado no usa la red. **Invitaciones:** el enlace `https://the-base-pwa.pages.dev/unirse#CÓDIGO` abre la app (App Link verificado con `public/.well-known/assetlinks.json` de la PWA, que lleva la firma SHA-256 del APK: si cambia el keystore hay que actualizarlo allá).
 - **Landing Web Auxiliar:** Subproyecto en `landing/` construido con Vite 5, JavaScript moderno, CSS modular, generación dinámica de códigos QR con `qrcode: ^1.5.4`, e integración con la API de GitHub Releases para la descarga del APK. Desplegado automáticamente a GitHub Pages vía `.github/workflows/deploy-landing.yml`.
 
 ### Persistencia de Datos
