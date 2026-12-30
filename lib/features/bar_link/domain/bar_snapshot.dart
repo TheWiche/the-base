@@ -2,27 +2,44 @@ import 'dart:math';
 
 import '../../orders/domain/entities/order_item_entity.dart';
 import 'bar_link.dart';
+import 'bar_tables.dart';
 
+/// What this phone has for the bar.
 final class BarSnapshot {
-  const BarSnapshot({this.lines = const [], this.keyByItemId = const {}});
+  const BarSnapshot({
+    this.lines = const [],
+    this.keyByItemId = const {},
+    this.tables = const [],
+  });
 
   final List<WireLine> lines;
 
   /// Line of the bar each pending order item belongs to.
   final Map<int, int> keyByItemId;
+
+  final List<WireTable> tables;
 }
 
-/// What the bar has to know about this phone's orders.
+/// Tables charged a moment ago may still have drinks to prepare.
+const _justClosed = Duration(hours: 2);
+
+/// What the bar has to know about this phone's orders and tables.
 ///
 /// Charging part of a line splits its row in two (same order time, product, price
 /// and note). The bar
 /// must keep seeing one single line with all its units, so rows are joined back here and
 /// identified by the oldest row, which is the original one.
 BarSnapshot buildBarSnapshot({
-  required Map<int, int> tableBySession,
-  required Iterable<OrderItemEntity> items,
-  required Iterable<({int sessionId, DateTime paidAt})> payments,
+  required List<BarSession> sessions,
+  required List<OrderItemEntity> items,
+  required List<BarPayment> payments,
+  required DateTime now,
 }) {
+  final since = now.subtract(_justClosed);
+  final tableBySession = {
+    for (final s in sessions)
+      if (s.closedAt?.isAfter(since) ?? true) s.id: s.number,
+  };
   final paymentTimes = {
     for (final p in payments) (p.sessionId, p.paidAt.microsecondsSinceEpoch),
   };
@@ -93,7 +110,11 @@ BarSnapshot buildBarSnapshot({
     final byTime = a.orderedAt.compareTo(b.orderedAt);
     return byTime != 0 ? byTime : a.key.compareTo(b.key);
   });
-  return BarSnapshot(lines: lines, keyByItemId: keyByItemId);
+  return BarSnapshot(
+    lines: lines,
+    keyByItemId: keyByItemId,
+    tables: buildBarTables(sessions: sessions, items: items, payments: payments),
+  );
 }
 
 /// Changes the bar has not received and would need to be told about.

@@ -11,8 +11,8 @@ import '../../../../core/services/device_channel.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/bar_link.dart';
 
-/// This device as the bar screen. It is the very same page a TV or a laptop opens, so every
-/// screen of the bar always looks and works the same.
+/// This device as the register, a kitchen or the administration of the bar. It is the very same
+/// page a TV or a laptop opens, so every screen always looks and works the same.
 class BarScreen extends StatefulWidget {
   const BarScreen({super.key});
 
@@ -52,7 +52,7 @@ class _BarScreenState extends State<BarScreen> {
           // "Salir" in the page goes to the start of the PWA: here it means back to this app.
           onUrlChange: (change) {
             final url = Uri.tryParse(change.url ?? '');
-            if (url?.host == _host && url?.path != _path) _leave();
+            if (url != null && url.host == _host && !_isPanel(url.path)) _leave();
           },
         ),
       )
@@ -65,7 +65,9 @@ class _BarScreenState extends State<BarScreen> {
   }
 
   static final _host = Uri.parse(kBarScreenUrl).host;
-  static final _path = Uri.parse(kBarScreenUrl).path;
+  static final _start = Uri.parse(kBarScreenUrl).path;
+
+  bool _isPanel(String path) => path == _start || path.startsWith(kAdminPath);
 
   void _update(VoidCallback change) {
     if (mounted) setState(change);
@@ -73,6 +75,15 @@ class _BarScreenState extends State<BarScreen> {
 
   void _leave() {
     if (mounted && context.canPop()) context.pop();
+  }
+
+  /// The sections of the panel are pages: the back button goes through them before leaving.
+  Future<void> _back() async {
+    if (!_failed && await _web.canGoBack()) {
+      await _web.goBack();
+    } else {
+      _leave();
+    }
   }
 
   void _retry() {
@@ -98,16 +109,22 @@ class _BarScreenState extends State<BarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Stack(
-          children: [
-            if (!_failed) WebViewWidget(controller: _web),
-            if (_failed)
-              _NoConnection(onRetry: _retry, onLeave: _leave)
-            else if (_loading)
-              const Center(child: CircularProgressIndicator(color: AppColors.primary)),
-          ],
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_back());
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Stack(
+            children: [
+              if (!_failed) WebViewWidget(controller: _web),
+              if (_failed)
+                _NoConnection(onRetry: _retry, onLeave: _leave)
+              else if (_loading)
+                const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+            ],
+          ),
         ),
       ),
     );

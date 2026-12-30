@@ -137,7 +137,7 @@ void main() {
       await tester.pump();
       expect(find.text('Guardar cantidad (3)'), findsNothing);
       await tester.tap(find.text('Enviar 1 más a la barra'));
-      await tester.tap(find.text('Solo anotar, la barra no lo ve'));
+      await tester.tap(find.text('Solo anotar, sin pedirlo a la barra'));
       expect(saved, [(3, true), (3, false)]);
     });
 

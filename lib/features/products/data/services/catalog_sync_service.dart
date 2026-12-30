@@ -5,12 +5,13 @@ import 'dart:io';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/errors/result.dart';
+import '../../../bar_link/domain/bar_link.dart';
 import '../../domain/catalog_sync.dart';
 import '../../domain/legacy_seed_names.dart';
 import '../../domain/repositories/i_product_repository.dart';
 
-/// Dónde vive el `catalog.json` oficial: el mismo archivo que sirve la PWA.
-const String kCatalogUrl = 'https://the-base-pwa.pages.dev/catalog.json';
+/// El menú lo guarda el servidor de la barra, y se cambia en el panel de administración.
+const String kCatalogUrl = '$kBarServerUrl/catalog.json';
 
 /// `catalog.json` empaquetado en la app (copia del de la PWA) para el primer arranque.
 const String kBundledCatalogAsset = 'assets/catalog/catalog.json';
@@ -50,8 +51,8 @@ class CatalogSyncInfo {
   final DateTime? lastSyncAt;
 }
 
-/// Sincroniza el menú con el `catalog.json` remoto (`syncCatalogFromNetwork` +
-/// `applyCatalogPayload` de la PWA) sin perder productos propios ni agotados.
+/// Sincroniza el menú con el del bar (`syncCatalogFromNetwork` + `applyCatalogPayload`
+/// de la PWA) sin perder productos propios ni agotados.
 class CatalogSyncService {
   CatalogSyncService({
     required this.repository,
@@ -117,10 +118,10 @@ class CatalogSyncService {
     final current = info.installedVersion;
     final signature = payload.signature;
     final purgeLegacy = !(prefs.getBool(kLegacyPurgedKey) ?? false);
+    // Cada cambio en el panel sube la versión: una menor es una copia vieja del menú.
     final shouldRun = force ||
         purgeLegacy ||
-        payload.version > current ||
-        prefs.getString(_kSignatureKey) != signature;
+        (payload.version >= current && prefs.getString(_kSignatureKey) != signature);
     if (!shouldRun) return CatalogUpToDate(current);
 
     final existing = await repository.watchAll().first;
@@ -130,6 +131,9 @@ class CatalogSyncService {
     if (saved case Err(:final failure)) return CatalogSyncError(failure.message);
 
     var removed = 0;
+    for (final id in merge.toDelete) {
+      if (await repository.deleteProduct(id) is Ok) removed++;
+    }
     if (purgeLegacy) {
       final official = {for (final p in payload.products) normalizeCatalogKey(p.name)};
       for (final p in existing) {

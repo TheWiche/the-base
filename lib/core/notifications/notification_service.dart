@@ -6,7 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 /// Handles these alert types:
 ///   • Radar alert — fires when pending-order count crosses the threshold.
 ///   • Transfer alert — fires when unlegalized transfers go from 0 to >0.
-///   • Bar alerts — what the bar screen answers: ready, sold out, or calling the waiter.
+///   • Bar alerts — what the bar answers: accepted, ready, sold out, or calling the waiter.
 ///
 /// Periodic reminders are driven by the [_NotificationListenerWidget] timer
 /// (defined in main.dart) and call [showRadarAlert] / [showTransferAlert]
@@ -25,6 +25,7 @@ final class NotificationService {
   static const _idBarReady = 3;
   static const _idBarOut = 4;
   static const _idBarCall = 5;
+  static const _idBarAccepted = 6;
 
   static Future<void> initialize() async {
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -88,6 +89,13 @@ final class NotificationService {
       _plugin.show(_idBarCall, 'La barra te llama', 'Te están esperando en la barra', _details());
 
   static Future<void> cancelBarCall() => _plugin.cancel(_idBarCall);
+
+  static Future<void> showBarAccepted() => _plugin.show(
+        _idBarAccepted,
+        'La caja te aceptó',
+        'Ya le llegan tus pedidos a la barra',
+        _details(),
+      );
 
   static NotificationDetails _details({bool ongoing = false}) {
     return NotificationDetails(

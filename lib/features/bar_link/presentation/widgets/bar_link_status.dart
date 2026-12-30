@@ -14,7 +14,8 @@ class BarLinkStatus extends ConsumerWidget {
     final link = ref.watch(barLinkProvider);
     final text = barLinkStatusText(link);
     if (text == null) return const SizedBox.shrink();
-    final fine = !link.codeRevoked &&
+    final fine = !link.refused &&
+        !link.waiting &&
         link.unsent == 0 &&
         link.connection == BarConnection.online &&
         link.screens > 0;
@@ -49,9 +50,14 @@ class BarLinkStatus extends ConsumerWidget {
 }
 
 String? barLinkStatusText(BarLinkState link) {
-  if (link.codeRevoked) return 'La barra cambió su código. Conéctate de nuevo en Configuración.';
+  if (link.refused) {
+    return 'La caja no te dejó entrar, o te sacó. Conéctate de nuevo en Configuración.';
+  }
   if (!link.isLinked) return null;
   final connection = link.connection;
+  if (link.waiting && connection == BarConnection.online) {
+    return 'Falta que te acepten en la caja. Mientras tanto, pide de palabra.';
+  }
   if (link.unsent > 0 && connection != BarConnection.connecting) {
     final changes = link.unsent == 1 ? '1 cambio' : '${link.unsent} cambios';
     return connection == BarConnection.online

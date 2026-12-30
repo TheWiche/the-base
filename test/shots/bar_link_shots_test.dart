@@ -12,6 +12,7 @@ import 'package:the_base/core/widgets/pwa_dialog.dart';
 import 'package:the_base/core/widgets/pwa_sheet.dart';
 import 'package:the_base/features/bar_link/data/bar_socket.dart';
 import 'package:the_base/features/bar_link/presentation/providers/bar_link_provider.dart';
+import 'package:the_base/features/bar_link/presentation/screens/join_bar_screen.dart';
 import 'package:the_base/features/bar_link/presentation/widgets/bar_link_section.dart';
 import 'package:the_base/features/bar_link/presentation/widgets/bar_link_sync.dart';
 import 'package:the_base/features/orders/domain/entities/order_item_entity.dart';
@@ -32,16 +33,22 @@ import '../support/real_fonts.dart';
 /// `SHOTS_DIR=carpeta flutter test test/shots`.
 final _dir = Platform.environment['SHOTS_DIR'];
 
+const _online = BarLinkState(
+  config: BarLinkConfig(code: null, name: 'Camilo', deviceId: 'x'),
+  connection: BarConnection.online,
+  screens: 1,
+  readyItemIds: {1, 2},
+  outItemIds: {3},
+  soldOut: ['Mojito'],
+);
+
 class _Link extends BarLinkNotifier {
+  _Link(this.initial);
+
+  final BarLinkState initial;
+
   @override
-  BarLinkState build() => const BarLinkState(
-        config: BarLinkConfig(code: 'K7QM4XPA', name: 'Camilo', deviceId: 'x'),
-        connection: BarConnection.online,
-        screens: 1,
-        readyItemIds: {1, 2},
-        outItemIds: {3},
-        soldOut: ['Mojito'],
-      );
+  BarLinkState build() => initial;
   @override
   void start() {}
 }
@@ -80,6 +87,7 @@ void main() {
     String name,
     Widget body, {
     double height = 640,
+    BarLinkState link = _online,
     void Function(BuildContext)? open,
     Future<void> Function(WidgetTester)? after,
   }) =>
@@ -96,7 +104,7 @@ void main() {
           ProviderScope(
             overrides: [
               sharedPreferencesProvider.overrideWithValue(prefs),
-              barLinkProvider.overrideWith(_Link.new),
+              barLinkProvider.overrideWith(() => _Link(link)),
               appUpdateInstallerProvider.overrideWithValue(_Installer()),
               radarClockProvider.overrideWith((ref) => Stream.value(DateTime.now())),
               pendingRadarCountProvider.overrideWith((ref) => 5),
@@ -155,6 +163,31 @@ void main() {
     const Padding(padding: EdgeInsets.all(16), child: BarLinkSection()),
     height: 340,
   );
+  shot(
+    'ajustes_esperando',
+    const Padding(padding: EdgeInsets.all(16), child: BarLinkSection()),
+    height: 340,
+    link: _online.copyWith(waiting: true),
+  );
+  shot(
+    'ajustes_sin_conectar',
+    const Padding(padding: EdgeInsets.all(16), child: BarLinkSection()),
+    height: 340,
+    link: const BarLinkState(),
+  );
+  shot(
+    'ajustes_sacado',
+    const Padding(padding: EdgeInsets.all(16), child: BarLinkSection()),
+    height: 340,
+    link: const BarLinkState(refused: true),
+  );
+  shot('unirse', const JoinBarScreen(code: null), link: const BarLinkState());
+  shot(
+    'unirse_esperando',
+    const JoinBarScreen(code: null),
+    link: _online.copyWith(waiting: true),
+  );
+  shot('pedidos_esperando', const RadarScreen(), link: _online.copyWith(waiting: true));
   shot(
     'conectar',
     nothing,

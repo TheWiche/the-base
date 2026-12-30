@@ -10,8 +10,9 @@ import '../../data/bar_snapshot_source.dart';
 import '../../data/bar_socket.dart';
 import '../../domain/bar_link.dart';
 import '../../domain/bar_snapshot.dart';
+import '../../domain/bar_tables.dart';
 
-/// The waiter's side of the bar screen. Optional: without a saved code nothing here touches
+/// The waiter's side of the bar. Optional: without connecting the phone nothing here touches
 /// the network and the app stays exactly as offline as it always was.
 
 const _configKey = 'the_base_bar_link';
@@ -20,15 +21,19 @@ const _outKey = 'the_base_bar_out';
 const _soldOutKey = 'the_base_bar_sold_out';
 const _receivedKey = 'the_base_bar_received';
 const _waiterKey = 'the_base_bar_waiter';
-const _revokedKey = 'the_base_bar_revoked';
+const _refusedKey = 'the_base_bar_revoked';
+const _tablesKey = 'the_base_bar_tables';
 const _sendDelay = Duration(milliseconds: 150);
+
+/// Nobody is waiting for the accounts: several changes in a row travel together.
+const _tablesDelay = Duration(seconds: 3);
 
 final class BarLinkConfig {
   const BarLinkConfig({required this.code, required this.name, required this.deviceId});
 
   static BarLinkConfig? tryParse(Object? raw) => switch (raw) {
         {
-          'code': final String code,
+          'code': final String? code,
           'name': final String name,
           'deviceId': final String deviceId,
         } =>
@@ -36,7 +41,8 @@ final class BarLinkConfig {
         _ => null,
       };
 
-  final String code;
+  /// On the phones that came in with a code, from before the bar had a password.
+  final String? code;
   final String name;
   final String deviceId;
 
@@ -48,17 +54,22 @@ final class BarLinkState {
   const BarLinkState({
     this.config,
     this.connection = BarConnection.connecting,
+    this.waiting = false,
     this.screens = 0,
     this.unsent = 0,
     this.readyItemIds = const {},
     this.outItemIds = const {},
     this.soldOut = const [],
     this.calledAt,
-    this.codeRevoked = false,
+    this.menuVersion = 0,
+    this.refused = false,
   });
 
   final BarLinkConfig? config;
   final BarConnection connection;
+
+  /// Nobody at the bar has let this phone in yet.
+  final bool waiting;
 
   /// Bar screens currently on.
   final int screens;
@@ -78,31 +89,38 @@ final class BarLinkState {
   /// The bar is calling this waiter.
   final int? calledAt;
 
-  /// The bar replaced its code: this phone has to be linked again.
-  final bool codeRevoked;
+  /// Version of the menu the bar has.
+  final int menuVersion;
+
+  /// The bar did not let this phone in, or took it out.
+  final bool refused;
 
   bool get isLinked => config != null;
 
   BarLinkState copyWith({
     BarConnection? connection,
+    bool? waiting,
     int? screens,
     int? unsent,
     Set<int>? readyItemIds,
     Set<int>? outItemIds,
     List<String>? soldOut,
     int? Function()? calledAt,
-    bool? codeRevoked,
+    int? menuVersion,
+    bool? refused,
   }) =>
       BarLinkState(
         config: config,
         connection: connection ?? this.connection,
+        waiting: waiting ?? this.waiting,
         screens: screens ?? this.screens,
         unsent: unsent ?? this.unsent,
         readyItemIds: readyItemIds ?? this.readyItemIds,
         outItemIds: outItemIds ?? this.outItemIds,
         soldOut: soldOut ?? this.soldOut,
         calledAt: calledAt == null ? this.calledAt : calledAt(),
-        codeRevoked: codeRevoked ?? this.codeRevoked,
+        menuVersion: menuVersion ?? this.menuVersion,
+        refused: refused ?? this.refused,
       );
 }
 
@@ -126,10 +144,14 @@ final class BarCallNotice extends BarNotice {
   const BarCallNotice();
 }
 
+final class BarAcceptedNotice extends BarNotice {
+  const BarAcceptedNotice();
+}
+
 final barSnapshotSourceProvider =
     Provider<Stream<BarSnapshot> Function()>((ref) => watchBarSnapshot);
 
-typedef WaiterChecker = Future<WaiterCheck> Function(String code, String deviceId, String name);
+typedef WaiterChecker = Future<WaiterCheck> Function(String? code, String deviceId, String name);
 final waiterCheckerProvider = Provider<WaiterChecker>((ref) => checkWaiter);
 
 /// Only tests change it.
@@ -152,6 +174,16 @@ class BarLinkNotifier extends Notifier<BarLinkState> {
   BarSocket? _socket;
   StreamSubscription<BarSnapshot>? _query;
   Timer? _sendTimer;
+
+  TableSync _tables = const TableSync();
+  int _tablesSeq = 0;
+
+  /// The message the bar has not confirmed. One at a time, so nothing travels twice.
+  TablesMessage? _tablesOnTheWay;
+
+  /// False until the bar lets this phone in, and always with a server that has not updated.
+  bool _barTakesTables = false;
+  Timer? _tablesTimer;
   bool _running = false;
   final _notices = StreamController<BarNotice>.broadcast();
 
@@ -167,10 +199,11 @@ class BarLinkNotifier extends Notifier<BarLinkState> {
     _ready = _loadList<int>(_readyKey).toSet();
     _out = _loadList<int>(_outKey).toSet();
     _received = _loadList<Object>(_receivedKey).map(WireLine.tryParse).nonNulls.toList();
+    _tables = TableSync.parse(_load(_tablesKey));
     return BarLinkState(
       config: BarLinkConfig.tryParse(_load(_configKey)),
       soldOut: _loadList<String>(_soldOutKey),
-      codeRevoked: _load(_revokedKey) == true,
+      refused: _load(_refusedKey) == true,
     );
   }
 
@@ -186,21 +219,26 @@ class BarLinkNotifier extends Notifier<BarLinkState> {
 
   String get savedName => _savedWaiter?.name ?? '';
 
-  /// Links the phone, or changes the waiter's name when the code is the one already in use.
-  Future<WaiterCheck> link(String code, String name) async {
+  /// Connects the phone, or changes the waiter's name when it is already connected. The code
+  /// only saves the wait: with it, nobody has to accept the phone.
+  Future<WaiterCheck> link(String? code, String name) async {
     final deviceId = _savedWaiter?.deviceId ?? _newDeviceId();
     final result = await ref.read(waiterCheckerProvider)(code, deviceId, name);
+    // The bar turned the code off: it asks to come in, like the ones that have none.
+    if (result == WaiterCheck.unknown && code != null) return link(null, name);
     if (result != WaiterCheck.ok) return result;
-    if (state.config?.code == code) {
-      _disconnect();
-    } else if (state.isLinked) {
-      // Another bar: the one it leaves must not keep waiting for this phone.
+    if (state.isLinked && state.config?.code != code) {
+      // Another way in: the bar must not keep waiting for the old one.
       unlink();
+    } else {
+      _disconnect();
     }
+    // Its tables were sent with the other name.
+    if (state.config?.name != name) _saveTables(_tables.resend());
     final config = BarLinkConfig(code: code, name: name, deviceId: deviceId);
     _save(_waiterKey, {'name': name, 'deviceId': deviceId});
     _save(_configKey, config.toJson());
-    _save(_revokedKey, null);
+    _save(_refusedKey, null);
     state = BarLinkState(config: config, soldOut: state.soldOut, calledAt: state.calledAt);
     _connect();
     return WaiterCheck.ok;
@@ -218,7 +256,7 @@ class BarLinkNotifier extends Notifier<BarLinkState> {
     _socket?.send({'t': 'here'});
   }
 
-  void dismissCodeRevoked() => _setCodeRevoked(false);
+  void dismissRefused() => _setRefused(false);
 
   // ── Connection ─────────────────────────────────────────────────────────────
 
@@ -227,6 +265,8 @@ class BarLinkNotifier extends Notifier<BarLinkState> {
     if (!_running || config == null) return;
     _query = ref.read(barSnapshotSourceProvider)().listen(
       (value) {
+        _saveTables(_tables.track(value.tables, DateTime.now()));
+        if (_tables.next() != null) _tablesTimer ??= Timer(_tablesDelay, _sendTables);
         final changed = _snapshot == null || !listEquals(value.lines, _snapshot!.lines);
         _snapshot = value;
         _refresh();
@@ -240,11 +280,18 @@ class BarLinkNotifier extends Notifier<BarLinkState> {
     _socket = BarSocket(
       uri: server.replace(
         scheme: server.scheme == 'http' ? 'ws' : 'wss',
-        path: '/rooms/${config.code}/ws',
-        queryParameters: {'role': 'waiter', 'id': config.deviceId, 'name': config.name},
+        path: '${barPath(config.code)}/ws',
+        queryParameters: {
+          'role': 'waiter',
+          'id': config.deviceId,
+          'name': config.name,
+          'v': kPhoneVersion,
+        },
       ),
       onOpen: () {
         _sent.clear();
+        _tablesOnTheWay = null;
+        _barTakesTables = false;
         _sendOrders();
       },
       onMessage: (message) {
@@ -254,15 +301,19 @@ class BarLinkNotifier extends Notifier<BarLinkState> {
       onConnection: (connection) {
         if (connection != state.connection) state = state.copyWith(connection: connection);
       },
-      onUnknownCode: () {
+      onRefused: () {
         _forget();
-        _setCodeRevoked(true);
+        _setRefused(true);
       },
     );
   }
 
   void _disconnect() {
     _sendTimer?.cancel();
+    _tablesTimer?.cancel();
+    _tablesTimer = null;
+    _tablesOnTheWay = null;
+    _barTakesTables = false;
     unawaited(_query?.cancel());
     _socket?.close();
     _query = null;
@@ -276,10 +327,11 @@ class BarLinkNotifier extends Notifier<BarLinkState> {
     _ready = {};
     _out = {};
     _received = [];
-    for (final key in [_configKey, _readyKey, _outKey, _soldOutKey, _receivedKey]) {
+    _tables = const TableSync();
+    for (final key in [_configKey, _readyKey, _outKey, _soldOutKey, _receivedKey, _tablesKey]) {
       _save(key, null);
     }
-    state = BarLinkState(codeRevoked: state.codeRevoked);
+    state = BarLinkState(refused: state.refused);
   }
 
   void _sendOrders() {
@@ -296,7 +348,41 @@ class BarLinkNotifier extends Notifier<BarLinkState> {
     if (sent ?? false) _sent[++_seq] = snapshot.lines;
   }
 
+  void _saveTables(TableSync next) {
+    _tables = next;
+    _save(_tablesKey, next.toJson());
+  }
+
+  void _sendTables() {
+    _tablesTimer?.cancel();
+    _tablesTimer = null;
+    if (!_barTakesTables || _tablesOnTheWay != null) return;
+    final message = _tables.next();
+    if (message == null) return;
+    final sent = _socket?.send({
+      't': 'tables',
+      'seq': _tablesSeq + 1,
+      'now': DateTime.now().millisecondsSinceEpoch,
+      ...message.toJson(),
+    });
+    if (sent ?? false) {
+      _tablesSeq++;
+      _tablesOnTheWay = message;
+    }
+  }
+
+  void _onTablesReceived(int seq) {
+    final message = _tablesOnTheWay;
+    if (message != null && seq >= _tablesSeq) {
+      _saveTables(_tables.confirm(message));
+      _tablesOnTheWay = null;
+    }
+    // Otherwise the change that just happened goes when its time comes.
+    if (_tablesTimer == null) _sendTables();
+  }
+
   void _onStatus(BarStatus msg) {
+    final accepted = state.waiting && !msg.waiting;
     final lines = _sent[msg.seq];
     if (lines != null && !identical(lines, _received)) {
       _received = lines;
@@ -316,9 +402,21 @@ class BarLinkNotifier extends Notifier<BarLinkState> {
     if (answered) _socket?.send({'t': 'here'});
     final call = answered ? null : msg.calledAt;
     final newCall = call != null && call != state.calledAt;
-    state = state.copyWith(screens: msg.screens, soldOut: msg.soldOut, calledAt: () => call);
+    state = state.copyWith(
+      screens: msg.screens,
+      soldOut: msg.soldOut,
+      calledAt: () => call,
+      waiting: msg.waiting,
+      menuVersion: msg.menu,
+    );
     _refresh();
+    // What was sent while waiting was not kept.
+    if (accepted) _sendOrders();
+    final tables = msg.tables;
+    _barTakesTables = tables != null && !msg.waiting;
+    if (tables != null && !msg.waiting) _onTablesReceived(tables);
 
+    if (accepted) _notices.add(const BarAcceptedNotice());
     if (newReady) _notices.add(const BarReadyNotice());
     if (newOut.isNotEmpty) {
       final names = {
@@ -345,9 +443,9 @@ class BarLinkNotifier extends Notifier<BarLinkState> {
   }
 
   /// Saved, because the phone may be reopened later: it must not stop sending without saying so.
-  void _setCodeRevoked(bool revoked) {
-    _save(_revokedKey, revoked ? true : null);
-    state = state.copyWith(codeRevoked: revoked);
+  void _setRefused(bool refused) {
+    _save(_refusedKey, refused ? true : null);
+    state = state.copyWith(refused: refused);
   }
 
   // ── Storage ────────────────────────────────────────────────────────────────

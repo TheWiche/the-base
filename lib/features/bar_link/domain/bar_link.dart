@@ -1,4 +1,4 @@
-/// Link between the waiters' phones and the bar screen. Same protocol as the PWA:
+/// Link between the waiters' phones and the bar. Same protocol as the PWA:
 /// the server and its rules live in the-base-pwa (`/server` and `src/domain/barLink.ts`).
 ///
 /// Each phone always sends its COMPLETE list of lines, never single changes. Losing the
@@ -11,18 +11,28 @@ const String kBarServerUrl = String.fromEnvironment(
   defaultValue: 'https://the-base-barra.cotesyepez2.workers.dev',
 );
 
-/// The screen itself is a web page, the same one a TV or a laptop opens.
+/// Register, kitchens and administration are a web page, the same one a TV or a laptop opens.
+/// It is their old address: it leads to [kAdminPath], and it also works on a device that still
+/// has the page of an older version saved.
 const String kBarScreenUrl = 'https://the-base-pwa.pages.dev/barra';
+const String kAdminPath = '/admin';
 
-/// Where an invitation opens: `https://the-base-pwa.pages.dev/unirse#K7QM-4XPA`.
+/// Where an invitation opens: `https://the-base-pwa.pages.dev/unirse`, with the code of the bar
+/// (`#K7QM-4XPA`) while the bar accepts it.
 const String kInvitePath = '/unirse';
+
+/// The protocol of the phones that ask to come in by name and send their tables.
+const String kPhoneVersion = '2';
 
 const String kBarCodeAlphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const int kBarCodeLength = 8;
 const int kMaxWaiterName = 20;
 
-/// WebSocket close code meaning "this code does not exist (any more)".
+/// WebSocket close code: this code does not exist (any more).
 const int kCloseUnknownCode = 4404;
+
+/// The register did not let this phone in, or took it out.
+const int kCloseRefused = 4403;
 
 /// - `pending`: has to be prepared.
 /// - `cancelled`: the waiter cancelled it.
@@ -30,7 +40,7 @@ const int kCloseUnknownCode = 4404;
 ///   so without this a drink paid in advance would vanish from the bar unprepared.
 enum BarLineState { pending, cancelled, paid }
 
-/// What a phone sends. The nickname of the table and the payments never travel.
+/// What a phone sends of each order. The nickname of the table never travels.
 final class WireLine {
   const WireLine({
     required this.key,
@@ -120,6 +130,9 @@ final class BarStatus {
     this.out = const [],
     this.soldOut = const [],
     this.calledAt,
+    this.waiting = false,
+    this.tables,
+    this.menu = 0,
   });
 
   static BarStatus? tryParse(Object? raw) {
@@ -128,6 +141,8 @@ final class BarStatus {
       final out = raw['out'];
       final soldOut = raw['soldOut'];
       final calledAt = raw['calledAt'];
+      final tables = raw['tables'];
+      final menu = raw['menu'];
       return BarStatus(
         seq: seq,
         ready: ready.whereType<int>().toList(),
@@ -135,6 +150,9 @@ final class BarStatus {
         out: out is List ? out.whereType<int>().toList() : const [],
         soldOut: soldOut is List ? soldOut.whereType<String>().toList() : const [],
         calledAt: calledAt is int ? calledAt : null,
+        waiting: raw['access'] == 'waiting',
+        tables: tables is int ? tables : null,
+        menu: menu is int ? menu : 0,
       );
     }
     return null;
@@ -146,6 +164,16 @@ final class BarStatus {
   final List<int> out;
   final List<String> soldOut;
   final int? calledAt;
+
+  /// Nobody at the bar has let this phone in yet.
+  final bool waiting;
+
+  /// The last message of tables received on this connection. Null on a server that does not
+  /// take them.
+  final int? tables;
+
+  /// Version of the menu the bar has.
+  final int menu;
 }
 
 /// "k7qm 4xpa" → "K7QM4XPA"; null when it cannot be a code.
@@ -163,5 +191,3 @@ String? readBarInvite(String text) {
   ).firstMatch(text);
   return parseBarCode(link?.group(1) ?? text);
 }
-
-String formatBarCode(String code) => '${code.substring(0, 4)}-${code.substring(4)}';

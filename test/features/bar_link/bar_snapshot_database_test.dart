@@ -7,6 +7,8 @@ import 'package:the_base/core/errors/result.dart';
 import 'package:the_base/features/bar_link/data/bar_snapshot_source.dart';
 import 'package:the_base/features/bar_link/domain/bar_link.dart';
 import 'package:the_base/features/bar_link/domain/bar_snapshot.dart';
+import 'package:the_base/features/bar_link/domain/bar_tables.dart';
+import 'package:the_base/features/billing/data/models/payment_receipt.dart';
 import 'package:the_base/features/orders/data/models/order_item.dart';
 import 'package:the_base/features/orders/data/repositories/order_repository_impl.dart';
 import 'package:the_base/features/orders/domain/entities/order_item_entity.dart';
@@ -22,7 +24,8 @@ T _ok<T>(Result<T> result) => switch (result) {
       Err(:final failure) => fail(failure.message),
     };
 
-/// The same cases as `barSnapshot.integration.test.ts` of the PWA, on the real database.
+/// The same cases as `barSnapshot.integration.test.ts` and `barTables.integration.test.ts` of
+/// the PWA, on the real database.
 void main() {
   final orders = OrderRepositoryImpl();
   final payments = PaymentRepositoryImpl();
@@ -81,6 +84,7 @@ void main() {
     expect(snapshot.lines.single.price, 5000);
     expect(sent, contains('"price":5000'));
     expect(sent, isNot(contains('cumple')));
+    expect(jsonEncode([for (final t in snapshot.tables) t.toJson()]), isNot(contains('cumple')));
     expect(snapshot.keyByItemId, hasLength(1));
     // "Only note it": reaches the server as something not to prepare, which it ignores.
     await add(product: 'Mojito', toBar: false);
@@ -151,6 +155,84 @@ void main() {
     expect(paid.single.state, BarLineState.paid);
     expect(countUnsent(paid, edited), 0);
     expect(countUnsent(paid, []), 1);
+  });
+
+  group('tables and payments', () {
+    Future<void> receive({
+      required int table,
+      required int amount,
+      int change = 0,
+      TransferMethod? transfer,
+    }) =>
+        IsarService.write(
+          (db) => db.paymentReceipts.put(
+            PaymentReceipt()
+              ..tableSessionId = table
+              ..amountPaid = amount
+              ..changeGiven = change
+              ..tipAmount = 0
+              ..paymentMethod = transfer == null ? PaymentMethod.cash : PaymentMethod.transfer
+              ..transferMethodIndex = transfer?.index
+              ..photoPath = '/fotos/comprobante.jpg'
+              ..note = 'Don Pedro'
+              ..isLegalizedInCaja = false
+              ..paidAt = DateTime.now(),
+          ),
+        );
+
+    test('says what each table ordered and paid, and nothing private', () async {
+      await add(quantity: 2, toBar: null);
+      await add(product: ' Águila', quantity: 1, toBar: false);
+      final wrong = await add(product: 'Agua', quantity: 1);
+      _ok(await orders.cancelItem(wrong.id));
+      await receive(table: tableId, amount: 10000, change: 2000);
+      await receive(table: tableId, amount: 4000, transfer: TransferMethod.nequi);
+      await receive(table: 0, amount: 50000, transfer: TransferMethod.daviplata);
+
+      final tables = (await readBarSnapshot()).tables;
+      expect(tables, hasLength(2));
+      final [first, loose] = [for (final t in tables) t.toJson()];
+      expect(first, containsPair('table', 3));
+      expect(first, containsPair('closedAt', null));
+      expect(first['items'], [
+        {'product': 'Águila', 'price': 5000, 'quantity': 3},
+      ]);
+      expect(
+        [for (final p in tables.first.payments) (p.amount, p.method)],
+        [(8000, 'cash'), (4000, 'nequi')],
+      );
+      // A transfer without a table travels as one with only that payment.
+      expect(loose, containsPair('table', 0));
+      expect(loose['closedAt'], loose['openedAt']);
+      expect(loose['key'], isNegative);
+      expect(tables.last.payments.single.method, 'daviplata');
+      expect(jsonEncode([first, loose]), isNot(matches('cumple|Pedro|foto')));
+    });
+
+    test('loses no payment when the shift is closed without connection', () async {
+      final item = await add(quantity: 2);
+      Future<TableSync> read(TableSync sync) async =>
+          sync.track((await readBarSnapshot()).tables, DateTime.now());
+
+      var sync = await read(const TableSync());
+      sync = sync.confirm(sync.next()!);
+      expect(sync.next(), isNull);
+
+      await pay(item, 2);
+      sync = await read(sync);
+      await IsarService.clearAll();
+      sync = await read(sync);
+      final late = sync.next()!;
+      expect(late.gone, isEmpty);
+      expect(late.tables.single.payments.single.amount, 10000);
+      expect(late.tables.single.closedAt, isNotNull);
+
+      // Then the bar is told that the phone does not have it any more, and nothing is left.
+      sync = await read(sync.confirm(late));
+      expect(sync.next()!.gone, [late.tables.single.ref]);
+      sync = sync.confirm(sync.next()!);
+      expect(jsonEncode(sync), jsonEncode(const TableSync()));
+    });
   });
 
   test('repeating a round keeps the choice, and the stream follows every change', () async {

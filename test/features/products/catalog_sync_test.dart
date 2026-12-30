@@ -132,6 +132,27 @@ void main() {
       expect(merge.nextCategoryOrder, ['Mojitos', 'Fría\'s', 'Propia']);
     });
 
+    test('borra lo que se quitó del menú, con su nombre como esté escrito', () {
+      final payload = parseRemoteCatalog(_json(products: [
+        {'name': 'Mojito', 'price': 15000, 'category': 'Mojitos'},
+        {'name': 'Poker', 'price': 5000, 'isAvailable': false, 'removed': true},
+      ]));
+      expect(payload.products.single.name, 'Mojito');
+      expect(payload.removed, ['Poker']);
+      final merge = mergeCatalog(
+        [_p(1, 'mojito', 15000, 'Mojitos'), _p(2, ' POKER ', 6000, 'Otra'), _p(3, 'Mío', 1, 'X')],
+        const [],
+        payload,
+      );
+      expect(merge.toDelete, [2]);
+      expect(merge.toAdd, isEmpty);
+      // Quitar algo también cambia la firma.
+      final before = parseRemoteCatalog(_json(products: [
+        {'name': 'Mojito', 'price': 15000, 'category': 'Mojitos'},
+      ]));
+      expect(payload.signature, isNot(before.signature));
+    });
+
     test('conserva agotado local y respeta el agotado remoto', () {
       final local = [
         _p(1, 'Mojito', 14000, 'Mojitos', available: false),
@@ -216,8 +237,30 @@ void main() {
       expect(res.addedCount, 1);
       expect(repo.saved.length, 2);
       expect(order, ['Mojitos', 'Fría\'s']);
+      expect(res.changes, '1 actualizado, 1 nuevo');
       expect(service.info.installedVersion, 8);
       expect(service.info.lastSyncAt, DateTime(2026, 12, 17, 10));
+    });
+
+    test('lo que se quita en el panel se borra, y una copia vieja no lo devuelve', () async {
+      final service = build();
+      await service.sync();
+      final old = body;
+      repo.products = [_p(1, 'Mojito', 15000, 'Mojitos'), _p(2, 'Aguila', 6000, 'Fría\'s')];
+      body = jsonEncode(_json(version: 9, products: [
+        {'name': 'Mojito', 'price': 15000, 'category': 'Mojitos'},
+        {'name': 'Aguila', 'price': 6000, 'isAvailable': false, 'removed': true},
+      ]));
+      final res = await service.sync() as CatalogUpdated;
+      expect(repo.deleted, [2]);
+      expect(res.changes, '1 retirado');
+
+      repo.products = [_p(1, 'Mojito', 15000, 'Mojitos')];
+      repo.saved = [];
+      body = old;
+      expect(await service.sync(), isA<CatalogUpToDate>());
+      expect(repo.saved, isEmpty);
+      expect(service.info.installedVersion, 9);
     });
 
     test('segunda vez queda al día; force vuelve a aplicar sin cambios', () async {

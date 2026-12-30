@@ -12,7 +12,13 @@ enum BarConnection { connecting, online, offline }
 const _pingEvery = Duration(seconds: 25);
 const _pongTimeout = Duration(seconds: 8);
 const _openTimeout = Duration(seconds: 10);
-const _maxRetryMs = 20000;
+
+/// Short, because nothing here says that the network is back: the phone has to be connected again
+/// before the waiter is told that the bar has not seen the order.
+const _maxRetryMs = 5000;
+
+/// The server does not want this phone: trying again would not help.
+const _refused = [kCloseUnknownCode, kCloseRefused];
 
 /// WebSocket that keeps itself connected. Phones lose the connection all the time (locked
 /// screen, bad Wi-Fi) and often without any close event, so it is checked with ping/pong.
@@ -22,7 +28,7 @@ class BarSocket {
     required this.onOpen,
     required this.onMessage,
     required this.onConnection,
-    required this.onUnknownCode,
+    required this.onRefused,
   }) {
     _pings = Timer.periodic(_pingEvery, (_) => _ping());
     // Not inside the constructor: the callbacks may need the finished object.
@@ -33,7 +39,7 @@ class BarSocket {
   final VoidCallback onOpen;
   final void Function(Object? message) onMessage;
   final void Function(BarConnection state) onConnection;
-  final VoidCallback onUnknownCode;
+  final VoidCallback onRefused;
 
   WebSocket? _ws;
   late final Timer _pings;
@@ -129,9 +135,9 @@ class BarSocket {
       onError: (_) {},
       onDone: () {
         if (!identical(_ws, ws)) return;
-        if (ws.closeCode == kCloseUnknownCode) {
+        if (_refused.contains(ws.closeCode)) {
           close();
-          onUnknownCode();
+          onRefused();
         } else {
           _retryLater();
         }
@@ -144,7 +150,7 @@ class BarSocket {
     _pong?.cancel();
     _pong = null;
     if (data == 'pong') return;
-    // A real message, not just the handshake: an unknown code also opens and then closes.
+    // A real message, not just the handshake: a refused phone also opens and then closes.
     _failures = 0;
     onConnection(BarConnection.online);
     try {
@@ -161,19 +167,25 @@ class BarSocket {
   }
 }
 
-enum WaiterCheck { ok, unknown, unreachable, nameTaken }
+/// The bar, or the way in with the code that was used before there was a password.
+String barPath(String? code) => code == null ? '/bar' : '/rooms/$code';
 
-/// Does this code exist, and is the name free?
-Future<WaiterCheck> checkWaiter(String code, String deviceId, String name) async {
+/// - `unknown`: the code does not let anybody in.
+/// - `notReady`: nobody has made the password of the bar yet.
+enum WaiterCheck { ok, unknown, unreachable, nameTaken, notReady }
+
+/// Can this phone come in with this name? Without [code] it asks for the only bar there is.
+Future<WaiterCheck> checkWaiter(String? code, String deviceId, String name) async {
   final client = HttpClient()..connectionTimeout = _openTimeout;
   try {
-    final uri = Uri.parse('$kBarServerUrl/rooms/$code')
+    final uri = Uri.parse('$kBarServerUrl${barPath(code)}')
         .replace(queryParameters: {'id': deviceId, 'name': name});
     final request = await client.getUrl(uri).timeout(_openTimeout);
     final response = await request.close().timeout(_openTimeout);
     final body = jsonDecode(await response.transform(utf8.decoder).join().timeout(_openTimeout));
-    // Only trust answers written by our own server, not a 404 from a missing deployment.
+    // Only what our own server writes. A page of the Wi-Fi asking to log in is no answer.
     return switch (body) {
+      {'ok': true, 'ready': false} => WaiterCheck.notReady,
       {'ok': true, 'nameTaken': true} => WaiterCheck.nameTaken,
       {'ok': true} => WaiterCheck.ok,
       {'error': 'unknown_code'} => WaiterCheck.unknown,

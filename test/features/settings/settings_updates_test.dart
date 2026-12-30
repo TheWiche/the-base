@@ -126,7 +126,7 @@ void main() {
     await tester.tap(find.text('Actualizar menú ahora'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Menú v9: 1 nuevos'), findsOneWidget);
+    expect(find.text('Menú v9: 1 nuevo'), findsOneWidget);
     expect(find.text('Versión instalada: v9'), findsOneWidget);
     expect(find.text('Pendiente de red'), findsNothing);
     await _drainToasts(tester);

@@ -291,7 +291,7 @@ class _GroupLine extends StatelessWidget {
                 ),
                 if (link.isLinked && item.toBar != true)
                   Text(
-                    'Solo anotado: la barra no lo ve',
+                    'Solo anotado: no se pidió a la barra',
                     style: radarText(11, FontWeight.w700, scheme.onSurfaceVariant),
                   ),
                 if (item.note != null && item.note!.isNotEmpty)

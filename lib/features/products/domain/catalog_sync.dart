@@ -2,12 +2,13 @@ import 'dart:convert';
 
 import 'entities/product_entity.dart';
 
-/// Catálogo remoto (`catalog.json` de la PWA): versión, orden de categorías y
-/// productos oficiales. Se valida igual que `parseRemoteCatalogPayload`.
+/// El menú del bar (`catalog.json`): versión, orden de categorías y productos
+/// oficiales. Se valida igual que `parseRemoteCatalogPayload` de la PWA.
 class RemoteCatalogPayload {
   const RemoteCatalogPayload({
     required this.version,
     required this.products,
+    this.removed = const [],
     this.categoryOrder,
   });
 
@@ -16,6 +17,9 @@ class RemoteCatalogPayload {
 
   /// Productos ya normalizados (`id` 0 = aún sin guardar).
   final List<ProductEntity> products;
+
+  /// Nombres de lo que se quitó del menú: hay que borrarlo de los celulares que lo tengan.
+  final List<String> removed;
 
   /// Firma estable del contenido (versión + orden + productos).
   String get signature {
@@ -36,6 +40,7 @@ class RemoteCatalogPayload {
             p.defaultNotes,
           ],
       ],
+      if (removed.isNotEmpty) 'removed': removed,
     });
     return '$version:${_fnv1a64(canonical)}';
   }
@@ -74,8 +79,18 @@ final class CatalogUpdated extends CatalogSyncOutcome {
   final int updatedCount;
   final int addedCount;
 
-  /// Productos de fábrica antiguos eliminados por no estar en el catálogo.
+  /// Lo que se quitó del menú, y los productos de fábrica antiguos que ya no están en él.
   final int removedCount;
+
+  /// "2 actualizados, 1 nuevo": lo que cambió, para los avisos.
+  String get changes {
+    String? part(int n, String one) => n == 0 ? null : '$n $one${n == 1 ? '' : 's'}';
+    return [
+      part(updatedCount, 'actualizado'),
+      part(addedCount, 'nuevo'),
+      part(removedCount, 'retirado'),
+    ].nonNulls.join(', ');
+  }
 }
 
 final class CatalogUpToDate extends CatalogSyncOutcome {
@@ -151,9 +166,11 @@ RemoteCatalogPayload parseRemoteCatalog(Object? raw) {
   if (rawProducts is! List) {
     throw const CatalogFormatException('catalog.json debe incluir el arreglo "products"');
   }
+  bool isRemoved(Object? p) => p is Map && p['removed'] == true;
   final products = [
     for (final p in rawProducts)
-      if (_normalizeProduct(p) case final product?) product,
+      if (!isRemoved(p))
+        if (_normalizeProduct(p) case final product?) product,
   ];
   if (products.isEmpty) {
     throw const CatalogFormatException('catalog.json no contiene productos válidos');
@@ -163,6 +180,11 @@ RemoteCatalogPayload parseRemoteCatalog(Object? raw) {
     version: version.truncate(),
     categoryOrder: order,
     products: products,
+    removed: [
+      for (final p in rawProducts)
+        if (isRemoved(p))
+          if (_normalizeProduct(p) case final product?) product.name,
+    ],
   );
 }
 
@@ -171,12 +193,14 @@ class CatalogMerge {
   const CatalogMerge({
     required this.toUpdate,
     required this.toAdd,
+    required this.toDelete,
     required this.nextCategoryOrder,
     required this.categoriesUpdated,
   });
 
   final List<ProductEntity> toUpdate;
   final List<ProductEntity> toAdd;
+  final List<int> toDelete;
   final List<String> nextCategoryOrder;
   final bool categoriesUpdated;
 
@@ -195,7 +219,8 @@ bool _sameList(List<String> a, List<String> b) {
 /// Mezcla inteligente (`mergeCatalogIntelligently` de la PWA):
 /// - actualiza nombre, precio, categoría, licor, combinable y notas oficiales;
 /// - conserva los productos propios del mesero que no están en el catálogo;
-/// - conserva "Agotado" salvo que el catálogo remoto lo deshabilite.
+/// - conserva "Agotado" salvo que el catálogo remoto lo deshabilite;
+/// - borra lo que se quitó del menú.
 CatalogMerge mergeCatalog(
   List<ProductEntity> existing,
   List<String> existingCategoryOrder,
@@ -254,6 +279,12 @@ CatalogMerge mergeCatalog(
     }
   }
 
+  final removed = payload.removed.map(normalizeCatalogKey).toSet();
+  final toDelete = [
+    for (final p in existing)
+      if (removed.contains(normalizeCatalogKey(p.name)) && !matched.contains(p.id)) p.id,
+  ];
+
   var nextOrder = List<String>.from(existingCategoryOrder);
   var categoriesUpdated = false;
   final official = payload.categoryOrder;
@@ -272,6 +303,7 @@ CatalogMerge mergeCatalog(
   return CatalogMerge(
     toUpdate: toUpdate,
     toAdd: toAdd,
+    toDelete: toDelete,
     nextCategoryOrder: nextOrder,
     categoriesUpdated: categoriesUpdated,
   );

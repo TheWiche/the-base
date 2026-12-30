@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:the_base/core/router/app_router.dart';
 import 'package:the_base/core/theme/theme_provider.dart';
 import 'package:the_base/features/bar_link/data/bar_socket.dart';
 import 'package:the_base/features/bar_link/domain/bar_snapshot.dart';
@@ -83,7 +84,7 @@ void main() {
     String? text(BarLinkState s) => barLinkStatusText(s);
     const linked = BarLinkState(config: _config);
     expect(text(const BarLinkState()), isNull);
-    expect(text(const BarLinkState(codeRevoked: true)), contains('cambió su código'));
+    expect(text(const BarLinkState(refused: true)), contains('La caja no te dejó entrar'));
     expect(text(linked), 'Conectando con la barra…');
     expect(text(linked.copyWith(connection: BarConnection.offline)), 'Sin conexión con la barra');
     expect(
@@ -93,11 +94,17 @@ void main() {
     final online = linked.copyWith(connection: BarConnection.online);
     expect(text(online), 'La pantalla de la barra está apagada');
     expect(text(online.copyWith(screens: 1)), 'La barra ve tus pedidos');
+    // What the bar has not seen while it does not let the phone in is not "being sent".
+    expect(
+      text(online.copyWith(screens: 1, waiting: true, unsent: 2)),
+      'Falta que te acepten en la caja. Mientras tanto, pide de palabra.',
+    );
   });
 
-  testWidgets('settings link the phone and explain every problem', (tester) async {
-    var answer = WaiterCheck.unknown;
-    final asked = <(String, String)>[];
+  testWidgets('settings connect the phone with only a name and explain every problem',
+      (tester) async {
+    var answer = WaiterCheck.unreachable;
+    final asked = <(String?, String)>[];
     await pump(
       tester,
       const Scaffold(body: SingleChildScrollView(child: BarLinkSection())),
@@ -120,27 +127,89 @@ void main() {
 
     await tryIt();
     expect(find.text('Escribe tu nombre: es lo que verá la barra.'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).first, 'Camilo');
-    await tester.enterText(find.byType(TextField).last, 'k7qm');
+    await tester.enterText(find.byType(TextField), 'Camilo');
     await tryIt();
-    expect(find.text('El código tiene 8 letras y números.'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).last, 'k7qm-4xpa');
+    expect(find.textContaining('No se pudo conectar'), findsOneWidget);
+    answer = WaiterCheck.notReady;
     await tryIt();
-    expect(find.textContaining('Ese código no existe'), findsOneWidget);
+    expect(find.textContaining('La barra todavía no tiene contraseña'), findsOneWidget);
     answer = WaiterCheck.nameTaken;
     await tryIt();
     expect(find.textContaining('Ya hay otro Camilo en la barra'), findsOneWidget);
     answer = WaiterCheck.ok;
     await tryIt();
-    expect(asked.last, ('K7QM4XPA', 'Camilo'));
+    expect(asked.last, (null, 'Camilo'));
     expect(find.text('Conectado como Camilo'), findsOneWidget);
-    expect(find.text('Código K7QM-4XPA · sin conexión'), findsOneWidget);
+    expect(find.text('Sin conexión'), findsOneWidget);
 
     await tester.tap(find.text('Desconectar'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Desconectar'));
     await tester.pumpAndSettle();
     expect(find.text('Enviar mis pedidos a la barra'), findsOneWidget);
+  });
+
+  testWidgets('settings say that somebody has to accept the phone, or that it was refused',
+      (tester) async {
+    final link = _FakeLink(
+      const BarLinkState(config: _config, connection: BarConnection.online, waiting: true),
+    );
+    await pump(tester, const Scaffold(body: SingleChildScrollView(child: BarLinkSection())), [
+      barLinkProvider.overrideWith(() => link),
+    ]);
+    expect(find.text('Pediste entrar como Camilo'), findsOneWidget);
+    expect(find.text('Falta que te acepten en la caja'), findsOneWidget);
+    link.show(link.initial.copyWith(waiting: false));
+    await tester.pump();
+    expect(find.text('Conectado como Camilo'), findsOneWidget);
+    expect(find.text('En línea'), findsOneWidget);
+    link.show(const BarLinkState(refused: true));
+    await tester.pump();
+    expect(find.textContaining('Puedes pedirlo otra vez.'), findsOneWidget);
+    expect(find.text('Ya no uso la barra'), findsOneWidget);
+    expect(find.text('Conectar'), findsOneWidget);
+    await link.fakeNotices.close();
+  });
+
+  testWidgets('tells the waiter that the register accepted, or why the bar sees nothing',
+      (tester) async {
+    final link = _FakeLink(
+      const BarLinkState(config: _config, connection: BarConnection.online, waiting: true),
+    );
+    // Any screen that does not read the database.
+    tester.platformDispatcher.defaultRouteNameTestValue = 'https://the-base-pwa.pages.dev/unirse';
+    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          barLinkProvider.overrideWith(() => link),
+        ],
+        child: Consumer(
+          builder: (_, ref, __) => MaterialApp.router(
+            routerConfig: ref.watch(appRouterProvider),
+            builder: (_, child) => BarLinkSync(child: child!),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    link.show(link.initial.copyWith(unsent: 1));
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pump();
+    expect(
+      find.text('Falta que te acepten en la caja: la barra no ha visto tu último pedido. '
+          'Pídelo de palabra.'),
+      findsOneWidget,
+    );
+    link.show(link.initial.copyWith(waiting: false));
+    link.fakeNotices.add(const BarAcceptedNotice());
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('La caja te aceptó: ya le llegan tus pedidos.'), findsOneWidget);
+    expect(channelCalls, contains('show La caja te aceptó'));
+    await tester.pump(const Duration(seconds: 10));
+    await link.fakeNotices.close();
   });
 
   testWidgets('the bar calls: dialog and notification until the waiter answers', (tester) async {
@@ -186,14 +255,14 @@ void main() {
     await tester.tap(find.text('Agregar a la mesa (2)'));
     await pump(tester, cart(linked: true), []);
     await tester.tap(find.text('Enviar a la barra (2)'));
-    await tester.tap(find.text('Solo anotar, la barra no lo ve'));
+    await tester.tap(find.text('Solo anotar, sin pedirlo a la barra'));
     expect(chosen, [null, true, false]);
 
     await pump(tester, cart(linked: true, soldOut: ['Poker']), []);
     expect(find.textContaining('Se acabó: Poker.'), findsOneWidget);
     await tester.tap(find.text('Enviar a la barra (2)'), warnIfMissed: false);
     expect(chosen, hasLength(3));
-    await tester.tap(find.text('Solo anotar, la barra no lo ve'));
+    await tester.tap(find.text('Solo anotar, sin pedirlo a la barra'));
     expect(chosen.last, false);
   });
 
@@ -280,7 +349,7 @@ void main() {
     expect(find.text('Todo listo'), findsOneWidget); // only table 1 is complete
     expect(find.text('Listo'), findsNWidgets(2));
     expect(find.text('Se acabó'), findsOneWidget);
-    expect(find.text('Solo anotado: la barra no lo ve'), findsOneWidget);
+    expect(find.text('Solo anotado: no se pidió a la barra'), findsOneWidget);
 
     await tester.tap(find.text('Barra'));
     await tester.pumpAndSettle();

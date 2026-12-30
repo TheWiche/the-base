@@ -6,7 +6,6 @@ void main() {
   test('bar codes are read however the waiter types them', () {
     expect(parseBarCode('k7qm 4xpa'), 'K7QM4XPA');
     expect(parseBarCode(' K7QM-4XPA '), 'K7QM4XPA');
-    expect(formatBarCode('K7QM4XPA'), 'K7QM-4XPA');
     expect(parseBarCode('K7QM-4XP'), isNull);
     expect(parseBarCode('K7QM-4XP0'), isNull); // 0, O, 1, I and L are never used
   });
@@ -36,15 +35,23 @@ void main() {
       'out': [4],
       'soldOut': ['Poker'],
       'calledAt': 99,
+      'access': 'waiting',
+      'tables': 7,
+      'menu': 12,
     })!;
     expect(status.ready, [1, 2]);
     expect(status.out, [4]);
     expect(status.soldOut, ['Poker']);
     expect(status.calledAt, 99);
-    // An older server does not send the last three.
+    expect(status.waiting, isTrue);
+    expect(status.tables, 7);
+    expect(status.menu, 12);
+    // An older server only sends the first four.
     final old = BarStatus.tryParse({'t': 'status', 'seq': 0, 'ready': <int>[], 'screens': 0})!;
     expect(old.soldOut, isEmpty);
     expect(old.calledAt, isNull);
+    expect(old.waiting, isFalse);
+    expect(old.tables, isNull);
     expect(BarStatus.tryParse({'t': 'board'}), isNull);
     expect(BarStatus.tryParse('pong'), isNull);
   });

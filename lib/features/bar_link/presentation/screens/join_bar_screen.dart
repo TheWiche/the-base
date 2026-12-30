@@ -5,7 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart' show LucideIcons;
 
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../domain/bar_link.dart';
+import '../../data/bar_socket.dart';
 import '../providers/bar_link_provider.dart';
 import '../widgets/bar_link_form.dart';
 
@@ -14,36 +14,33 @@ import '../widgets/bar_link_form.dart';
 class JoinBarScreen extends ConsumerWidget {
   const JoinBarScreen({super.key, required this.code});
 
-  /// Null when the link is incomplete.
+  /// While the bar accepts it, nobody has to let the phone in. Null when the link has none.
   final String? code;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final config = ref.watch(barLinkProvider.select((s) => s.config));
+    final link = ref.watch(barLinkProvider);
+    final config = link.config;
     final scheme = Theme.of(context).colorScheme;
-    final code = this.code;
     TextStyle text(double size, FontWeight weight, Color? color) =>
         TextStyle(fontFamily: 'Nunito', fontSize: size, fontWeight: weight, color: color);
-    final body = text(14.5, FontWeight.w400, scheme.onSurfaceVariant);
 
     void leave() => context.go(AppRoutes.inicio);
 
     final String title;
     final List<Widget> content;
-    if (code == null) {
-      title = 'Este enlace no sirve';
+    if (config != null && (code == null || code == config.code)) {
+      title = link.waiting ? 'Falta que te acepten' : 'Ya estás conectado';
+      final String detail;
+      if (link.waiting) {
+        detail = '${config.name}, en la caja sale que quieres entrar. Diles que toquen Aceptar.';
+      } else if (link.connection == BarConnection.online) {
+        detail = 'Tus pedidos le llegan a la barra como ${config.name}.';
+      } else {
+        detail = 'Conectando…';
+      }
       content = [
-        Text(
-          'Está incompleto. Pide que te lo manden otra vez, o escribe el código a mano.',
-          style: body,
-        ),
-        const SizedBox(height: 16),
-        BarLinkForm(onDone: leave, onCancel: leave),
-      ];
-    } else if (config?.code == code) {
-      title = 'Ya estás conectado';
-      content = [
-        Text('Tus pedidos le llegan a la barra como ${config!.name}.', style: body),
+        Text(detail, style: text(14.5, FontWeight.w400, scheme.onSurfaceVariant)),
         const SizedBox(height: 20),
         FilledButton(
           onPressed: leave,
@@ -59,18 +56,9 @@ class JoinBarScreen extends ConsumerWidget {
     } else {
       title = 'Conéctate a la barra';
       content = [
-        Text('Código ${formatBarCode(code)}', style: body),
-        const SizedBox(height: 16),
-        if (config != null) ...[
-          Text(
-            'Ahora estás en otra barra (${formatBarCode(config.code)}). '
-            'Si te conectas a esta, sales de la otra.',
-            style: text(14, FontWeight.w700, AppColors.statusRed),
-          ),
-          const SizedBox(height: 16),
-        ],
-        // Once linked this same screen says so: that is the confirmation.
-        BarLinkForm(key: ValueKey(code), fixedCode: code, onDone: () {}, onCancel: leave),
+        const SizedBox(height: 12),
+        // Once connected this same screen says so, or that somebody has to accept the phone.
+        BarLinkForm(key: ValueKey(code), code: code, onDone: () {}, onCancel: leave),
       ];
     }
 

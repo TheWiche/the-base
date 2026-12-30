@@ -79,7 +79,7 @@ class _OutlineAction extends StatelessWidget {
   }
 }
 
-/// "CATÁLOGO REMOTO (PWA)": sincroniza precios y productos con `catalog.json`.
+/// "CATÁLOGO REMOTO (PWA)": sincroniza precios y productos con los de la administración.
 class CatalogSection extends ConsumerStatefulWidget {
   const CatalogSection({super.key});
 
@@ -110,14 +110,10 @@ class _CatalogSectionState extends ConsumerState<CatalogSection> {
       final res = await ref.read(catalogSyncServiceProvider).sync(force: true);
       switch (res) {
         case CatalogUpdated():
-          final parts = [
-            if (res.updatedCount > 0) '${res.updatedCount} actualizados',
-            if (res.addedCount > 0) '${res.addedCount} nuevos',
-            if (res.removedCount > 0) '${res.removedCount} retirados',
-          ];
+          final changes = res.changes;
           AppToast.successOn(
             overlay,
-            'Menú v${res.version}: ${parts.isEmpty ? 'sincronizado' : parts.join(', ')}',
+            'Menú v${res.version}: ${changes.isEmpty ? 'sincronizado' : changes}',
           );
         case CatalogUpToDate():
           AppToast.infoOn(overlay, 'El menú ya está al día (v${res.version})');
@@ -169,8 +165,8 @@ class _CatalogSectionState extends ConsumerState<CatalogSection> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Cuando hay internet, la app sincroniza precios y productos nuevos de catalog.json '
-              'sin borrar tus ítems personalizados ni productos marcados como agotados.',
+              'Con internet, lo que cambie el bar en su menú y sus precios llega solo a este celular. '
+              'No borra los productos que tú agregaste ni los que marcaste como agotados.',
               style: _body(context),
             ),
             const SizedBox(height: 12),

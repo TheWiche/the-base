@@ -53,10 +53,8 @@ class _BarLinkSyncState extends ConsumerState<BarLinkSync> with WidgetsBindingOb
     if (state == AppLifecycleState.resumed) _link.wake();
   }
 
-  void _toastError(String message) => AppToast.errorOn(
-        ref.read(appRouterProvider).routerDelegate.navigatorKey.currentState?.overlay,
-        message,
-      );
+  OverlayState? get _overlay =>
+      ref.read(appRouterProvider).routerDelegate.navigatorKey.currentState?.overlay;
 
   /// A real notification: it sounds and vibrates also with the screen locked, and obeys the
   /// phone's silent mode.
@@ -66,10 +64,13 @@ class _BarLinkSyncState extends ConsumerState<BarLinkSync> with WidgetsBindingOb
         unawaited(NotificationService.showBarReady());
       case BarOutNotice(:final products):
         final message = 'Se acabó: ${products.join(', ')}. Avísale al cliente.';
-        _toastError(message);
+        AppToast.errorOn(_overlay, message);
         unawaited(NotificationService.showBarOut(message));
       case BarCallNotice():
         unawaited(NotificationService.showBarCall());
+      case BarAcceptedNotice():
+        AppToast.successOn(_overlay, 'La caja te aceptó: ya le llegan tus pedidos.');
+        unawaited(NotificationService.showBarAccepted());
     }
   }
 
@@ -77,12 +78,14 @@ class _BarLinkSyncState extends ConsumerState<BarLinkSync> with WidgetsBindingOb
     _unsentTimer?.cancel();
     if (unsent == 0) return;
     // Outside Pedidos the waiter would believe the order had reached the bar.
-    _unsentTimer = Timer(
-      _unsentNotice,
-      () => _toastError(
-        'Sin conexión: la barra no ha visto tu último pedido. Pídelo de palabra.',
-      ),
-    );
+    _unsentTimer = Timer(_unsentNotice, () {
+      final reason =
+          ref.read(barLinkProvider).waiting ? 'Falta que te acepten en la caja' : 'Sin conexión';
+      AppToast.errorOn(
+        _overlay,
+        '$reason: la barra no ha visto tu último pedido. Pídelo de palabra.',
+      );
+    });
   }
 
   @override

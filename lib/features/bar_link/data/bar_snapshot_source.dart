@@ -6,14 +6,13 @@ import '../../../core/database/isar_service.dart';
 import '../../billing/data/models/payment_receipt.dart';
 import '../../orders/data/models/order_item.dart';
 import '../../orders/data/order_item_mapper.dart';
+import '../../payments/domain/entities/payment_receipt_entity.dart';
 import '../../tables/data/models/table_session.dart';
 import '../../tables/domain/entities/table_session_entity.dart';
 import '../domain/bar_snapshot.dart';
+import '../domain/bar_tables.dart';
 
-/// Tables charged a moment ago may still have drinks to prepare.
-const _closedTable = Duration(hours: 2);
-
-/// This phone's orders as the bar sees them, again after every change in the database.
+/// This phone's orders and tables as the bar sees them, again after every change in the database.
 Stream<BarSnapshot> watchBarSnapshot() {
   late final StreamController<BarSnapshot> out;
   final subs = <StreamSubscription<void>>[];
@@ -61,27 +60,35 @@ Stream<BarSnapshot> watchBarSnapshot() {
   return out.stream;
 }
 
+/// Read at once: a shift being closed must not look like tables that nobody paid.
 Future<BarSnapshot> readBarSnapshot() => IsarService.read((db) async {
-      final since = DateTime.now().subtract(_closedTable);
-      final sessions = await db.tableSessions
-          .filter()
-          .not()
-          .statusEqualTo(TableStatus.closed)
-          .or()
-          .closedAtGreaterThan(since)
-          .findAll();
-      if (sessions.isEmpty) return const BarSnapshot();
-      final items = await db.orderItems
-          .filter()
-          .anyOf(sessions, (q, s) => q.tableSessionIdEqualTo(s.id))
-          .findAll();
-      final receipts = await db.paymentReceipts
-          .filter()
-          .anyOf(sessions, (q, s) => q.tableSessionIdEqualTo(s.id))
-          .findAll();
+      final sessions = await db.tableSessions.where().findAll();
+      final items = await db.orderItems.where().findAll();
+      final receipts = await db.paymentReceipts.where().findAll();
       return buildBarSnapshot(
-        tableBySession: {for (final s in sessions) s.id: s.tableNumber},
-        items: items.map((i) => i.toEntity()),
-        payments: receipts.map((r) => (sessionId: r.tableSessionId, paidAt: r.paidAt)),
+        sessions: sessions.map(_session).toList(),
+        items: items.map((i) => i.toEntity()).toList(),
+        payments: receipts.map(_payment).toList(),
+        now: DateTime.now(),
       );
     });
+
+BarSession _session(TableSession s) => (
+      id: s.id,
+      number: s.tableNumber,
+      openedAt: s.openedAt,
+      closedAt: s.status == TableStatus.closed ? s.closedAt ?? s.openedAt : null,
+    );
+
+BarPayment _payment(PaymentReceipt r) {
+  const other = TransferMethod.other;
+  final transfer = TransferMethod.values.elementAtOrNull(r.transferMethodIndex ?? other.index);
+  return (
+    id: r.id,
+    sessionId: r.tableSessionId,
+    paidAt: r.paidAt,
+    amount: r.amountPaid - r.changeGiven,
+    method:
+        r.paymentMethod == PaymentMethod.cash ? PaymentMethod.cash.name : (transfer ?? other).name,
+  );
+}

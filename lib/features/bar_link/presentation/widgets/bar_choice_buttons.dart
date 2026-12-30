@@ -79,7 +79,7 @@ class BarChoiceButtons extends StatelessWidget {
           ),
           icon: const Icon(LucideIcons.notebookPen, size: 16),
           label: const Text(
-            'Solo anotar, la barra no lo ve',
+            'Solo anotar, sin pedirlo a la barra',
             style: TextStyle(fontFamily: 'Nunito', fontSize: 14, fontWeight: FontWeight.w700),
           ),
         ),

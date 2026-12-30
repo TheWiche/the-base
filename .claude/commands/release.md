@@ -8,7 +8,7 @@ El formato es `version: MAJOR.MINOR.PATCH+BUILD`:
 - `+BUILD` es el `versionCode` de Android (entero que sólo sube).
 - `MAJOR.MINOR.PATCH` es el `versionName` visible.
 
-Ejemplo: `1.18.0+5035` → `1.19.0+5036`
+Ejemplo: `1.19.0+5036` → `1.20.0+5037`
 
 **`+BUILD` nunca puede bajar de 5035.** Hasta la v1.17.0 los APK por procesador salían con
 1034, 2034 y 4034, y Android no instala encima un número menor. Desde la v1.18.0 los cuatro APK

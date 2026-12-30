@@ -9,7 +9,6 @@ import '../../../../core/widgets/pwa_dialog.dart';
 import '../../../../core/widgets/pwa_prompts.dart';
 import '../../../settings/presentation/widgets/settings_section.dart';
 import '../../data/bar_socket.dart';
-import '../../domain/bar_link.dart';
 import '../providers/bar_link_provider.dart';
 import 'bar_link_form.dart';
 
@@ -28,9 +27,9 @@ class BarLinkSection extends ConsumerWidget {
     final config = link.config;
     final divider = Divider(height: 1, color: scheme.outline);
 
-    void openLinkDialog({String? currentCode}) => showPwaDialog<void>(
+    void openLinkDialog() => showPwaDialog<void>(
           context: context,
-          builder: (_) => BarLinkDialog(currentCode: currentCode),
+          builder: (_) => BarLinkDialog(config: config),
         );
 
     Future<void> confirmUnlink() async {
@@ -48,14 +47,18 @@ class BarLinkSection extends ConsumerWidget {
     final String title;
     final String detail;
     if (config != null) {
-      title = 'Conectado como ${config.name}';
-      final online = link.connection == BarConnection.online;
-      detail = 'Código ${formatBarCode(config.code)} · ${online ? 'en línea' : 'sin conexión'}';
+      title = '${link.waiting ? 'Pediste entrar' : 'Conectado'} como ${config.name}';
+      detail = link.connection != BarConnection.online
+          ? 'Sin conexión'
+          : link.waiting
+              ? 'Falta que te acepten en la caja'
+              : 'En línea';
     } else {
       title = 'Enviar mis pedidos a la barra';
-      detail = link.codeRevoked
-          ? 'La barra cambió su código. Pide el nuevo.'
-          : 'Opcional. Usa internet. El apodo de la mesa no se envía.';
+      detail = link.refused
+          ? 'La caja no te dejó entrar, o te sacó. Puedes pedirlo otra vez.'
+          : 'Opcional y con internet. La caja ve tus pedidos, tus mesas y lo que cobras. '
+              'El apodo de la mesa no se envía.';
     }
 
     return SettingsSection(
@@ -98,17 +101,17 @@ class BarLinkSection extends ConsumerWidget {
               title: 'Mi nombre en la barra',
               detail: config.name,
               trailing: const Icon(LucideIcons.penLine, size: 16, color: AppColors.primary),
-              onTap: () => openLinkDialog(currentCode: config.code),
+              onTap: openLinkDialog,
             ),
           ],
-          if (link.codeRevoked) ...[
+          if (link.refused) ...[
             divider,
             InkWell(
-              onTap: notifier.dismissCodeRevoked,
+              onTap: notifier.dismissRefused,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Text(
-                  'Ya no uso la pantalla de la barra',
+                  'Ya no uso la barra',
                   style: _text(13, FontWeight.w700, scheme.onSurfaceVariant),
                 ),
               ),
@@ -116,8 +119,8 @@ class BarLinkSection extends ConsumerWidget {
           ],
           divider,
           _Row(
-            title: 'Usar este aparato como pantalla',
-            detail: 'Para la tablet, televisor o computador de la barra',
+            title: 'Caja, cocina y administración',
+            detail: 'Con la contraseña del bar: pedidos, mesas, ventas y menú',
             trailing: Icon(LucideIcons.chevronRight, size: 18, color: scheme.onSurface),
             onTap: () => context.push(AppRoutes.barScreen),
           ),
@@ -162,15 +165,15 @@ class _Row extends StatelessWidget {
   }
 }
 
-/// With [currentCode] it only asks for the name.
+/// With [config] it changes the name of a phone that is already connected.
 class BarLinkDialog extends StatelessWidget {
-  const BarLinkDialog({super.key, this.currentCode});
+  const BarLinkDialog({super.key, this.config});
 
-  final String? currentCode;
+  final BarLinkConfig? config;
 
   @override
   Widget build(BuildContext context) {
-    final renaming = currentCode != null;
+    final renaming = config != null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -181,7 +184,7 @@ class BarLinkDialog extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         BarLinkForm(
-          fixedCode: currentCode,
+          code: config?.code,
           confirmLabel: renaming ? 'Guardar' : 'Conectar',
           busyLabel: renaming ? 'Guardando…' : 'Conectando…',
           onDone: () => Navigator.of(context).pop(),
